@@ -1097,10 +1097,16 @@
       `);
     }
 
+    function sortedTraitChamps(n) {
+      return n.champs
+        .map((ch, idx) => [ch, n.costs[idx]])
+        .sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
+    }
+
     function showNodeTip(evt, setObj, n) {
       const arch = ATLAS.traitArch[n.arch];
       const costStr = n.cc.map((cnt, idx) => cnt ? `<span style="color:${COST_COLORS[idx+1]}">${cnt}×${idx+1}c</span>` : '').filter(Boolean).join(' · ');
-      const rosterHTML = n.champs.map((ch, idx) => renderChampIconHTML(ch, n.costs[idx], { setNum: setObj.num, size: 'sm', tip: false })).join('');
+      const rosterHTML = sortedTraitChamps(n).map(([ch, c]) => renderChampIconHTML(ch, c, { setNum: setObj.num, size: 'sm', tip: false })).join('');
       showTip(evt, `
         <div class="font-semibold text-sm">${n.id} <span class="font-normal text-[var(--muted-foreground)]">(${setObj.label})</span></div>
         <div class="mt-0.5 mb-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-medium" style="background:${arch.color}22;color:${arch.color}">${arch.name}</span></div>
@@ -2238,8 +2244,8 @@
       document.getElementById('inspMetrics').textContent =
         `Degree ${node.deg} (${Math.round(node.ndeg * 100)}%) · Weighted Deg ${node.wdeg} · Clustering ${node.cl.toFixed(2)} · Bridge BC ${node.bc.toFixed(3)} · Mean Cost ${node.mc}c`;
 
-      document.getElementById('inspChamps').innerHTML = node.champs
-        .map((ch, idx) => renderChampIconHTML(ch, node.costs[idx], { setNum: srcSet.num, size: 'md', interactive: true }))
+      document.getElementById('inspChamps').innerHTML = sortedTraitChamps(node)
+        .map(([ch, c]) => renderChampIconHTML(ch, c, { setNum: srcSet.num, size: 'md', interactive: true }))
         .join('');
 
       document.getElementById('inspTwinHeader').textContent = `Top Structural Twins in ${oppSet.label}`;
@@ -2692,7 +2698,7 @@
             <div class="text-xs text-[var(--muted-foreground)]">Champion Cost Distribution &amp; Roster</div>
             <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-[var(--border)]">${costBar}</div>
             <div class="flex flex-wrap gap-1.5 pt-1">
-              ${n.champs.map((ch, idx) => renderChampIconHTML(ch, n.costs[idx], { setNum: cur.setNum, size: 'md', interactive: true })).join('')}
+              ${sortedTraitChamps(n).map(([ch, c]) => renderChampIconHTML(ch, c, { setNum: cur.setNum, size: 'md', interactive: true })).join('')}
             </div>
           </div>
 
