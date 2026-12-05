@@ -77,6 +77,119 @@
     }
     .mini-card { transition: transform 140ms ease, border-color 140ms ease; }
     .mini-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .champ-tile {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      border: 2px solid var(--cost-color, #8c98a9);
+      background: var(--secondary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+      flex-shrink: 0;
+      vertical-align: middle;
+      transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease, filter 120ms ease;
+    }
+    .champ-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 4px;
+      display: block;
+    }
+    .champ-tile .champ-fb {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: -0.02em;
+      color: var(--foreground);
+      border-radius: 4px;
+      user-select: none;
+    }
+    .champ-tile-xs { width: 22px; height: 22px; border-width: 1.5px; border-radius: 4px; }
+    .champ-tile-xs img, .champ-tile-xs .champ-fb { border-radius: 2.5px; font-size: 8px; }
+    .champ-tile-sm { width: 28px; height: 28px; border-width: 2px; border-radius: 5px; }
+    .champ-tile-sm img, .champ-tile-sm .champ-fb { border-radius: 3px; font-size: 9px; }
+    .champ-tile-md { width: 34px; height: 34px; border-width: 2px; border-radius: 6px; }
+    .champ-tile-md img, .champ-tile-md .champ-fb { border-radius: 4px; font-size: 10px; }
+    .champ-tile-lg { width: 42px; height: 42px; border-width: 2.5px; border-radius: 7px; }
+    .champ-tile-lg img, .champ-tile-lg .champ-fb { border-radius: 4.5px; font-size: 11px; }
+    .champ-tile.is-interactive { cursor: pointer; }
+    .champ-tile.is-interactive:hover { transform: translateY(-1px) scale(1.06); z-index: 5; }
+    .champ-tile.is-selected {
+      box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary);
+      z-index: 3;
+    }
+    .champ-tile.is-carry {
+      box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3.5px #f59e0b;
+    }
+    .champ-tile.is-dimmed {
+      opacity: 0.28;
+      filter: grayscale(0.75);
+    }
+    .champ-tile.is-dimmed:hover {
+      opacity: 0.72;
+      filter: grayscale(0.2);
+    }
+    .champ-badge-collab {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-size: 9px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--card);
+      pointer-events: none;
+    }
+    .champ-badge-carry {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      padding: 0 3px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      color: #111827;
+      font-size: 8px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--card);
+      pointer-events: none;
+    }
+    .champ-badge-corner {
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      padding: 0 3px;
+      min-width: 14px;
+      height: 13px;
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      font-size: 8.5px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
@@ -100,17 +213,32 @@
           </span>
         </div>
       </div>
-      <nav class="flex items-center gap-5 overflow-x-auto -mb-px text-xs sm:text-sm" role="tablist" aria-label="Atlas Views">
-        <button id="tab-compare" class="tab-btn py-2.5" data-tab="compare" data-active="true">Side-by-Side Comparator</button>
-        <button id="tab-gallery" class="tab-btn py-2.5" data-tab="gallery" data-active="false">All 19 Sets Gallery</button>
-        <button id="tab-archetypes" class="tab-btn py-2.5" data-tab="archetypes" data-active="false">Set Archetypes &amp; Timeline</button>
-        <button id="tab-traits" class="tab-btn py-2.5" data-tab="traits" data-active="false">Trait Archetypes &amp; Twins</button>
-        <span class="h-4 w-px bg-[var(--border)] shrink-0" aria-hidden="true"></span>
-        <button id="tab-collab" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="collab" data-active="false">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
-          <span>Collab Reroll Finder</span>
-        </button>
-      </nav>
+      <div class="-mb-px">
+        <nav class="flex items-center gap-5 overflow-x-auto text-xs sm:text-sm" role="tablist" aria-label="Atlas Views (Champion Names)">
+          <span class="w-14 text-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)] shrink-0">Names</span>
+          <button id="tab-compare" class="tab-btn py-2" data-tab="compare" data-active="true" role="tab">Side-by-Side Comparator</button>
+          <button id="tab-gallery" class="tab-btn py-2" data-tab="gallery" data-active="false" role="tab">All 19 Sets Gallery</button>
+          <button id="tab-archetypes" class="tab-btn py-2" data-tab="archetypes" data-active="false" role="tab">Set Archetypes &amp; Timeline</button>
+          <button id="tab-traits" class="tab-btn py-2" data-tab="traits" data-active="false" role="tab">Trait Archetypes &amp; Twins</button>
+          <span class="h-4 w-px bg-[var(--border)] shrink-0" aria-hidden="true"></span>
+          <button id="tab-collab" class="tab-btn py-2 flex items-center gap-1.5" data-tab="collab" data-active="false" role="tab">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
+            <span>Collab Reroll Finder</span>
+          </button>
+        </nav>
+        <nav class="flex items-center gap-5 overflow-x-auto border-t border-[var(--border)]/60 text-xs sm:text-sm" role="tablist" aria-label="Atlas Views (Champion Icons)">
+          <span class="w-14 text-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/35 shrink-0">Icons</span>
+          <button id="tab-compare-icons" class="tab-btn py-2" data-tab="compare-icons" data-active="false" role="tab">Side-by-Side Comparator</button>
+          <button id="tab-gallery-icons" class="tab-btn py-2" data-tab="gallery-icons" data-active="false" role="tab">All 19 Sets Gallery</button>
+          <button id="tab-archetypes-icons" class="tab-btn py-2" data-tab="archetypes-icons" data-active="false" role="tab">Set Archetypes &amp; Timeline</button>
+          <button id="tab-traits-icons" class="tab-btn py-2" data-tab="traits-icons" data-active="false" role="tab">Trait Archetypes &amp; Twins</button>
+          <span class="h-4 w-px bg-[var(--border)] shrink-0" aria-hidden="true"></span>
+          <button id="tab-collab-icons" class="tab-btn py-2 flex items-center gap-1.5" data-tab="collab-icons" data-active="false" role="tab">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
+            <span>Collab Reroll Finder</span>
+          </button>
+        </nav>
+      </div>
     </div>
   </header>
 
@@ -435,7 +563,14 @@
           <span class="text-[var(--muted-foreground)]">
             <strong class="text-[var(--foreground)]">38/40 lobbies share 0 internal traits</strong> — click an MVP 3-trait bridge to filter:
           </span>
-          <div id="collabMvpBridges" class="flex flex-wrap items-center gap-1"></div>
+          <div id="collabMvpBridges" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+        <div id="collabIconLegend" class="hidden pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
+          <span><strong class="text-[var(--foreground)]">Icon Guide:</strong> Border color = gold cost (1c–5c)</span>
+          <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] bg-[var(--primary)] text-[var(--primary-foreground)] align-middle mr-0.5">★</span> Collab unit</span>
+          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-amber-500 text-gray-900 align-middle mr-0.5">C</span> Primary carry (gold ring)</span>
+          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded text-[8.5px] font-mono font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] align-middle mr-0.5">3T</span> 3-Trait glue</span>
+          <span class="ml-auto hidden sm:inline">Hover any icon for name &amp; traits</span>
         </div>
       </div>
 
@@ -497,6 +632,152 @@
       return COST_COLORS[5];
     }
 
+    // Champion icon CDN mappings (Riot Data Dragon 16.23.1 + CommunityDragon for TFT-exclusive units)
+    const DD_VER = '16.23.1';
+    const DD_LOL_BASE = `https://ddragon.leagueoflegends.com/cdn/${DD_VER}/img/champion/`;
+    const DD_TFT19_BASE = `https://ddragon.leagueoflegends.com/cdn/${DD_VER}/img/tft-champion/`;
+    const CD_GAME_BASE = 'https://raw.communitydragon.org/latest/game/';
+
+    const LOL_ID_OVERRIDES = {
+      "Bel'Veth": 'Belveth',
+      "Cho'Gath": 'Chogath',
+      "Kai'Sa": 'Kaisa',
+      "Kha'Zix": 'Khazix',
+      'LeBlanc': 'Leblanc',
+      'Nunu & Willump': 'Nunu',
+      'Renata Glasc': 'Renata',
+      "Vel'Koz": 'Velkoz',
+      'Wukong': 'MonkeyKing',
+    };
+
+    const TFT_ONLY_ICONS = {
+      'Alune': CD_GAME_BASE + 'assets/characters/tft18_alune/hud/tft18_alune_square.png',
+      'Ao Shin': CD_GAME_BASE + 'assets/characters/tft7_aoshin/hud/tft7_aoshin_square.png',
+      'Baron Nashor': CD_GAME_BASE + 'assets/characters/tft16_baronnashor/hud/tft16_baronnashor_square.png',
+      'Brambleback': CD_GAME_BASE + 'assets/characters/tft18_brambleback/tft18_brambleback_square.png',
+      'Brock': CD_GAME_BASE + 'assets/characters/tft16_brock/skins/base/images/tft16_brock_splash_tile_0.png',
+      'Cinderling': CD_GAME_BASE + 'assets/characters/tft18_cinderling/tft18_cinderling_square.png',
+      'Daeja': CD_GAME_BASE + 'assets/characters/tft7_dragonblue/hud/tft7_miragedragon_square.png',
+      'Elder Dragon': CD_GAME_BASE + 'assets/characters/tft_elderdragon/hud/dragon_square_elder.png',
+      'Gromp': CD_GAME_BASE + 'assets/characters/tft18_gromp/tft18_gromp_square.png',
+      'Idas': CD_GAME_BASE + 'assets/characters/tft7_dragongold/hud/tft7_shimmerscaledragon_square.png',
+      'Kobuko': DD_TFT19_BASE + 'DA_Kobuko19.png',
+      'Kobuko & Yuumi': CD_GAME_BASE + 'assets/characters/tft16_kobuko/hud/tft16_kobuko_square.png',
+      'Krug': CD_GAME_BASE + 'assets/characters/tft_krug/hud/ancientkrug_square.png',
+      'Loris': CD_GAME_BASE + 'assets/characters/tft13_beardy/hud/tft13_beardy_square.png',
+      'Lucian & Senna': CD_GAME_BASE + 'assets/characters/tft16_lucian/hud/tft16_lucian_square.png',
+      'Maddie': CD_GAME_BASE + 'assets/characters/tft13_shooter/hud/tft13_shooter_square.png',
+      'Mama Beak': CD_GAME_BASE + 'assets/characters/tft18_raptor/tft18_crimsonraptor_teamplanner_splash.png',
+      'Meepsie': CD_GAME_BASE + 'assets/characters/tft17_ivernminion/hud/tft17_ivernminion_square.png',
+      'Murkwolf': CD_GAME_BASE + 'assets/characters/tft_murkwolf/hud/tft_murkwolf_square.png',
+      'Nomsy': CD_GAME_BASE + 'assets/characters/tft_itemunknown/skins/skin0/tft7_nomsy_square.png',
+      'Norra & Yuumi': 'https://raw.communitydragon.org/14.22/game/assets/characters/tft12_norra/hud/tft12_norra_square.tft_set12.png',
+      'Pebbles': CD_GAME_BASE + 'assets/characters/tft18_sentry/tft18_sentry_square.png',
+      'Powder': CD_GAME_BASE + 'assets/characters/tft13_blue/hud/tft13_blue_square.png',
+      'Renni': CD_GAME_BASE + 'assets/characters/tft13_chainsaw/hud/tft13_chainsaw_square.png',
+      'Rhaast': CD_GAME_BASE + 'assets/characters/tft14_rhaast/hud/tft14_rhaast_square.png',
+      'Rift Herald': CD_GAME_BASE + 'assets/characters/tft_riftherald/hud/tft9_riftherald_square.png',
+      'Scar': CD_GAME_BASE + 'assets/characters/tft13_flyguy/hud/tft13_flyguy_square.png',
+      'Scuttlecrab': CD_GAME_BASE + 'assets/characters/tft18_scuttlecrab/tft18_scuttlecrab_square.png',
+      'Sentinel': CD_GAME_BASE + 'assets/characters/tft18_sentinel/tft18_sentinel_square.png',
+      'Sevika': CD_GAME_BASE + 'assets/characters/tft13_lieutenant/hud/tft13_lieutenant_square.png',
+      'Shi Oh Yu': CD_GAME_BASE + 'assets/characters/tft7_dragongreen/hud/tft7_jadedragon_square.png',
+      'Silco': CD_GAME_BASE + 'assets/characters/tft13_silco/hud/tft13_silco_square.png',
+      'Smeech': CD_GAME_BASE + 'assets/characters/tft13_gremlin/hud/tft13_gremlin_square.png',
+      'Steb': CD_GAME_BASE + 'assets/characters/tft13_fish/hud/tft13_fish_square.png',
+      "Sy'fen": CD_GAME_BASE + 'assets/characters/tft7_dragonpurple/hud/tft7_whispersdragon_square.png',
+      'T-Hex': CD_GAME_BASE + 'assets/characters/tft16_thex/hud/tft16_thex_square.png',
+      'The Mighty Mech': CD_GAME_BASE + 'assets/characters/tft15_galio/hud/tft15_galio_square.png',
+      'Tibbers': CD_GAME_BASE + 'assets/characters/tft14_annietibbers/hud/tft14_annietibbers_square.png',
+      'Vander': CD_GAME_BASE + 'assets/characters/tft13_prime/hud/tft13_prime_square.png',
+      'Violet': CD_GAME_BASE + 'assets/characters/tft13_red/hud/tft13_red_square.png',
+    };
+
+    const SET19_ICONS = {"Ahri":"DA_19_Ahri.png","Akali":"DA_Akali_TrueDamage19.png","Alune":"DA_Alune19.png","Amumu":"DA_Amumu19.png","Annie":"DA_Annie19.png","Aphelios":"DA_Aphelios19.png","Ashe":"DA_Ashe19.png","Aurora":"DA_Aurora19.png","Bard":"DA_Bard19.png","Braum":"DA_Braum19.png","Briar":"DA_Briar19.png","Camille":"DA_Camille19.png","Dr. Mundo":"DA_DrMundo19.png","Draven":"DA_Draven19.png","Ekko":"DA_Ekko19.png","Elise":"DA_Elise19.png","Evelynn":"DA_Evelynn19.png","Ezreal":"DA_Ezreal19.png","Galio":"DA_Galio19.png","Garen":"DA_Garen19.png","Gnar":"DA_Gnar19.png","Gragas":"DA_Gragas19.png","Graves":"DA_Graves19.png","Gwen":"DA_Gwen19.png","Illaoi":"DA_Illaoi19.png","Janna":"DA_Janna19.png","Jax":"DA_Jax19.png","Jhin":"DA_Jhin19.png","Jinx":"DA_Jinx19.png","K'Sante":"DA_KSante19.png","Kai'Sa":"DA_Kaisa19.png","Karthus":"DA_Karthus19.png","Katarina":"DA_Katarina19.png","Kayle":"DA_Kayle19.png","Kayn":"DA_Kayn19.png","Kennen":"DA_Kennen19.png","Kobuko":"DA_Kobuko19.png","Lee Sin":"DA_LeeSin19.png","Leona":"DA_Leona19.png","Lillia":"DA_Lillia19.png","Locke":"DA_Locke19.png","Lucian":"DA_Lucian19.png","Lulu":"DA_Lulu19.png","Lux":"DA_Lux19.png","Malzahar":"DA_Malzahar19.png","Mel":"DA_Mel19.png","Miss Fortune":"DA_MissFortune19.png","Mordekaiser":"DA_Mordekaiser19.png","Nasus":"DA_Nasus19.png","Neeko":"DA_Neeko19.png","Nidalee":"DA_Nidalee19.png","Nunu & Willump":"DA_Nunu19.png","Olaf":"DA_Olaf19.png","Pyke":"DA_Pyke19.png","Qiyana":"DA_Qiyana19.png","Rakan":"DA_Rakan19.png","Rell":"DA_Rell19.png","Renata Glasc":"DA_RenataGlasc19.png","Renekton":"DA_Renekton19.png","Samira":"DA_Samira19.png","Senna":"DA_Senna19.png","Sett":"DA_Sett19.png","Shyvana":"DA_Shyvana19.png","Smeech":"DA_Smeech19.png","Swain":"DA_Swain19.png","Syndra":"DA_Syndra19.png","Taliyah":"DA_Taliyah19.png","Taric":"DA_Taric19.png","Teemo":"DA_Teemo19.png","Thresh":"DA_Thresh19.png","Tibbers":"DA_Tibbers19.png","Tristana":"DA_Tristana19.png","Twisted Fate":"DA_TwistedFate19.png","Varus":"DA_Varus19.png","Vayne":"DA_Vayne19.png","Vi":"DA_Vi19.png","Viego":"DA_Viego19.png","Vladimir":"DA_Vladimir19.png","Wukong":"DA_Wukong19.png","Xayah":"DA_Xayah19.png","Yasuo":"DA_Yasuo19.png","Yone":"DA_Yone19.png","Yorick":"DA_Yorick19.png","Yunara":"DA_Yunara19.png","Yuumi":"DA_Yuumi19.png","Zac":"DA_Zac19.png","Zeri":"DA_Zeri19.png","Ziggs":"DA_Ziggs19.png","Zoe":"DA_Zoe19.png"};
+
+    function escAttr(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function getChampFallbackUrl(name) {
+      if (TFT_ONLY_ICONS[name]) return TFT_ONLY_ICONS[name];
+      const id = LOL_ID_OVERRIDES[name] || name.replace(/[\s'.]/g, '');
+      return DD_LOL_BASE + id + '.png';
+    }
+
+    function getChampIconUrl(name, setNum) {
+      if (setNum === 19 && SET19_ICONS[name]) return DD_TFT19_BASE + SET19_ICONS[name];
+      return getChampFallbackUrl(name);
+    }
+
+    function champInitials(name) {
+      const parts = String(name).split(/[\s&]+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(name).slice(0, 2);
+    }
+
+    window.__champImgErr = function(img) {
+      const fb = img.getAttribute('data-fb');
+      if (fb && img.src !== fb) {
+        img.removeAttribute('data-fb');
+        img.src = fb;
+        return;
+      }
+      img.style.display = 'none';
+      if (img.nextElementSibling) img.nextElementSibling.style.display = 'flex';
+    };
+
+    function renderChampIconHTML(name, cost, opts = {}) {
+      const {
+        setNum = null,
+        size = 'md',
+        isCollab = false,
+        showCollabStar = false,
+        isCarry = false,
+        is3T = false,
+        selected = false,
+        dimmed = false,
+        interactive = false,
+        tip = true,
+        badgeText = '',
+        tipRole = '',
+        tipExtra = '',
+        extraClass = '',
+      } = opts;
+      const col = COST_COLORS[cost] || costColor(cost || 1);
+      const src = getChampIconUrl(name, setNum);
+      const fb = getChampFallbackUrl(name);
+      const cls = [
+        'champ-tile',
+        `champ-tile-${size}`,
+        interactive ? 'is-interactive' : '',
+        selected ? 'is-selected' : '',
+        isCarry ? 'is-carry' : '',
+        dimmed ? 'is-dimmed' : '',
+        extraClass,
+      ].filter(Boolean).join(' ');
+
+      const tipAttrs = tip
+        ? ` data-tip-kind="champ" data-tip-key="${escAttr(name)}" data-tip-cost="${cost || ''}" data-tip-set="${setNum || ''}" data-tip-collab="${isCollab ? '1' : '0'}" data-tip-carry="${isCarry ? '1' : '0'}"${tipRole ? ` data-tip-role="${escAttr(tipRole)}"` : ''}${tipExtra ? ` data-tip-extra="${escAttr(tipExtra)}"` : ''}`
+        : '';
+
+      const badges = [
+        showCollabStar ? '<span class="champ-badge-collab">★</span>' : '',
+        isCarry ? '<span class="champ-badge-carry">C</span>' : '',
+        badgeText ? `<span class="champ-badge-corner">${escAttr(badgeText)}</span>` : (is3T ? '<span class="champ-badge-corner">3T</span>' : ''),
+      ].join('');
+
+      return `<span class="${cls}" style="--cost-color:${col};border-color:${col};"${tipAttrs} aria-label="${escAttr(name)} (${cost}c)">` +
+        `<img src="${escAttr(src)}"${fb !== src ? ` data-fb="${escAttr(fb)}"` : ''} alt="${escAttr(name)}" loading="lazy" decoding="async" onerror="window.__champImgErr(this)" />` +
+        `<span class="champ-fb">${escAttr(champInitials(name))}</span>` +
+        `${badges}</span>`;
+    }
+
+    const ALL_TABS = [
+      'compare', 'gallery', 'archetypes', 'traits', 'collab',
+      'compare-icons', 'gallery-icons', 'archetypes-icons', 'traits-icons', 'collab-icons',
+    ];
+
     // State
     const state = {
       tab: 'compare',
@@ -526,6 +807,13 @@
       collabQuery: '',
       collabVariantByLobby: {}, // lobbyId -> 'best' | '1' | '2' | '3'
     };
+
+    function isIconMode() {
+      return state.tab.endsWith('-icons');
+    }
+    function withMode(baseTab) {
+      return isIconMode() ? (baseTab + '-icons') : baseTab;
+    }
 
     // Tooltip helpers
     const tip = document.getElementById('tooltip');
@@ -607,7 +895,38 @@
       '3c Reroll (Lv7)': 'Fast-7 and slow-roll at Level 7 to 3-star your 3c carry.',
     };
 
-    function getBadgeTipHTML(kind, key) {
+    function getBadgeTipHTML(kind, key, targetEl) {
+      if (kind === 'champ') {
+        const ds = targetEl ? targetEl.dataset : {};
+        const cost = Number(ds.tipCost) || (typeof COLLAB_DATA !== 'undefined' && COLLAB_DATA.champs[key] ? COLLAB_DATA.champs[key].c : 0);
+        const col = COST_COLORS[cost] || '#8c98a9';
+        const isCollab = ds.tipCollab === '1';
+        const isCarry = ds.tipCarry === '1';
+        const role = ds.tipRole || '';
+        const extra = ds.tipExtra || '';
+        const setNum = Number(ds.tipSet) || 0;
+        const cInfo = (setNum === 19 && typeof COLLAB_DATA !== 'undefined') ? COLLAB_DATA.champs[key] : null;
+        let sub = '';
+        if (cInfo) {
+          const rolePrefix = role === 'board'
+            ? (isCollab ? '<span style="color:var(--primary)">★ Collab Unit</span> · ' : 'Bridge Unit · ')
+            : (isCollab ? '<span style="color:var(--primary)">★ Collab Unit</span> · ' : '');
+          sub += `<div class="text-[var(--muted-foreground)] mt-0.5">${rolePrefix}${cInfo.t.join(' / ')}</div>`;
+          if (cInfo.g3) sub += `<div class="text-[11px] mt-1 font-medium" style="color:var(--primary)">3-Trait Web Glue Unit</div>`;
+        } else if (isCollab) {
+          sub += `<div class="text-[11px] mt-0.5" style="color:var(--primary)">★ Collab Unit</div>`;
+        }
+        if (isCarry) {
+          sub += `<div class="text-[11px] mt-0.5 font-medium" style="color:#f59e0b">★ Primary Carry</div>`;
+        }
+        if (extra) {
+          sub += `<div class="text-[11px] mt-1 text-[var(--muted-foreground)]">${escAttr(extra)}</div>`;
+        }
+        return `<div class="flex items-center gap-1.5">
+            <span class="font-semibold">${escAttr(key)}</span>
+            ${cost ? `<span class="font-mono text-[11px] px-1 rounded" style="background:${col}24;color:${col}">${cost}c</span>` : ''}
+          </div>${sub}`;
+      }
       if (kind === 'setArch') {
         const meta = ATLAS.setArch[key];
         if (!meta) return '';
@@ -647,13 +966,19 @@
     document.addEventListener('mouseover', evt => {
       const el = evt.target && evt.target.closest ? evt.target.closest('[data-tip-kind]') : null;
       if (!el || el === activeTipBadge) return;
-      const html = getBadgeTipHTML(el.dataset.tipKind, el.dataset.tipKey);
+      const html = getBadgeTipHTML(el.dataset.tipKind, el.dataset.tipKey, el);
       if (!html) return;
       activeTipBadge = el;
       showTip(evt, html);
     });
     document.addEventListener('mousemove', evt => {
-      if (activeTipBadge) moveTip(evt);
+      if (!activeTipBadge) return;
+      if (!document.contains(activeTipBadge)) {
+        activeTipBadge = null;
+        hideTip();
+        return;
+      }
+      moveTip(evt);
     });
     document.addEventListener('mouseout', evt => {
       if (!activeTipBadge) return;
@@ -872,11 +1197,13 @@
           path.addEventListener('mouseenter', evt => {
             const uName = nodes[ve.edge.s].id;
             const vName = nodes[ve.edge.t].id;
-            const cTags = ve.champs.map(x => `<span class="inline-block px-1.5 py-0.5 rounded font-medium mr-1 mb-1" style="background:${COST_COLORS[x[1]]}22;color:${COST_COLORS[x[1]]}">${x[0]} (${x[1]}c)</span>`).join('');
+            const cTags = isIconMode()
+              ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${ve.champs.map(x => renderChampIconHTML(x[0], x[1], { setNum: setObj.num, size: 'sm', tip: false })).join('')}</div>`
+              : `<div>${ve.champs.map(x => `<span class="inline-block px-1.5 py-0.5 rounded font-medium mr-1 mb-1" style="background:${COST_COLORS[x[1]]}22;color:${COST_COLORS[x[1]]}">${x[0]} (${x[1]}c)</span>`).join('')}</div>`;
             showTip(evt, `
               <div class="font-semibold mb-1">${uName} ↔ ${vName}</div>
               <div class="text-[var(--muted-foreground)] mb-1.5">Shared champions: <b>${ve.weight}</b> · Avg cost: <b>${ve.mc.toFixed(1)}c</b>${ve.edge.sc ? ' · <span style="color:#e11d48">Bipartite shortcut</span>' : ''}</div>
-              <div>${cTags}</div>
+              ${cTags}
             `);
           });
           path.addEventListener('mousemove', moveTip);
@@ -996,6 +1323,9 @@
           g.addEventListener('mouseenter', evt => {
             const arch = ATLAS.traitArch[n.arch];
             const costStr = n.cc.map((cnt, idx) => cnt ? `<span style="color:${COST_COLORS[idx+1]}">${cnt}×${idx+1}c</span>` : '').filter(Boolean).join(' · ');
+            const rosterHTML = isIconMode()
+              ? `<div class="mt-2 pt-2 border-t border-[var(--border)] flex flex-wrap gap-1">${n.champs.map((ch, idx) => renderChampIconHTML(ch, n.costs[idx], { setNum: setObj.num, size: 'sm', tip: false })).join('')}</div>`
+              : `<div class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[11px]">${n.champs.join(', ')}</div>`;
             showTip(evt, `
               <div class="font-semibold text-sm">${n.id} <span class="font-normal text-[var(--muted-foreground)]">(${setObj.label})</span></div>
               <div class="mt-0.5 mb-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-medium" style="background:${arch.color}22;color:${arch.color}">${arch.name}</span></div>
@@ -1004,7 +1334,7 @@
                 <div>Degree: <b class="text-[var(--foreground)]">${n.deg}</b> · Clust: <b class="text-[var(--foreground)]">${n.cl.toFixed(2)}</b> · Bridge(BC): <b class="text-[var(--foreground)]">${n.bc.toFixed(3)}</b></div>
                 <div>Costs (${n.mc}c avg): ${costStr}</div>
               </div>
-              <div class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[11px]">${n.champs.join(', ')}</div>
+              ${rosterHTML}
             `);
           });
           g.addEventListener('mousemove', moveTip);
@@ -1153,10 +1483,12 @@
       document.getElementById('inspMetrics').textContent =
         `Degree ${node.deg} (${Math.round(node.ndeg * 100)}%) · Weighted Deg ${node.wdeg} · Clustering ${node.cl.toFixed(2)} · Bridge BC ${node.bc.toFixed(3)} · Mean Cost ${node.mc}c`;
 
-      document.getElementById('inspChamps').innerHTML = node.champs.map((ch, idx) => {
-        const c = node.costs[idx];
-        return `<span class="px-2 py-0.5 rounded-md text-xs font-medium border" style="background:${COST_COLORS[c]}18;border-color:${COST_COLORS[c]}55;color:${COST_COLORS[c]}">${ch} (${c}c)</span>`;
-      }).join('');
+      document.getElementById('inspChamps').innerHTML = isIconMode()
+        ? node.champs.map((ch, idx) => renderChampIconHTML(ch, node.costs[idx], { setNum: srcSet.num, size: 'md', interactive: true })).join('')
+        : node.champs.map((ch, idx) => {
+            const c = node.costs[idx];
+            return `<span class="px-2 py-0.5 rounded-md text-xs font-medium border" style="background:${COST_COLORS[c]}18;border-color:${COST_COLORS[c]}55;color:${COST_COLORS[c]}">${ch} (${c}c)</span>`;
+          }).join('');
 
       document.getElementById('inspTwinHeader').textContent = `Top Structural Twins in ${oppSet.label}`;
       document.getElementById('inspTwins').innerHTML = rankedTwins.map((r, i) => `
@@ -1211,7 +1543,7 @@
         card.addEventListener('click', () => {
           state.setA = s.num;
           state.selected = null;
-          switchTab('compare');
+          switchTab(withMode('compare'));
         });
         grid.appendChild(card);
       }
@@ -1240,7 +1572,7 @@
         btn.addEventListener('click', () => {
           state.setA = Number(btn.dataset.num);
           state.selected = null;
-          switchTab('compare');
+          switchTab(withMode('compare'));
         });
       });
 
@@ -1346,7 +1678,7 @@
         g.addEventListener('click', () => {
           state.setA = s.num;
           state.selected = null;
-          switchTab('compare');
+          switchTab(withMode('compare'));
         });
       }
     }
@@ -1413,7 +1745,7 @@
         g.addEventListener('click', () => {
           state.setA = s.num;
           state.selected = null;
-          switchTab('compare');
+          switchTab(withMode('compare'));
         });
       });
     }
@@ -1440,7 +1772,7 @@
             state.setA = Number(btn.dataset.a);
             state.setB = Number(btn.dataset.b);
             state.selected = null;
-            switchTab('compare');
+            switchTab(withMode('compare'));
           });
         });
       };
@@ -1485,7 +1817,7 @@
         tr.addEventListener('click', () => {
           state.setA = Number(tr.dataset.num);
           state.selected = null;
-          switchTab('compare');
+          switchTab(withMode('compare'));
         });
       });
     }
@@ -1593,7 +1925,9 @@
             <div class="text-xs text-[var(--muted-foreground)]">Champion Cost Distribution &amp; Roster</div>
             <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-[var(--border)]">${costBar}</div>
             <div class="flex flex-wrap gap-1.5 pt-1">
-              ${n.champs.map((ch, idx) => `<span class="px-2 py-0.5 rounded text-xs font-medium" style="background:${COST_COLORS[n.costs[idx]]}1a;color:${COST_COLORS[n.costs[idx]]}">${ch} (${n.costs[idx]}c)</span>`).join('')}
+              ${isIconMode()
+                ? n.champs.map((ch, idx) => renderChampIconHTML(ch, n.costs[idx], { setNum: cur.setNum, size: 'md', interactive: true })).join('')
+                : n.champs.map((ch, idx) => `<span class="px-2 py-0.5 rounded text-xs font-medium" style="background:${COST_COLORS[n.costs[idx]]}1a;color:${COST_COLORS[n.costs[idx]]}">${ch} (${n.costs[idx]}c)</span>`).join('')}
             </div>
           </div>
 
@@ -1630,7 +1964,7 @@
         state.setA = cur.setNum;
         if (twins[0]) state.setB = twins[0].setNum;
         state.selected = { side: 'A', setNum: cur.setNum, traitId: cur.node.id };
-        switchTab('compare');
+        switchTab(withMode('compare'));
       });
 
       document.querySelectorAll('.twin-jump').forEach(btn => {
@@ -1680,6 +2014,19 @@
 
     function renderChampChipHTML(name, isCollab, isCarry) {
       const info = COLLAB_DATA.champs[name] || { c: 1, t: [], g3: false };
+      if (isIconMode()) {
+        return renderChampIconHTML(name, info.c, {
+          setNum: 19,
+          size: 'lg',
+          isCollab,
+          showCollabStar: isCollab,
+          isCarry,
+          is3T: info.g3,
+          interactive: true,
+          tip: true,
+          tipRole: 'board',
+        });
+      }
       const col = COST_COLORS[info.c] || '#8c98a9';
       const bg = isCollab ? 'background: rgba(13, 148, 136, 0.13); border-color: var(--primary);' : 'background: var(--background); border-color: var(--border);';
       return `<span class="collab-unit-chip inline-flex items-center gap-1 px-2 py-1 rounded-md border text-xs cursor-default select-none"
@@ -1693,6 +2040,7 @@
     }
 
     function renderCompBlockHTML(g, comp, kind) {
+      const icons = isIconMode();
       const coreSet = new Set(comp.cc);
       const pc = comp.pc;
       const pcInfo = COLLAB_DATA.champs[pc] || { c: 1 };
@@ -1725,7 +2073,11 @@
             const cls = info.inBoard
               ? 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/25'
               : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30';
-            return `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border ${cls}">Unlock <strong>${u}</strong>: ${info.cond}</span>`;
+            const uCost = (COLLAB_DATA.champs[u] || { c: 1 }).c;
+            const uDisplay = icons
+              ? renderChampIconHTML(u, uCost, { setNum: 19, size: 'xs', interactive: true, tip: true, tipExtra: `Unlock: ${info.cond}` })
+              : `<strong>${u}</strong>`;
+            return `<span class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${cls}">Unlock ${uDisplay}: ${info.cond}</span>`;
           }).join(' ');
 
       const badgeLabel = is3
@@ -1735,18 +2087,22 @@
         ? 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)]'
         : (g.pure5 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30');
 
+      const carryHTML = icons
+        ? `<span class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">Carry: ${renderChampIconHTML(pc, pcInfo.c, { setNum: 19, size: 'xs', isCollab: coreSet.has(pc), interactive: true, tip: true, tipExtra: 'Primary Carry' })}</span>`
+        : `<span class="text-xs text-[var(--muted-foreground)]">Carry: <strong class="text-[var(--foreground)]">${pc} (${pcInfo.c}c)</strong></span>`;
+
       return `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-help ${badgeCls}" data-tip-kind="collabTag" data-tip-key="${badgeLabel}">${badgeLabel}</span>
-            <span class="text-xs text-[var(--muted-foreground)]">Carry: <strong class="text-[var(--foreground)]">${pc} (${pcInfo.c}c)</strong></span>
+            ${carryHTML}
           </div>
           <div class="flex flex-wrap items-center gap-2">
             ${varSwitcher}
             <span class="text-[11px] font-mono text-[var(--muted-foreground)]" title="Board score & unactivated trait slots">Score ${comp.sc.toFixed(1)} · ${comp.dead} dead</span>
           </div>
         </div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="flex flex-wrap ${icons ? 'gap-2.5 pt-1' : 'gap-1.5'}">
           ${comp.b.map(u => renderChampChipHTML(u, coreSet.has(u), u === pc)).join('')}
         </div>
         <div class="flex flex-wrap items-center gap-1.5 pt-1">
@@ -1759,11 +2115,15 @@
     }
 
     function renderLobbyCardHTML(g, mode) {
+      const icons = isIconMode();
       const selSet = new Set(state.collabSelected);
       const rosterPills = g.r.map(u => {
         const c = (COLLAB_DATA.champs[u] || { c: 1 }).c;
-        const col = COST_COLORS[c] || '#8c98a9';
         const isSel = selSet.has(u);
+        if (icons) {
+          return renderChampIconHTML(u, c, { setNum: 19, size: 'sm', isCollab: true, selected: isSel, interactive: true, tip: true });
+        }
+        const col = COST_COLORS[c] || '#8c98a9';
         return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] border ${isSel ? 'border-[var(--primary)] bg-[var(--primary)]/15 font-semibold' : 'border-[var(--border)] bg-[var(--background)]'}">
           <span class="w-1.5 h-1.5 rounded-full" style="background:${col}"></span>${u}
         </span>`;
@@ -1795,7 +2155,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]">Lobby #${String(g.id).padStart(2, '0')}</span>
-            <div class="flex flex-wrap items-center gap-1">${rosterPills}</div>
+            <div class="flex flex-wrap items-center ${icons ? 'gap-1.5' : 'gap-1'}">${rosterPills}</div>
           </div>
           <div class="flex items-center gap-1.5 text-[11px]">
             <span class="font-mono text-[var(--muted-foreground)]">${g.nLow}/${g.r.length} ≤3c</span>
@@ -1808,6 +2168,10 @@
 
     function renderCollabTab() {
       if (typeof COLLAB_DATA === 'undefined') return;
+      const icons = isIconMode();
+      const iconLeg = document.getElementById('collabIconLegend');
+      if (iconLeg) iconLeg.classList.toggle('hidden', !icons);
+
       const matched = getFilteredCollabGroups();
       const matchedChampSet = new Set();
       for (const g of matched) {
@@ -1838,17 +2202,22 @@
         const chips = byCost[c].map(u => {
           const isSel = selSet.has(u);
           const isAvail = matchedChampSet.has(u) || isSel;
+          if (icons) {
+            return `<button type="button" class="cpick-btn p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}">${renderChampIconHTML(u, c, { setNum: 19, size: 'md', isCollab: true, selected: isSel, dimmed: !isAvail, interactive: true, tip: true })}</button>`;
+          }
           return `<button class="cpick-btn px-2 py-0.5 rounded-md border text-[11px] transition-all ${isSel ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]'} ${isAvail ? '' : 'opacity-30'}"
             data-champ="${u.replace(/"/g, '&quot;')}">${u}</button>`;
         }).join('');
-        return `<div class="flex flex-wrap items-center gap-1">
+        return `<div class="flex flex-wrap items-center ${icons ? 'gap-1.5 py-0.5' : 'gap-1'}">
           <span class="w-8 text-[11px] font-mono font-semibold shrink-0" style="color:${col}">${c}c</span>
-          <div class="flex flex-wrap gap-1 flex-1">${chips}</div>
+          <div class="flex flex-wrap ${icons ? 'gap-1.5' : 'gap-1'} flex-1">${chips}</div>
         </div>`;
       }).join('');
 
       picker.querySelectorAll('.cpick-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          activeTipBadge = null;
+          hideTip();
           const u = btn.dataset.champ;
           const idx = state.collabSelected.indexOf(u);
           if (idx >= 0) state.collabSelected.splice(idx, 1);
@@ -1868,10 +2237,16 @@
       const mvpEl = document.getElementById('collabMvpBridges');
       mvpEl.innerHTML = mvpList.slice(0, 8).map(([u, cnt]) => {
         const act = state.collabBridge === u;
+        if (icons) {
+          const info = COLLAB_DATA.champs[u] || { c: 1 };
+          return `<button type="button" class="cmvp-btn p-0 bg-transparent border-0 rounded-md focus:outline-none" data-bridge="${escAttr(u)}">${renderChampIconHTML(u, info.c, { setNum: 19, size: 'sm', selected: act, interactive: true, tip: true, badgeText: String(cnt), tipExtra: `MVP bridge in ${cnt} lobbies` })}</button>`;
+        }
         return `<button class="cmvp-btn px-2 py-0.5 rounded-full border text-[11px] ${act ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]'}" data-bridge="${u.replace(/"/g, '&quot;')}">${u} <span class="opacity-70 font-mono">${cnt}</span></button>`;
       }).join('');
       mvpEl.querySelectorAll('.cmvp-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          activeTipBadge = null;
+          hideTip();
           state.collabBridge = (state.collabBridge === btn.dataset.bridge) ? 'all' : btn.dataset.bridge;
           document.getElementById('collabBridgeFilter').value = state.collabBridge;
           renderCollabTab();
@@ -1941,7 +2316,7 @@
         });
       });
 
-      // Bind hover tooltips on every champion chip
+      // Bind hover tooltips on every champion chip (Names mode)
       resEl.querySelectorAll('.collab-unit-chip').forEach(el => {
         el.addEventListener('mouseenter', evt => {
           const name = el.dataset.champ;
@@ -1962,15 +2337,19 @@
       activeTipBadge = null;
       hideTip();
       state.tab = tabName;
+      const base = tabName.replace(/-icons$/, '');
       ['compare', 'gallery', 'archetypes', 'traits', 'collab'].forEach(t => {
-        document.getElementById('view-' + t).classList.toggle('hidden', t !== tabName);
-        document.getElementById('tab-' + t).dataset.active = (t === tabName) ? 'true' : 'false';
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== base);
       });
-      if (tabName === 'compare') renderCompare();
-      if (tabName === 'gallery') renderGallery();
-      if (tabName === 'archetypes') renderArchetypesTab();
-      if (tabName === 'traits') renderTraitsTab();
-      if (tabName === 'collab') renderCollabTab();
+      ALL_TABS.forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        if (btn) btn.dataset.active = (t === tabName) ? 'true' : 'false';
+      });
+      if (base === 'compare') renderCompare();
+      if (base === 'gallery') renderGallery();
+      if (base === 'archetypes') renderArchetypesTab();
+      if (base === 'traits') renderTraitsTab();
+      if (base === 'collab') renderCollabTab();
     }
 
     // Populate dropdowns
