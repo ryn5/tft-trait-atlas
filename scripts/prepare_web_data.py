@@ -17,18 +17,18 @@ ATLAS_OUTPUT_PATH = PROCESSED_DIR / "atlas_data.json"
 
 
 TRAIT_ARCHETYPES = {
-    0: {"id": 0, "name": "Prismatic Chase Vertical", "short": "Prismatic Vertical", "color": "#d97706", "desc": "Large 6-10u verticals stretching to 8-10+ breakpoints with high Emblem gap (~2.1) and heavy bridge centrality."},
-    5: {"id": 5, "name": "Core 2/4/6 Backbone",      "short": "Core Backbone",      "color": "#0d9488", "desc": "High-degree 6-7u frontline/carry classes (2/4/6) with almost zero Emblem gap; the structural skeleton of every set."},
-    3: {"id": 3, "name": "Mid-Size Balanced",        "short": "Mid Balanced",       "color": "#2563eb", "desc": "Flexible 4-5u traits capping around 4-5 with balanced cost curves across early, mid, and late game."},
-    4: {"id": 4, "name": "Low-Cost Reroll Pocket",   "short": "Low-Cost Reroll",    "color": "#16a34a", "desc": "1- and 2-cost heavy traits (65% low-cost, mean 2.19g) anchoring early boards and reroll lines."},
-    2: {"id": 2, "name": "Late-Game High-Cost Splash","short": "Late-Game Splash",  "color": "#db2777", "desc": "Compact 3-4u high-cost splashes (68% 4/5g+, mean 3.90g) with highest local clustering and ~0 double-links."},
+    0: {"id": 0, "name": "Prismatic Chase Vertical", "short": "Prismatic Vertical", "color": "#d97706", "desc": "Large 6-10 unit verticals stretching to 8-10+ breakpoints with high Emblem gap (~2.1) and heavy bridge centrality."},
+    5: {"id": 5, "name": "Core 2/4/6 Backbone",      "short": "Core Backbone",      "color": "#0d9488", "desc": "High-degree 6-7 unit frontline/carry classes (2/4/6) with almost zero Emblem gap; the structural skeleton of every set."},
+    3: {"id": 3, "name": "Mid-Size Balanced",        "short": "Mid Balanced",       "color": "#2563eb", "desc": "Flexible 4-5 unit traits capping around 4-5 with balanced cost curves across early, mid, and late game."},
+    4: {"id": 4, "name": "Low-Cost Reroll Pocket",   "short": "Low-Cost Reroll",    "color": "#16a34a", "desc": "1c and 2c heavy traits (65% low-cost, mean 2.19c) anchoring early boards and reroll lines."},
+    2: {"id": 2, "name": "Late-Game High-Cost Splash","short": "Late-Game Splash",  "color": "#db2777", "desc": "Compact 3-4 unit high-cost splashes (68% 4/5c+, mean 3.90c) with highest local clustering and ~0 double-links."},
     1: {"id": 1, "name": "Disconnected Island",      "short": "Island Wildcard",    "color": "#64748b", "desc": "Degree-0 standalone traits (Threat, Monster Trainer, Targon, Rival) with no multi-unit overlaps."},
 }
 
 SET_ARCHETYPE_META = {
     "Hyper-Vertical 7+":  {"color": "#d97706", "desc": "Built around chasing tall 7- or 9-piece vertical traits, with very few small splash traits. Boards usually commit hard to one main trait and hunt emblems to cap out."},
-    "Open Late-Game Flex":{"color": "#0d9488", "desc": "Open, low-modularity webs where 4- and 5-cost champions connect nearly the entire set (79–96%), making late-game pivots and multi-trait splashes flow smoothly."},
-    "Pocket Wide Flex":   {"color": "#2563eb", "desc": "Packed with small 2–5 piece traits grouped into separate neighborhoods, with a less connected 4/5-cost late game (56–61%). Rewards piecing together compact mini-combos."},
+    "Open Late-Game Flex":{"color": "#0d9488", "desc": "Open, low-modularity webs where 4c and 5c champions connect nearly the entire set (79–96%), making late-game pivots and multi-trait splashes flow smoothly."},
+    "Pocket Wide Flex":   {"color": "#2563eb", "desc": "Packed with small 2–5 piece traits grouped into separate neighborhoods, with a less connected 4/5c late game (56–61%). Rewards piecing together compact mini-combos."},
     "Classic Rigid Grid": {"color": "#64748b", "desc": "Early TFT sets built like a clean Origin × Class grid with very few 3-trait glue units and clearly separated comp lines."},
 }
 

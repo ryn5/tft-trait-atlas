@@ -296,26 +296,26 @@ def score_board(board, collab_core, collab_set, cmap, tmap, singletons, mode="3c
 
 
 def determine_reroll_tier(res, cmap):
-    """Classify comp as 1-Cost Reroll (Lv5), 2-Cost Reroll (Lv6), or 3-Cost Reroll (Lv7)."""
+    """Classify comp as 1c Reroll (Lv5), 2c Reroll (Lv6), or 3c Reroll (Lv7)."""
     carry = res["primary_carry"]
     core = res["collab_core"]
     max_core_cost = max(cmap[u]["cost"] for u in core)
     if max_core_cost >= 4:
-        return "3-Cost / Lv7 Slow-Roll (+4g Anchor)"
+        return "3c / Lv7 Slow-Roll (+4c Anchor)"
     if carry and cmap[carry]["cost"] == 3:
-        return "3-Cost Reroll (Lv7)"
+        return "3c Reroll (Lv7)"
     if carry and cmap[carry]["cost"] == 2:
-        return "2-Cost Reroll (Lv6)"
+        return "2c Reroll (Lv6)"
     if carry and cmap[carry]["cost"] == 1:
-        # Check if core also has a 2-cost tank/duo
+        # Check if core also has a 2c tank/duo
         c_costs = [cmap[u]["cost"] for u in core]
         if 3 in c_costs:
-            return "1/3-Cost Tempo Reroll (Lv5→7)"
-        return "1-Cost Reroll (Lv5)"
+            return "1/3c Tempo Reroll (Lv5→7)"
+        return "1c Reroll (Lv5)"
     # Fallback by median core cost
     c_costs = sorted(cmap[u]["cost"] for u in core)
     med = c_costs[len(c_costs) // 2]
-    return f"{med}-Cost Reroll (Lv{med + 4})"
+    return f"{med}c Reroll (Lv{med + 4})"
 
 
 def unlock_notes_for_board(board):
@@ -384,13 +384,13 @@ def solve_best_5collab(idx, group, cmap, tmap, singletons, all_low_units):
     four_collab = [u for u in group if cmap[u]["cost"] == 4]
 
     if len(low_collab) >= 5:
-        tier_class = "Pure 1/2/3-Cost 5-Collab (No 4-Cost Needed)"
+        tier_class = "Pure 1/2/3c 5-Collab (No 4c Needed)"
         cores = list(combinations(low_collab, 5))
     elif len(low_collab) == 4 and len(four_collab) >= 1:
-        tier_class = "Lv7 Reroll 5-Collab (4 Low-Cost + 1 Four-Cost Anchor)"
+        tier_class = "Lv7 Reroll 5-Collab (4 Low-Cost + 1 4c Anchor)"
         cores = [tuple(low_collab + [f]) for f in four_collab]
     else:
-        tier_class = "Lv7/8 Dual-4g 5-Collab (3 Low-Cost + 2 Four-Costs)"
+        tier_class = "Lv7/8 Dual-4c 5-Collab (3 Low-Cost + 2 4c Units)"
         cores = [tuple(sorted(group, key=lambda u: cmap[u]["cost"])[:5])]
 
     best_overall = None
