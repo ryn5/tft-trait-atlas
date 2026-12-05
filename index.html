@@ -38,6 +38,9 @@
     * { box-sizing: border-box; }
     .svg-web { user-select: none; }
     .edge-line { transition: opacity 150ms ease, stroke-width 150ms ease; cursor: pointer; }
+    .edge-group { cursor: pointer; }
+    .edge-group .edge-strand { transition: stroke-opacity 140ms ease; }
+    .edge-group:hover .edge-strand { stroke-opacity: 1 !important; }
     .node-group { cursor: pointer; transition: opacity 150ms ease; }
     .node-group:hover .node-hit { filter: brightness(1.12); }
     .tab-btn { position: relative; white-space: nowrap; }
@@ -135,6 +138,10 @@
             <select id="layoutSelect" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
               <option value="dualring">Dual-Ring (Origin / Class)</option>
               <option value="community">Community Clusters</option>
+              <option value="loom">Bipartite Loom (Max BP Split)</option>
+              <option value="matrix">Origin × Class Matrix</option>
+              <option value="force">Force-Directed Topology</option>
+              <option value="skyline">Cost × Verticality Skyline</option>
             </select>
             <label class="text-[var(--muted-foreground)] ml-1">Node Fill:</label>
             <select id="colorModeSelect" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
@@ -222,7 +229,7 @@
         </div>
         <div id="metricDiffGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
         <div class="text-xs text-[var(--muted-foreground)] pt-1">
-          Tip: Click any trait node in either web to inspect its roster and automatically highlight its top 3 structural twins in the opposite set. Dashed node halo = 2-piece splash (`min_bp ≤ 2`); solid halo = commitment (`min_bp ≥ 3`); outer ring arcs = TFT gold cost mix.
+          Tip: Click any trait node (or matrix header) to inspect its roster and highlight its top 3 structural twins in the opposite set. Numbers inside nodes = max breakpoint; dashed halo = 2-piece splash (<code>min_bp ≤ 2</code>); outer ring arcs = cost mix; parallel edge strands = exact cost of each shared champion.
         </div>
       </div>
     </section>
@@ -238,6 +245,15 @@
           <button class="glens-btn pill-btn px-2.5 py-1 rounded-full border text-xs" data-glens="shortcut" data-active="false">Shortcuts</button>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <label class="text-[var(--muted-foreground)]">Layout:</label>
+          <select id="galleryLayout" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
+            <option value="dualring">Dual-Ring</option>
+            <option value="community">Community</option>
+            <option value="loom">Bipartite Loom</option>
+            <option value="matrix">Origin × Class Matrix</option>
+            <option value="force">Force Topology</option>
+            <option value="skyline">Cost × Verticality</option>
+          </select>
           <label class="text-[var(--muted-foreground)]">Archetype:</label>
           <select id="galleryArchFilter" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs">
             <option value="all">All 19 Sets</option>
@@ -489,12 +505,8 @@
       return hit ? { cos: hit[2], euc: hit[3] } : { cos: 0, euc: 0 };
     }
 
-    function costColor(c) {
-      if (c <= 1.5) return COST_COLORS[1];
-      if (c <= 2.5) return COST_COLORS[2];
-      if (c <= 3.5) return COST_COLORS[3];
-      if (c <= 4.35) return COST_COLORS[4];
-      return COST_COLORS[5];
+    function exactCostColor(c) {
+      return COST_COLORS[c] || COST_COLORS[5];
     }
 
     // State
@@ -507,6 +519,7 @@
       colorMode: 'archetype',
       selected: null, // { side: 'A'|'B', setNum, traitId }
       galleryLens: 'all',
+      galleryLayout: 'dualring',
       galleryArch: 'all',
       gallerySort: 'num',
       scatterPreset: 'wideVert',
@@ -687,11 +700,303 @@
       return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
     }
 
+    // Canonical bipartition split: Side A = more vertical partition (higher >=7 BP count)
+    function splitPartitions(nodes, activeIndices) {
+      const p0 = activeIndices.filter(i => nodes[i].part === 0);
+      const p1 = activeIndices.filter(i => nodes[i].part === 1);
+      const score = arr => {
+        const v7 = arr.filter(i => nodes[i].maxBp >= 7).length;
+        const bpSum = arr.reduce((s, i) => s + nodes[i].maxBp, 0);
+        return v7 * 1000 + bpSum * 10 + arr.length;
+      };
+      return score(p0) >= score(p1) ? [p0, p1] : [p1, p0];
+    }
+
+    // Build k parallel SVG paths squished snugly side-by-side (straight or quadratic Bezier)
+    function buildParallelPaths(p1, p2, ctrl, count, gap) {
+      const paths = [];
+      if (count <= 1 || gap <= 0) {
+        const d = ctrl
+          ? `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${ctrl.x.toFixed(1)} ${ctrl.y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`
+          : `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+        paths.push(d);
+        return paths;
+      }
+
+      if (!ctrl) {
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        for (let j = 0; j < count; j++) {
+          const off = (j - (count - 1) / 2) * gap;
+          const x1 = p1.x + off * nx, y1 = p1.y + off * ny;
+          const x2 = p2.x + off * nx, y2 = p2.y + off * ny;
+          paths.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+        }
+        return paths;
+      }
+
+      const d1x = ctrl.x - p1.x, d1y = ctrl.y - p1.y;
+      const d2x = p2.x - ctrl.x, d2y = p2.y - ctrl.y;
+      const l1 = Math.hypot(d1x, d1y) || 1;
+      const l2 = Math.hypot(d2x, d2y) || 1;
+      const n1x = -d1y / l1, n1y = d1x / l1;
+      const n2x = -d2y / l2, n2y = d2x / l2;
+      let nqx = n1x + n2x, nqy = n1y + n2y;
+      const ql = Math.hypot(nqx, nqy);
+      let scale = 1;
+      if (ql < 1e-4) {
+        const cdx = p2.x - p1.x, cdy = p2.y - p1.y, cl = Math.hypot(cdx, cdy) || 1;
+        nqx = -cdy / cl; nqy = cdx / cl;
+      } else {
+        nqx /= ql; nqy /= ql;
+        const dot = n1x * nqx + n1y * nqy;
+        scale = 1 / Math.max(0.55, dot);
+      }
+
+      for (let j = 0; j < count; j++) {
+        const off = (j - (count - 1) / 2) * gap;
+        const x1 = p1.x + off * n1x, y1 = p1.y + off * n1y;
+        const qx = ctrl.x + off * scale * nqx, qy = ctrl.y + off * scale * nqy;
+        const x2 = p2.x + off * n2x, y2 = p2.y + off * n2y;
+        paths.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+      }
+      return paths;
+    }
+
+    // Shared edge & node tooltips / selection helpers
+    function showEdgeTip(evt, uName, vName, ve) {
+      const sorted = [...ve.champs].sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
+      const cTags = sorted.map(x => `<span class="inline-block px-1.5 py-0.5 rounded font-medium mr-1 mb-1" style="background:${exactCostColor(x[1])}22;color:${exactCostColor(x[1])}">${x[0]} (${x[1]}c)</span>`).join('');
+      showTip(evt, `
+        <div class="font-semibold mb-1">${uName} ↔ ${vName}</div>
+        <div class="text-[var(--muted-foreground)] mb-1.5">Shared champions: <b>${ve.weight}</b>${ve.edge.sc ? ' · <span style="color:#e11d48">Bipartite shortcut</span>' : ''}</div>
+        <div>${cTags}</div>
+      `);
+    }
+
+    function showNodeTip(evt, setObj, n) {
+      const arch = ATLAS.traitArch[n.arch];
+      const costStr = n.cc.map((cnt, idx) => cnt ? `<span style="color:${COST_COLORS[idx+1]}">${cnt}×${idx+1}c</span>` : '').filter(Boolean).join(' · ');
+      showTip(evt, `
+        <div class="font-semibold text-sm">${n.id} <span class="font-normal text-[var(--muted-foreground)]">(${setObj.label})</span></div>
+        <div class="mt-0.5 mb-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-medium" style="background:${arch.color}22;color:${arch.color}">${arch.name}</span></div>
+        <div class="font-mono text-[11px] space-y-0.5 text-[var(--muted-foreground)]">
+          <div>Units: <b class="text-[var(--foreground)]">${n.u}</b> · BP: <b class="text-[var(--foreground)]">${n.bp.join('/')}</b> · EmbGap: <b class="text-[var(--foreground)]">${n.embGap}</b></div>
+          <div>Degree: <b class="text-[var(--foreground)]">${n.deg}</b> · Clust: <b class="text-[var(--foreground)]">${n.cl.toFixed(2)}</b> · Bridge(BC): <b class="text-[var(--foreground)]">${n.bc.toFixed(3)}</b></div>
+          <div>Costs (${n.mc}c avg): ${costStr}</div>
+        </div>
+        <div class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[11px]">${n.champs.join(', ')}</div>
+      `);
+    }
+
+    function handleNodeClick(side, setObj, n) {
+      if (!side) return;
+      if (state.selected && state.selected.side === side && state.selected.traitId === n.id) {
+        state.selected = null;
+      } else {
+        state.selected = { side, setNum: setObj.num, traitId: n.id };
+      }
+      renderCompare();
+    }
+
+    // Draw an edge as 1, 2, or 3 tightly-packed parallel strands, each colored by its exact champion cost
+    function drawParallelEdge(parentGroup, p1, p2, ctrl, ve, nodes, opts = {}) {
+      const { mini = false, opacity = 0.5, dashed = false } = opts;
+      const sortedChamps = [...ve.champs].sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
+      const k = sortedChamps.length;
+
+      const sw = mini
+        ? (k === 1 ? 0.95 : (k === 2 ? 1.1 : 0.95))
+        : (k === 1 ? 1.5 : (k === 2 ? 1.75 : 1.55));
+      const gap = mini
+        ? (k === 1 ? 0 : (k === 2 ? 1.25 : 1.05))
+        : (k === 1 ? 0 : (k === 2 ? 1.95 : 1.75));
+
+      const strandPaths = buildParallelPaths(p1, p2, ctrl, k, gap);
+      const container = mini ? parentGroup : el('g', { class: 'edge-group' }, parentGroup);
+
+      for (let j = 0; j < k; j++) {
+        const attrs = {
+          d: strandPaths[j],
+          fill: 'none',
+          stroke: exactCostColor(sortedChamps[j][1]),
+          'stroke-width': sw,
+          'stroke-opacity': opacity,
+          'stroke-linecap': 'round',
+        };
+        if (!mini) attrs.class = 'edge-strand';
+        if (dashed) attrs['stroke-dasharray'] = mini ? '2 1.5' : '4 2.5';
+        el('path', attrs, container);
+      }
+
+      if (!mini) {
+        const centerD = buildParallelPaths(p1, p2, ctrl, 1, 0)[0];
+        const hit = el('path', {
+          d: centerD,
+          fill: 'none',
+          stroke: 'transparent',
+          'stroke-width': Math.max(8, k * 3 + 4),
+          'stroke-linecap': 'round',
+        }, container);
+        hit.addEventListener('mouseenter', evt => showEdgeTip(evt, nodes[ve.edge.s].id, nodes[ve.edge.t].id, ve));
+        hit.addEventListener('mousemove', moveTip);
+        hit.addEventListener('mouseleave', hideTip);
+      }
+    }
+
+    // Deterministic cached force-directed layout so graph topology shapes silhouette
+    const forceCache = new Map();
+    function computeForceLayout(setObj, W, H) {
+      const cacheKey = `${setObj.num}_${W}_${H}`;
+      if (forceCache.has(cacheKey)) return forceCache.get(cacheKey);
+
+      const nodes = setObj.nodes;
+      const N = nodes.length;
+      const islands = [];
+      const active = [];
+      nodes.forEach((n, i) => {
+        if (n.deg === 0) islands.push(i);
+        else active.push(i);
+      });
+
+      const M = active.length;
+      const idxMap = new Map(active.map((origIdx, k) => [origIdx, k]));
+      const maxDeg = Math.max(1, ...active.map(i => nodes[i].deg));
+
+      // Deterministic initial coordinates grouped lightly by community, hubs nearer center
+      const sortedActive = [...active].sort((a, b) => (nodes[a].comm - nodes[b].comm) || (nodes[b].deg - nodes[a].deg) || nodes[a].id.localeCompare(nodes[b].id));
+      const orderPos = new Map(sortedActive.map((origIdx, r) => [origIdx, r]));
+
+      const xs = new Array(M);
+      const ys = new Array(M);
+      for (let k = 0; k < M; k++) {
+        const orig = active[k];
+        const rank = orderPos.get(orig);
+        const ang = -Math.PI / 2 + (2 * Math.PI * rank) / Math.max(M, 1);
+        const rad = 0.25 + 0.75 * (1 - nodes[orig].deg / (maxDeg + 1));
+        xs[k] = Math.cos(ang) * rad * 100;
+        ys[k] = Math.sin(ang) * rad * 100;
+      }
+
+      const simEdges = [];
+      for (const e of setObj.edges) {
+        const a = idxMap.get(e.s), b = idxMap.get(e.t);
+        if (a !== undefined && b !== undefined) simEdges.push([a, b, e.w]);
+      }
+
+      const area = 240 * 240;
+      const kLen = Math.sqrt(area / Math.max(M, 1)) * 0.92;
+      const iters = 160;
+      const fx = new Array(M);
+      const fy = new Array(M);
+
+      for (let it = 0; it < iters; it++) {
+        const temp = 28 * Math.pow(1 - it / iters, 1.4) + 0.4;
+        for (let i = 0; i < M; i++) { fx[i] = 0; fy[i] = 0; }
+
+        // Pairwise repulsion
+        for (let i = 0; i < M; i++) {
+          for (let j = i + 1; j < M; j++) {
+            let dx = xs[i] - xs[j];
+            let dy = ys[i] - ys[j];
+            let dist = Math.hypot(dx, dy);
+            if (dist < 0.01) { dx = 0.1 * ((i + 1) % 3 - 1); dy = 0.1; dist = 0.15; }
+            const rep = (kLen * kLen) / dist;
+            const rx = (dx / dist) * rep;
+            const ry = (dy / dist) * rep;
+            fx[i] += rx; fy[i] += ry;
+            fx[j] -= rx; fy[j] -= ry;
+          }
+        }
+
+        // Edge attraction (stronger for w>=2 railroaded pairs)
+        for (const [a, b, w] of simEdges) {
+          const dx = xs[b] - xs[a];
+          const dy = ys[b] - ys[a];
+          const dist = Math.hypot(dx, dy) || 0.01;
+          const weightMul = 1 + 0.55 * (w - 1);
+          const att = ((dist * dist) / kLen) * 0.52 * weightMul;
+          const ax = (dx / dist) * att;
+          const ay = (dy / dist) * att;
+          fx[a] += ax; fy[a] += ay;
+          fx[b] -= ax; fy[b] -= ay;
+        }
+
+        // Gentle center gravity to keep loose components coherent
+        for (let i = 0; i < M; i++) {
+          fx[i] -= xs[i] * 0.045;
+          fy[i] -= ys[i] * 0.045;
+        }
+
+        for (let i = 0; i < M; i++) {
+          const disp = Math.hypot(fx[i], fy[i]) || 1;
+          const step = Math.min(disp, temp);
+          xs[i] += (fx[i] / disp) * step;
+          ys[i] += (fy[i] / disp) * step;
+        }
+      }
+
+      // Aspect-preserving normalization into canvas bounds
+      const mini = W < 300;
+      const padX = mini ? 16 : 56;
+      const padY = mini ? 14 : 34;
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const spanX = (maxX - minX) || 1, spanY = (maxY - minY) || 1;
+      const availW = W - padX * 2, availH = H - padY * 2;
+      const sc = Math.min(availW / spanX, availH / spanY);
+      const ox = (W - spanX * sc) / 2;
+      const oy = (H - spanY * sc) / 2;
+
+      const pxs = xs.map(x => ox + (x - minX) * sc);
+      const pys = ys.map(y => oy + (y - minY) * sc);
+
+      // Post-normalization elliptical de-overlap so dense central nodes & labels never collide
+      const rxF = mini ? 13 : 48;
+      const ryF = mini ? 12 : 36;
+      for (let it = 0; it < 42; it++) {
+        for (let i = 0; i < M; i++) {
+          for (let j = i + 1; j < M; j++) {
+            let dx = (pxs[i] - pxs[j]) / rxF;
+            let dy = (pys[i] - pys[j]) / ryF;
+            let d = Math.hypot(dx, dy);
+            if (d < 1) {
+              if (d < 0.01) { dx = (i % 2 ? 0.5 : -0.5); dy = 0.25; d = 0.56; }
+              const push = (1 - d) * 0.42;
+              const ux = (dx / d) * push * rxF;
+              const uy = (dy / d) * push * ryF;
+              pxs[i] += ux; pys[i] += uy;
+              pxs[j] -= ux; pys[j] -= uy;
+            }
+          }
+        }
+        for (let i = 0; i < M; i++) {
+          pxs[i] = Math.max(padX, Math.min(W - padX, pxs[i]));
+          pys[i] = Math.max(padY, Math.min(H - padY - (mini ? 0 : 8), pys[i]));
+        }
+      }
+
+      const pos = new Array(N);
+      for (let k = 0; k < M; k++) {
+        const px = pxs[k], py = pys[k];
+        const ang = Math.atan2(py - H / 2, px - W / 2);
+        pos[active[k]] = { x: px, y: py, ang, ring: 'force' };
+      }
+      islands.forEach((idx, k) => {
+        pos[idx] = { x: W - (mini ? 18 : 46), y: H - (mini ? 14 : 28) - k * 28, ang: 0, ring: 'island' };
+      });
+
+      forceCache.set(cacheKey, pos);
+      return pos;
+    }
+
     // Compute deterministic canonical layout for a set
     function computeLayout(setObj, mode, W = 560, H = 460) {
       const cx = W / 2, cy = H / 2;
       const nodes = setObj.nodes;
       const pos = new Array(nodes.length);
+      const mini = W < 300;
 
       // Identify disconnected islands (deg === 0)
       const islands = [];
@@ -727,7 +1032,7 @@
         islands.forEach((idx, k) => {
           pos[idx] = { x: cx + (k - (islands.length - 1) / 2) * 34, y: cy, ang: 0, ring: 'island' };
         });
-      } else {
+      } else if (mode === 'community') {
         // Community orbital clusters
         const comms = new Map();
         active.forEach(i => {
@@ -744,7 +1049,7 @@
           const cAng = -Math.PI / 2 + (2 * Math.PI * ci) / Math.max(K, 1);
           const gcx = cx + (K > 1 ? bigR * Math.cos(cAng) : 0);
           const gcy = cy + (K > 1 ? bigR * Math.sin(cAng) : 0);
-          const subR = Math.min(82, 24 + group.length * 9.5);
+          const subR = mini ? Math.min(34, 10 + group.length * 4) : Math.min(82, 24 + group.length * 9.5);
           group.forEach((idx, k) => {
             if (group.length === 1) {
               pos[idx] = { x: gcx, y: gcy, ang: cAng, ring: 'cluster' };
@@ -755,8 +1060,101 @@
           });
         });
         islands.forEach((idx, k) => {
-          pos[idx] = { x: W - 44, y: H - 34 - k * 28, ang: 0, ring: 'island' };
+          pos[idx] = { x: W - (mini ? 18 : 44), y: H - (mini ? 14 : 34) - k * 28, ang: 0, ring: 'island' };
         });
+      } else if (mode === 'loom') {
+        // Two-column Bipartite Loom sorted top-to-bottom by maxBp (tall verticals at top, small <=5 at bottom)
+        const [leftCol, rightCol] = splitPartitions(nodes, active);
+        const sortLoom = (a, b) => (nodes[b].maxBp - nodes[a].maxBp) || (nodes[b].u - nodes[a].u) || (nodes[b].deg - nodes[a].deg) || nodes[a].id.localeCompare(nodes[b].id);
+        leftCol.sort(sortLoom);
+        rightCol.sort(sortLoom);
+
+        const xL = mini ? W * 0.26 : W * 0.305;
+        const xR = mini ? W * 0.74 : W * 0.695;
+        const yTop = mini ? 15 : 38;
+        const yBot = mini ? 176 : H - 30;
+        const placeCol = (col, x, sideTag) => {
+          const n = col.length;
+          col.forEach((idx, k) => {
+            const y = n <= 1 ? (yTop + yBot) / 2 : yTop + ((yBot - yTop) * k) / (n - 1);
+            pos[idx] = { x, y, ang: sideTag === 'loomL' ? Math.PI : 0, ring: sideTag };
+          });
+        };
+        placeCol(leftCol, xL, 'loomL');
+        placeCol(rightCol, xR, 'loomR');
+        // Place disconnected islands neatly in bottom-left margin clear of columns and centered footer label
+        islands.forEach((idx, k) => {
+          pos[idx] = { x: mini ? 14 : 24, y: H - (mini ? 10 : 18) - k * 24, ang: 0, ring: 'loomIsland' };
+        });
+
+        // Compute dynamic band cut Ys for >=7 BP and <=5 BP per column
+        const bandCut = (col, pred) => {
+          const cnt = col.filter(i => pred(nodes[i])).length;
+          if (cnt === 0) return yTop - (mini ? 5 : 10);
+          if (cnt === col.length) return yBot + (mini ? 5 : 10);
+          return (pos[col[cnt - 1]].y + pos[col[cnt]].y) / 2;
+        };
+        pos.meta = {
+          xL, xR, yTop, yBot, leftCol, rightCol,
+          y7L: bandCut(leftCol, n => n.maxBp >= 7),
+          y7R: bandCut(rightCol, n => n.maxBp >= 7),
+          y5L: bandCut(leftCol, n => n.maxBp >= 6),
+          y5R: bandCut(rightCol, n => n.maxBp >= 6),
+        };
+      } else if (mode === 'force') {
+        return computeForceLayout(setObj, W, H);
+      } else if (mode === 'skyline') {
+        // Semantic Cost (X) x Verticality maxBp (Y) Skyline with fixed comparable axes
+        const pad = mini ? { l: 14, r: 14, t: 12, b: 14 } : { l: 48, r: 34, t: 24, b: 42 };
+        const pW = W - pad.l - pad.r;
+        const pH = H - pad.t - pad.b;
+        const minC = 1.8, maxC = 4.2;
+        const minBp = 1.5, maxBp = 10.6;
+        const sx = c => pad.l + (Math.max(0, Math.min(1, (c - minC) / (maxC - minC)))) * pW;
+        const sy = bp => pad.t + pH - (Math.max(0, Math.min(1, (bp - minBp) / (maxBp - minBp)))) * pH;
+
+        // Deterministic tiny horizontal tie-break jitter for identical (mc, maxBp) pairs
+        const pts = nodes.map((n, idx) => {
+          const tx = sx(n.mc);
+          const ty = sy(Math.min(10.2, n.maxBp));
+          const jx = ((idx % 5) - 2) * (mini ? 0.3 : 0.8);
+          return { x: tx + jx, y: ty, tx, ty };
+        });
+
+        // Label-aware elliptical de-overlap preserving verticality & cost ordering
+        const rxS = mini ? 11 : 58;
+        const ryS = mini ? 10 : 30;
+        const totalIt = 72;
+        for (let it = 0; it < totalIt; it++) {
+          for (let i = 0; i < pts.length; i++) {
+            for (let j = i + 1; j < pts.length; j++) {
+              let dx = (pts[i].x - pts[j].x) / rxS;
+              let dy = (pts[i].y - pts[j].y) / ryS;
+              let d = Math.hypot(dx, dy);
+              if (d < 1) {
+                if (d < 0.01) { dx = (i % 2 ? 0.6 : -0.6); dy = 0.25; d = 0.65; }
+                const push = (1 - d) * 0.44;
+                const ux = (dx / d) * push * rxS;
+                const uy = (dy / d) * push * ryS;
+                pts[i].x += ux; pts[i].y += uy;
+                pts[j].x -= ux; pts[j].y -= uy;
+              }
+            }
+          }
+          // Soft anchor during early iterations, pure collision relaxation at the end
+          const pull = it < 44 ? 0.05 : 0.008;
+          for (let i = 0; i < pts.length; i++) {
+            pts[i].x += (pts[i].tx - pts[i].x) * pull;
+            pts[i].y += (pts[i].ty - pts[i].y) * (pull * 1.6);
+            pts[i].x = Math.max(pad.l + (mini ? 4 : 20), Math.min(W - pad.r - (mini ? 4 : 20), pts[i].x));
+            pts[i].y = Math.max(pad.t + (mini ? 4 : 12), Math.min(H - pad.b - (mini ? 4 : 16), pts[i].y));
+          }
+        }
+
+        pts.forEach((pt, i) => {
+          pos[i] = { x: pt.x, y: pt.y, ang: 0, ring: 'skyline' };
+        });
+        pos.meta = { pad, pW, pH, sx, sy };
       }
       return pos;
     }
@@ -788,6 +1186,321 @@
       return { visible: true, weight: edge.w, champs: edge.c, mc: edge.mc };
     }
 
+    // Render Origin x Class Bipartite Adjacency Matrix with per-champion cost pips + outer shortcut arcs
+    function renderMatrix(svgEl, setObj, opts = {}) {
+      const {
+        lens = 'all',
+        colorMode = 'archetype',
+        mini = false,
+        side = null,
+        selectedTraitId = null,
+        twinHighlights = null,
+      } = opts;
+
+      svgEl.innerHTML = '';
+      const W = mini ? 240 : 560;
+      const H = mini ? 190 : 460;
+      const nodes = setObj.nodes;
+
+      const islands = [];
+      const active = [];
+      nodes.forEach((n, i) => {
+        if (n.deg === 0) islands.push(i);
+        else active.push(i);
+      });
+
+      const [rows, cols] = splitPartitions(nodes, active);
+      const sortFn = colorMode === 'community'
+        ? (a, b) => (nodes[a].comm - nodes[b].comm) || (nodes[b].maxBp - nodes[a].maxBp) || (nodes[b].u - nodes[a].u) || nodes[a].id.localeCompare(nodes[b].id)
+        : (a, b) => (nodes[b].maxBp - nodes[a].maxBp) || (nodes[b].u - nodes[a].u) || (nodes[b].deg - nodes[a].deg) || nodes[a].id.localeCompare(nodes[b].id);
+      rows.sort(sortFn);
+      cols.sort(sortFn);
+
+      const rowPos = new Map(rows.map((idx, r) => [idx, r]));
+      const colPos = new Map(cols.map((idx, c) => [idx, c]));
+
+      // Filter edges by lens
+      const visibleEdges = [];
+      const activeDeg = new Array(nodes.length).fill(0);
+      const cellEdges = [];
+      const rowShortcuts = [];
+      const colShortcuts = [];
+
+      for (const e of setObj.edges) {
+        const fe = filterEdgeByLens(e, nodes, lens);
+        if (!fe.visible) continue;
+        const ve = { edge: e, ...fe };
+        visibleEdges.push(ve);
+        activeDeg[e.s]++;
+        activeDeg[e.t]++;
+
+        const rs = rowPos.get(e.s), rt = rowPos.get(e.t);
+        const cs = colPos.get(e.s), ct = colPos.get(e.t);
+        if (rs !== undefined && ct !== undefined) cellEdges.push({ r: rs, c: ct, ve });
+        else if (rt !== undefined && cs !== undefined) cellEdges.push({ r: rt, c: cs, ve });
+        else if (rs !== undefined && rt !== undefined) rowShortcuts.push({ r1: Math.min(rs, rt), r2: Math.max(rs, rt), ve });
+        else if (cs !== undefined && ct !== undefined) colShortcuts.push({ c1: Math.min(cs, ct), c2: Math.max(cs, ct), ve });
+      }
+
+      const selIdx = selectedTraitId ? nodes.findIndex(n => n.id === selectedTraitId) : -1;
+      const selNbrs = new Set();
+      if (selIdx >= 0) {
+        for (const ve of visibleEdges) {
+          if (ve.edge.s === selIdx) selNbrs.add(ve.edge.t);
+          if (ve.edge.t === selIdx) selNbrs.add(ve.edge.s);
+        }
+      }
+
+      const nR = Math.max(1, rows.length);
+      const nC = Math.max(1, cols.length);
+      const gx0 = mini ? 24 : 132;
+      const gy0 = mini ? 18 : 98;
+      const maxGW = mini ? 164 : 344;
+      const maxGH = mini ? 132 : 292;
+      const cell = Math.min(maxGW / nC, maxGH / nR, mini ? 11.5 : 24.5);
+      const gridW = cell * nC;
+      const gridH = cell * nR;
+      const gx = gx0 + (maxGW - gridW) * 0.35;
+      const gy = gy0 + (maxGH - gridH) * 0.35;
+
+      const bgGroup = el('g', {}, svgEl);
+      const cellGroup = el('g', {}, svgEl);
+      const arcGroup = el('g', {}, svgEl);
+      const hdrGroup = el('g', {}, svgEl);
+
+      // Subtle background grid & verticality (>=7 BP) band shading
+      el('rect', { x: gx, y: gy, width: gridW, height: gridH, fill: 'var(--background)', 'fill-opacity': 0.5, rx: mini ? 2 : 4 }, bgGroup);
+
+      if (colorMode === 'archetype') {
+        const v7Rows = rows.filter(i => nodes[i].maxBp >= 7).length;
+        const v7Cols = cols.filter(i => nodes[i].maxBp >= 7).length;
+        if (v7Rows > 0) {
+          el('rect', { x: gx, y: gy, width: gridW, height: v7Rows * cell, fill: '#d97706', 'fill-opacity': 0.06 }, bgGroup);
+          el('line', { x1: gx, y1: gy + v7Rows * cell, x2: gx + gridW, y2: gy + v7Rows * cell, stroke: '#d97706', 'stroke-opacity': 0.45, 'stroke-dasharray': '3 2', 'stroke-width': 1 }, bgGroup);
+        }
+        if (v7Cols > 0) {
+          el('rect', { x: gx, y: gy, width: v7Cols * cell, height: gridH, fill: '#d97706', 'fill-opacity': 0.05 }, bgGroup);
+          el('line', { x1: gx + v7Cols * cell, y1: gy, x2: gx + v7Cols * cell, y2: gy + gridH, stroke: '#d97706', 'stroke-opacity': 0.45, 'stroke-dasharray': '3 2', 'stroke-width': 1 }, bgGroup);
+        }
+      }
+
+      // Grid lines
+      for (let r = 0; r <= nR; r++) {
+        el('line', { x1: gx, y1: gy + r * cell, x2: gx + gridW, y2: gy + r * cell, stroke: 'var(--border)', 'stroke-opacity': mini ? 0.45 : 0.6, 'stroke-width': 0.7 }, bgGroup);
+      }
+      for (let c = 0; c <= nC; c++) {
+        el('line', { x1: gx + c * cell, y1: gy, x2: gx + c * cell, y2: gy + gridH, stroke: 'var(--border)', 'stroke-opacity': mini ? 0.45 : 0.6, 'stroke-width': 0.7 }, bgGroup);
+      }
+
+      // Selected row/column highlight strip
+      if (selIdx >= 0) {
+        if (rowPos.has(selIdx)) {
+          el('rect', { x: gx, y: gy + rowPos.get(selIdx) * cell, width: gridW, height: cell, fill: 'var(--primary)', 'fill-opacity': 0.12 }, bgGroup);
+        }
+        if (colPos.has(selIdx)) {
+          el('rect', { x: gx + colPos.get(selIdx) * cell, y: gy, width: cell, height: gridH, fill: 'var(--primary)', 'fill-opacity': 0.12 }, bgGroup);
+        }
+      }
+
+      // Render cross-partition cells with exact per-champion cost pips
+      for (const { r, c, ve } of cellEdges) {
+        const cx = gx + (c + 0.5) * cell;
+        const cy = gy + (r + 0.5) * cell;
+        const isSel = selIdx >= 0 && (ve.edge.s === selIdx || ve.edge.t === selIdx);
+        let op = 1;
+        if (selIdx >= 0) op = isSel ? 1 : 0.18;
+        else if (twinHighlights && twinHighlights.size > 0) op = 0.25;
+
+        const g = el('g', { opacity: op, style: mini ? '' : 'cursor:pointer' }, cellGroup);
+        const sortedChamps = [...ve.champs].sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
+        const k = sortedChamps.length;
+
+        // Cell background tint for w>=2 railroaded pairs
+        if (k >= 2) {
+          el('rect', {
+            x: gx + c * cell + 1.2, y: gy + r * cell + 1.2,
+            width: cell - 2.4, height: cell - 2.4,
+            rx: mini ? 1.5 : 3.5,
+            fill: k >= 3 ? '#d97706' : 'var(--foreground)',
+            'fill-opacity': k >= 3 ? 0.2 : 0.08,
+            stroke: k >= 3 ? '#d97706' : 'var(--border)',
+            'stroke-width': k >= 3 ? 1.1 : 0.8,
+          }, g);
+        }
+
+        if (k === 1) {
+          el('circle', { cx, cy, r: cell * (mini ? 0.31 : 0.27), fill: exactCostColor(sortedChamps[0][1]) }, g);
+        } else if (k === 2) {
+          const dr = cell * (mini ? 0.24 : 0.22);
+          const off = cell * (mini ? 0.22 : 0.21);
+          el('circle', { cx: cx - off, cy, r: dr, fill: exactCostColor(sortedChamps[0][1]) }, g);
+          el('circle', { cx: cx + off, cy, r: dr, fill: exactCostColor(sortedChamps[1][1]) }, g);
+        } else {
+          const dr = cell * (mini ? 0.2 : 0.19);
+          const off = cell * 0.21;
+          el('circle', { cx: cx - off, cy: cy + off * 0.55, r: dr, fill: exactCostColor(sortedChamps[0][1]) }, g);
+          el('circle', { cx: cx + off, cy: cy + off * 0.55, r: dr, fill: exactCostColor(sortedChamps[1][1]) }, g);
+          el('circle', { cx, cy: cy - off * 0.7, r: dr, fill: exactCostColor(sortedChamps[2][1]) }, g);
+        }
+
+        if (!mini) {
+          el('rect', { x: gx + c * cell, y: gy + r * cell, width: cell, height: cell, fill: 'transparent' }, g);
+          g.addEventListener('mouseenter', evt => showEdgeTip(evt, nodes[ve.edge.s].id, nodes[ve.edge.t].id, ve));
+          g.addEventListener('mousemove', moveTip);
+          g.addEventListener('mouseleave', hideTip);
+        }
+      }
+
+      // Render same-partition shortcut arcs on Right margin (row-to-row) & Bottom margin (col-to-col)
+      const maxRowBow = mini ? 38 : Math.min(72, W - (gx + gridW) - 10);
+      const maxColBow = mini ? 26 : Math.min(54, H - (gy + gridH) - 10);
+
+      for (const { r1, r2, ve } of rowShortcuts) {
+        const y1 = gy + (r1 + 0.5) * cell;
+        const y2 = gy + (r2 + 0.5) * cell;
+        const x0 = gx + gridW + (mini ? 2 : 5);
+        const span = (r2 - r1) / Math.max(1, nR - 1);
+        const bow = Math.min(maxRowBow, (mini ? 7 : 14) + span * maxRowBow * 0.85);
+        const isSel = selIdx >= 0 && (ve.edge.s === selIdx || ve.edge.t === selIdx);
+        let op = mini ? 0.72 : (ve.weight >= 2 ? 0.92 : 0.72);
+        if (selIdx >= 0) op = isSel ? 1 : 0.12;
+        else if (twinHighlights && twinHighlights.size > 0) op = 0.22;
+        drawParallelEdge(arcGroup, { x: x0, y: y1 }, { x: x0, y: y2 }, { x: x0 + bow, y: (y1 + y2) / 2 }, ve, nodes, { mini, opacity: op });
+      }
+
+      for (const { c1, c2, ve } of colShortcuts) {
+        const x1 = gx + (c1 + 0.5) * cell;
+        const x2 = gx + (c2 + 0.5) * cell;
+        const y0 = gy + gridH + (mini ? 2 : 5);
+        const span = (c2 - c1) / Math.max(1, nC - 1);
+        const bow = Math.min(maxColBow, (mini ? 6 : 12) + span * maxColBow * 0.85);
+        const isSel = selIdx >= 0 && (ve.edge.s === selIdx || ve.edge.t === selIdx);
+        let op = mini ? 0.72 : (ve.weight >= 2 ? 0.92 : 0.72);
+        if (selIdx >= 0) op = isSel ? 1 : 0.12;
+        else if (twinHighlights && twinHighlights.size > 0) op = 0.22;
+        drawParallelEdge(arcGroup, { x: x1, y: y0 }, { x: x2, y: y0 }, { x: (x1 + x2) / 2, y: y0 + bow }, ve, nodes, { mini, opacity: op });
+      }
+
+      if (!mini && (rowShortcuts.length || colShortcuts.length)) {
+        const scLbl = el('text', {
+          x: gx + gridW + 6, y: gy - 6, 'font-size': 10, fill: 'var(--muted-foreground)', 'font-weight': 500,
+        }, hdrGroup);
+        scLbl.textContent = `Shortcuts (${rowShortcuts.length + colShortcuts.length})`;
+      }
+
+      // Render Row & Column Headers (with archetype/community color + maxBp bar / emblem gap hint)
+      const headerOpacity = idx => {
+        const n = nodes[idx];
+        const isHiddenBySplash = (lens === 'splash' && n.minBp > 2);
+        const isInactive = (lens !== 'all' && activeDeg[idx] === 0 && !isHiddenBySplash);
+        const twinInfo = twinHighlights ? twinHighlights.get(n.id) : null;
+        let op = 1;
+        if (isHiddenBySplash) op = 0.15;
+        else if (isInactive) op = 0.35;
+        if (selIdx >= 0) op = (idx === selIdx || selNbrs.has(idx)) ? 1 : 0.22;
+        else if (twinHighlights && twinHighlights.size > 0) op = twinInfo ? 1 : 0.25;
+        return op;
+      };
+
+      const maxBarLen = mini ? 14 : 20;
+      const bpScale = bp => Math.min(maxBarLen, (bp / 10) * maxBarLen);
+
+      // Row headers (Left)
+      rows.forEach((idx, r) => {
+        const n = nodes[idx];
+        const cy = gy + (r + 0.5) * cell;
+        const fillCol = colorMode === 'archetype' ? ATLAS.traitArch[n.arch].color : COMM_COLORS[n.comm % COMM_COLORS.length];
+        const twinInfo = twinHighlights ? twinHighlights.get(n.id) : null;
+        const g = el('g', { opacity: headerOpacity(idx), class: mini ? '' : 'node-group' }, hdrGroup);
+
+        // Bar showing roster size vs maxBp (emblem gap extension)
+        const uLen = bpScale(Math.min(n.u, n.maxBp));
+        const bpLen = bpScale(n.maxBp);
+        if (bpLen > uLen + 0.5) {
+          el('rect', { x: gx - 4 - bpLen, y: cy - (mini ? 2 : 3.2), width: bpLen - uLen, height: mini ? 4 : 6.4, fill: fillCol, 'fill-opacity': 0.32, rx: 1 }, g);
+        }
+        el('rect', { x: gx - 4 - uLen, y: cy - (mini ? 2 : 3.2), width: Math.max(2, uLen), height: mini ? 4 : 6.4, fill: fillCol, rx: 1 }, g);
+
+        if (!mini) {
+          if (idx === selIdx || twinInfo) {
+            el('rect', { x: 4, y: gy + r * cell + 1, width: gx - 6, height: cell - 2, rx: 3, fill: idx === selIdx ? 'var(--primary)' : '#d97706', 'fill-opacity': 0.15 }, g);
+          }
+          const txt = el('text', {
+            x: gx - 7 - maxBarLen, y: cy + 3.5, 'text-anchor': 'end',
+            'font-size': 10.5, 'font-weight': (idx === selIdx || twinInfo) ? 700 : 500,
+            fill: 'var(--foreground)',
+          }, g);
+          const shortName = n.id.length > 13 ? n.id.slice(0, 12) + '…' : n.id;
+          txt.textContent = twinInfo ? `${shortName} (${Math.round(twinInfo.sim * 100)}%)` : `${shortName} ·${n.maxBp}`;
+
+          el('rect', { x: 2, y: gy + r * cell, width: gx - 2, height: cell, fill: 'transparent' }, g);
+          g.addEventListener('mouseenter', evt => showNodeTip(evt, setObj, n));
+          g.addEventListener('mousemove', moveTip);
+          g.addEventListener('mouseleave', hideTip);
+          g.addEventListener('click', () => handleNodeClick(side, setObj, n));
+        }
+      });
+
+      // Column headers (Top)
+      cols.forEach((idx, c) => {
+        const n = nodes[idx];
+        const cx = gx + (c + 0.5) * cell;
+        const fillCol = colorMode === 'archetype' ? ATLAS.traitArch[n.arch].color : COMM_COLORS[n.comm % COMM_COLORS.length];
+        const twinInfo = twinHighlights ? twinHighlights.get(n.id) : null;
+        const g = el('g', { opacity: headerOpacity(idx), class: mini ? '' : 'node-group' }, hdrGroup);
+
+        const uLen = bpScale(Math.min(n.u, n.maxBp));
+        const bpLen = bpScale(n.maxBp);
+        if (bpLen > uLen + 0.5) {
+          el('rect', { x: cx - (mini ? 2 : 3.2), y: gy - 4 - bpLen, width: mini ? 4 : 6.4, height: bpLen - uLen, fill: fillCol, 'fill-opacity': 0.32, rx: 1 }, g);
+        }
+        el('rect', { x: cx - (mini ? 2 : 3.2), y: gy - 4 - uLen, width: mini ? 4 : 6.4, height: Math.max(2, uLen), fill: fillCol, rx: 1 }, g);
+
+        if (!mini) {
+          const ly = gy - 7 - maxBarLen;
+          const txt = el('text', {
+            x: cx, y: ly, 'text-anchor': 'start',
+            'font-size': 10.5, 'font-weight': (idx === selIdx || twinInfo) ? 700 : 500,
+            fill: (idx === selIdx) ? 'var(--primary)' : (twinInfo ? '#d97706' : 'var(--foreground)'),
+            transform: `rotate(-45 ${cx.toFixed(1)} ${ly.toFixed(1)})`,
+          }, g);
+          const shortName = n.id.length > 12 ? n.id.slice(0, 11) + '…' : n.id;
+          txt.textContent = twinInfo ? `${shortName} (${Math.round(twinInfo.sim * 100)}%)` : `${shortName} ·${n.maxBp}`;
+
+          el('rect', { x: gx + c * cell, y: 4, width: cell, height: gy - 4, fill: 'transparent' }, g);
+          g.addEventListener('mouseenter', evt => showNodeTip(evt, setObj, n));
+          g.addEventListener('mousemove', moveTip);
+          g.addEventListener('mouseleave', hideTip);
+          g.addEventListener('click', () => handleNodeClick(side, setObj, n));
+        }
+      });
+
+      // Disconnected islands (bottom-left badge in full mode)
+      if (!mini && islands.length) {
+        islands.forEach((idx, k) => {
+          const n = nodes[idx];
+          const fillCol = ATLAS.traitArch[n.arch].color;
+          const twinInfo = twinHighlights ? twinHighlights.get(n.id) : null;
+          const ix = 12 + k * 104, iy = H - 22;
+          const g = el('g', { class: 'node-group', opacity: headerOpacity(idx) }, hdrGroup);
+          el('rect', {
+            x: ix, y: iy - 10, width: 96, height: 20, rx: 10,
+            fill: fillCol, 'fill-opacity': 0.16,
+            stroke: (idx === selIdx) ? 'var(--primary)' : (twinInfo ? '#d97706' : fillCol),
+            'stroke-width': (idx === selIdx || twinInfo) ? 1.8 : 1,
+          }, g);
+          const t = el('text', { x: ix + 48, y: iy + 3.5, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 600, fill: 'var(--foreground)' }, g);
+          t.textContent = `${n.id} (Island)`;
+          g.addEventListener('mouseenter', evt => showNodeTip(evt, setObj, n));
+          g.addEventListener('mousemove', moveTip);
+          g.addEventListener('mouseleave', hideTip);
+          g.addEventListener('click', () => handleNodeClick(side, setObj, n));
+        });
+      }
+
+      return { visibleEdgeCount: visibleEdges.length };
+    }
+
     // Render full interactive trait web into an SVG
     function renderWeb(svgEl, setObj, opts = {}) {
       const {
@@ -800,17 +1513,84 @@
         twinHighlights = null, // Map<traitId, { rank, sim }>
       } = opts;
 
+      if (layout === 'matrix') {
+        return renderMatrix(svgEl, setObj, opts);
+      }
+
       svgEl.innerHTML = '';
       const W = mini ? 240 : 560;
       const H = mini ? 190 : 460;
       const pos = computeLayout(setObj, layout, W, H);
       const nodes = setObj.nodes;
 
-      // Subtle guide rings for dualring
+      // Layout-specific visual guides
       if (layout === 'dualring' && !mini) {
         const cx = W / 2, cy = H / 2;
         el('circle', { cx, cy, r: Math.min(W, H) * 0.405, fill: 'none', stroke: 'var(--border)', 'stroke-dasharray': '3 4', 'stroke-opacity': '0.55' }, svgEl);
         el('circle', { cx, cy, r: Math.min(W, H) * 0.215, fill: 'none', stroke: 'var(--border)', 'stroke-dasharray': '3 4', 'stroke-opacity': '0.55' }, svgEl);
+      } else if (layout === 'loom' && pos.meta) {
+        const { xL, xR, yTop, yBot, y7L, y7R, y5L, y5R } = pos.meta;
+        const padT = mini ? 4 : 14;
+        const padB = mini ? 4 : 14;
+        const topY = yTop - padT;
+        const botY = yBot + padB;
+        const midX = (xL + xR) / 2;
+
+        // Amber top band (>=7 BP verticals) & Teal bottom band (<=5 BP wide traits)
+        if (y7L > topY || y7R > topY) {
+          const d7 = `M ${xL - (mini ? 24 : 52)} ${topY} L ${xR + (mini ? 24 : 52)} ${topY} L ${xR + (mini ? 24 : 52)} ${Math.max(topY, y7R)} L ${midX + 12} ${Math.max(topY, y7R)} L ${midX - 12} ${Math.max(topY, y7L)} L ${xL - (mini ? 24 : 52)} ${Math.max(topY, y7L)} Z`;
+          el('path', { d: d7, fill: '#d97706', 'fill-opacity': mini ? 0.11 : 0.08 }, svgEl);
+          const line7 = `M ${xL - (mini ? 24 : 52)} ${Math.max(topY, y7L)} L ${midX - 12} ${Math.max(topY, y7L)} L ${midX + 12} ${Math.max(topY, y7R)} L ${xR + (mini ? 24 : 52)} ${Math.max(topY, y7R)}`;
+          el('path', { d: line7, fill: 'none', stroke: '#d97706', 'stroke-opacity': 0.55, 'stroke-dasharray': '4 3', 'stroke-width': mini ? 0.9 : 1.1 }, svgEl);
+        }
+        if (y5L < botY || y5R < botY) {
+          const d5 = `M ${xL - (mini ? 24 : 52)} ${Math.min(botY, y5L)} L ${midX - 12} ${Math.min(botY, y5L)} L ${midX + 12} ${Math.min(botY, y5R)} L ${xR + (mini ? 24 : 52)} ${Math.min(botY, y5R)} L ${xR + (mini ? 24 : 52)} ${botY} L ${xL - (mini ? 24 : 52)} ${botY} Z`;
+          el('path', { d: d5, fill: '#0d9488', 'fill-opacity': mini ? 0.1 : 0.07 }, svgEl);
+          const line5 = `M ${xL - (mini ? 24 : 52)} ${Math.min(botY, y5L)} L ${midX - 12} ${Math.min(botY, y5L)} L ${midX + 12} ${Math.min(botY, y5R)} L ${xR + (mini ? 24 : 52)} ${Math.min(botY, y5R)}`;
+          el('path', { d: line5, fill: 'none', stroke: '#0d9488', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': mini ? 0.9 : 1.1 }, svgEl);
+        }
+
+        if (!mini) {
+          const addTag = (x, y, txt, col, anchor = 'middle') => {
+            const t = el('text', { x, y, 'text-anchor': anchor, 'font-size': 10, 'font-weight': 600, fill: col, 'fill-opacity': 0.85 }, svgEl);
+            t.textContent = txt;
+          };
+          addTag(xL, 14, `Partition A (${pos.meta.leftCol.length})`, 'var(--muted-foreground)');
+          addTag(xR, 14, `Partition B (${pos.meta.rightCol.length})`, 'var(--muted-foreground)');
+          addTag(midX, 14, '↑ 7+ BP Verticals', '#d97706');
+          addTag(midX, H - 6, '↓ ≤5 BP Wide / Small', '#0d9488');
+        }
+      } else if (layout === 'skyline' && pos.meta) {
+        const { pad, pW, pH, sx, sy } = pos.meta;
+        const y7 = sy(6.5);
+        const y5 = sy(5.5);
+        el('rect', { x: pad.l, y: pad.t, width: pW, height: Math.max(0, y7 - pad.t), fill: '#d97706', 'fill-opacity': mini ? 0.1 : 0.07 }, svgEl);
+        el('rect', { x: pad.l, y: y5, width: pW, height: Math.max(0, pad.t + pH - y5), fill: '#0d9488', 'fill-opacity': mini ? 0.1 : 0.07 }, svgEl);
+        el('line', { x1: pad.l, y1: y7, x2: pad.l + pW, y2: y7, stroke: '#d97706', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': 1 }, svgEl);
+        el('line', { x1: pad.l, y1: y5, x2: pad.l + pW, y2: y5, stroke: '#0d9488', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': 1 }, svgEl);
+
+        if (!mini) {
+          for (const bp of [2, 4, 6, 8, 10]) {
+            const py = sy(bp);
+            el('line', { x1: pad.l, y1: py, x2: pad.l + pW, y2: py, stroke: 'var(--border)', 'stroke-opacity': 0.45 }, svgEl);
+            const t = el('text', { x: pad.l - 7, y: py + 3.5, 'text-anchor': 'end', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svgEl);
+            t.textContent = String(bp);
+          }
+          for (const c of [2, 2.5, 3, 3.5, 4]) {
+            const px = sx(c);
+            el('line', { x1: px, y1: pad.t, x2: px, y2: pad.t + pH, stroke: 'var(--border)', 'stroke-opacity': 0.45 }, svgEl);
+            const t = el('text', { x: px, y: pad.t + pH + 15, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svgEl);
+            t.textContent = `${c}c`;
+          }
+          const xLbl = el('text', { x: pad.l + pW / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svgEl);
+          xLbl.textContent = 'Mean Champion Cost (≤2c Reroll → 4c+ Late Splash)';
+          const yLbl = el('text', { x: 13, y: pad.t + pH / 2, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)', transform: `rotate(-90 13 ${pad.t + pH / 2})` }, svgEl);
+          yLbl.textContent = 'Max Breakpoint';
+          const zTop = el('text', { x: pad.l + pW - 4, y: pad.t + 12, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#d97706', 'fill-opacity': 0.85 }, svgEl);
+          zTop.textContent = '7+ BP Verticals';
+          const zBot = el('text', { x: pad.l + pW - 4, y: pad.t + pH - 5, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#0d9488', 'fill-opacity': 0.85 }, svgEl);
+          zBot.textContent = '≤5 BP Wide / Splash';
+        }
       }
 
       // Compute visible edges & active node degrees under current lens
@@ -838,63 +1618,45 @@
       const edgeGroup = el('g', {}, svgEl);
       const nodeGroup = el('g', {}, svgEl);
 
-      // Draw edges
+      // Draw edges as parallel exact-cost strands (1, 2, or 3 side-by-side lines)
       for (const ve of visibleEdges) {
         const p1 = pos[ve.edge.s], p2 = pos[ve.edge.t];
         const isSelEdge = selIdx >= 0 && (ve.edge.s === selIdx || ve.edge.t === selIdx);
-        let opacity = mini ? 0.55 : (ve.weight >= 2 ? 0.88 : 0.42);
-        if (selIdx >= 0) opacity = isSelEdge ? 0.95 : 0.08;
-        else if (twinHighlights && twinHighlights.size > 0) opacity = 0.22;
+        const baseSingleOp = layout === 'skyline' ? (mini ? 0.32 : 0.25) : (mini ? 0.56 : 0.46);
+        const baseMultiOp = layout === 'skyline' ? (mini ? 0.68 : 0.76) : (mini ? 0.82 : 0.88);
+        let opacity = ve.weight >= 2 ? baseMultiOp : baseSingleOp;
+        if (selIdx >= 0) opacity = isSelEdge ? 0.96 : 0.08;
+        else if (twinHighlights && twinHighlights.size > 0) opacity = 0.2;
 
-        const strokeCol = (lens === 'shortcut') ? '#e11d48' : costColor(ve.mc);
-        const sw = mini
-          ? (ve.weight >= 2 ? 1.8 : 0.9)
-          : (ve.weight >= 3 ? 4.4 : ve.weight === 2 ? 2.8 : 1.35);
-
-        // Slight curve for same-ring edges to avoid passing directly over neighbors
-        let dStr;
-        if (p1.ring === p2.ring && p1.ring !== 'island') {
+        // Compute quadratic control point when curvature helps readability
+        let ctrl = null;
+        if (layout === 'dualring' && p1.ring === p2.ring && p1.ring !== 'island') {
           const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
           const pull = p1.ring === 'outer' ? 0.16 : -0.18;
-          const qx = mx + (W / 2 - mx) * pull;
-          const qy = my + (H / 2 - my) * pull;
-          dStr = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-        } else {
-          dStr = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+          ctrl = { x: mx + (W / 2 - mx) * pull, y: my + (H / 2 - my) * pull };
+        } else if (layout === 'loom' && (p1.ring === 'loomL' || p1.ring === 'loomR') && p1.ring === p2.ring) {
+          // Same-side bipartite shortcuts bow outward on the flanks!
+          const dir = p1.ring === 'loomL' ? -1 : 1;
+          const dist = Math.abs(p2.y - p1.y);
+          const bow = Math.min(mini ? 46 : 86, (mini ? 15 : 28) + dist * (mini ? 0.24 : 0.25));
+          ctrl = { x: p1.x + dir * bow, y: (p1.y + p2.y) / 2 };
+          if (selIdx < 0 && !(twinHighlights && twinHighlights.size > 0)) {
+            opacity = mini ? 0.78 : Math.max(opacity, 0.72);
+          }
         }
 
-        const path = el('path', {
-          d: dStr,
-          fill: 'none',
-          stroke: strokeCol,
-          'stroke-width': sw,
-          'stroke-opacity': opacity,
-          'stroke-linecap': 'round',
-          class: mini ? '' : 'edge-line',
-        }, edgeGroup);
-
-        if (!mini) {
-          path.addEventListener('mouseenter', evt => {
-            const uName = nodes[ve.edge.s].id;
-            const vName = nodes[ve.edge.t].id;
-            const cTags = ve.champs.map(x => `<span class="inline-block px-1.5 py-0.5 rounded font-medium mr-1 mb-1" style="background:${COST_COLORS[x[1]]}22;color:${COST_COLORS[x[1]]}">${x[0]} (${x[1]}c)</span>`).join('');
-            showTip(evt, `
-              <div class="font-semibold mb-1">${uName} ↔ ${vName}</div>
-              <div class="text-[var(--muted-foreground)] mb-1.5">Shared champions: <b>${ve.weight}</b> · Avg cost: <b>${ve.mc.toFixed(1)}c</b>${ve.edge.sc ? ' · <span style="color:#e11d48">Bipartite shortcut</span>' : ''}</div>
-              <div>${cTags}</div>
-            `);
-          });
-          path.addEventListener('mousemove', moveTip);
-          path.addEventListener('mouseleave', hideTip);
-        }
+        drawParallelEdge(edgeGroup, p1, p2, ctrl, ve, nodes, { mini, opacity });
       }
 
       // Draw nodes
       nodes.forEach((n, i) => {
         const p = pos[i];
+        const compactNode = (layout === 'loom' || layout === 'skyline' || layout === 'force');
         const r = mini
-          ? Math.max(3.2, Math.min(7.5, 2.2 + n.u * 0.52))
-          : Math.max(8, Math.min(17.5, 5.5 + n.u * 1.15));
+          ? Math.max(3.0, Math.min(6.8, 2.0 + n.u * 0.48))
+          : (compactNode
+              ? Math.max(7.2, Math.min(13.5, 5.2 + n.u * 0.85))
+              : Math.max(8, Math.min(17.5, 5.5 + n.u * 1.15)));
 
         const isHiddenBySplash = (lens === 'splash' && n.minBp > 2);
         const isInactiveUnderLens = (lens !== 'all' && activeDeg[i] === 0 && !isHiddenBySplash);
@@ -918,7 +1680,7 @@
         // Twin / Selected outer pulse ring
         if (!mini && (i === selIdx || twinInfo)) {
           el('circle', {
-            cx: p.x, cy: p.y, r: r + 6,
+            cx: p.x, cy: p.y, r: r + 5.5,
             fill: 'none',
             stroke: i === selIdx ? 'var(--primary)' : '#d97706',
             'stroke-width': i === selIdx ? 2.5 : 2.2,
@@ -930,11 +1692,11 @@
         el('circle', {
           cx: p.x, cy: p.y, r: r - (mini ? 0 : 2.2),
           fill: fillCol,
-          'fill-opacity': mini ? 0.9 : 0.86,
+          'fill-opacity': mini ? 0.92 : 0.88,
           class: 'node-hit',
         }, g);
 
-        // 5-segment TFT Cost Ring around perimeter (full mode)
+        // 5-segment TFT Cost Ring around perimeter + maxBp center numeral (full mode)
         if (!mini) {
           const totalU = n.cc.reduce((a, b) => a + b, 0) || 1;
           let ang = -Math.PI / 2;
@@ -943,13 +1705,13 @@
             if (!cnt) continue;
             const span = (cnt / totalU) * Math.PI * 2;
             if (cnt === totalU) {
-              el('circle', { cx: p.x, cy: p.y, r, fill: 'none', stroke: COST_COLORS[c], 'stroke-width': 2.8 }, g);
+              el('circle', { cx: p.x, cy: p.y, r, fill: 'none', stroke: COST_COLORS[c], 'stroke-width': 2.6 }, g);
             } else {
               el('path', {
                 d: arcPath(p.x, p.y, r, ang + 0.04, ang + span - 0.04),
                 fill: 'none',
                 stroke: COST_COLORS[c],
-                'stroke-width': 2.8,
+                'stroke-width': 2.6,
                 'stroke-linecap': 'round',
               }, g);
             }
@@ -959,27 +1721,43 @@
           // Commitment vs splash indicator ring
           if (n.minBp <= 2) {
             el('circle', {
-              cx: p.x, cy: p.y, r: r + 2.8,
+              cx: p.x, cy: p.y, r: r + 2.6,
               fill: 'none', stroke: 'var(--muted-foreground)',
               'stroke-width': 0.8, 'stroke-dasharray': '2 2', 'stroke-opacity': 0.55,
             }, g);
           }
 
-          // Label positioned cleanly outside ring
-          const isOuter = p.ring === 'outer';
-          const labelR = r + (isOuter ? 11 : 12);
+          // Max breakpoint numeral inside node center so verticality pops in every layout
+          const bpTxt = el('text', {
+            x: p.x, y: p.y + (r >= 10 ? 3.2 : 2.8),
+            'text-anchor': 'middle',
+            'font-size': r >= 11 ? '9.5' : '8',
+            'font-weight': '700',
+            fill: '#ffffff',
+            'pointer-events': 'none',
+          }, g);
+          bpTxt.textContent = String(n.maxBp);
+
+          // Label positioned cleanly per layout
           let lx = p.x, ly = p.y;
           let anchor = 'middle';
-          if (p.ring === 'outer') {
+          if (p.ring === 'outer' || p.ring === 'inner') {
+            const labelR = r + (p.ring === 'outer' ? 11 : 12);
             lx = p.x + Math.cos(p.ang) * labelR;
             ly = p.y + Math.sin(p.ang) * labelR + 4;
             anchor = Math.cos(p.ang) > 0.25 ? 'start' : (Math.cos(p.ang) < -0.25 ? 'end' : 'middle');
-          } else if (p.ring === 'inner') {
-            lx = p.x + Math.cos(p.ang) * labelR;
-            ly = p.y + Math.sin(p.ang) * labelR + 4;
-            anchor = Math.cos(p.ang) > 0.25 ? 'start' : (Math.cos(p.ang) < -0.25 ? 'end' : 'middle');
+          } else if (p.ring === 'loomL') {
+            lx = p.x - r - 8;
+            ly = p.y + 3.5;
+            anchor = 'end';
+          } else if (p.ring === 'loomR' || p.ring === 'loomIsland') {
+            lx = p.x + r + 8;
+            ly = p.y + 3.5;
+            anchor = 'start';
+          } else if (p.ring === 'force' || p.ring === 'skyline') {
+            ly = p.y + r + 11.5;
           } else {
-            ly = p.y + r + 13;
+            ly = p.y + r + 12.5;
           }
           // Clamp inside viewBox
           lx = Math.max(8, Math.min(W - 8, lx));
@@ -988,41 +1766,20 @@
           const txt = el('text', {
             x: lx, y: ly,
             'text-anchor': anchor,
-            'font-size': '12',
+            'font-size': compactNode ? '10.5' : '11.5',
             'font-weight': (i === selIdx || twinInfo) ? '700' : '500',
             fill: 'var(--foreground)',
             'paint-order': 'stroke',
             stroke: 'var(--card)',
-            'stroke-width': '3.2',
+            'stroke-width': '3.4',
             'stroke-linejoin': 'round',
           }, g);
           txt.textContent = twinInfo ? `${n.id} (${Math.round(twinInfo.sim * 100)}%)` : n.id;
 
-          g.addEventListener('mouseenter', evt => {
-            const arch = ATLAS.traitArch[n.arch];
-            const costStr = n.cc.map((cnt, idx) => cnt ? `<span style="color:${COST_COLORS[idx+1]}">${cnt}×${idx+1}c</span>` : '').filter(Boolean).join(' · ');
-            showTip(evt, `
-              <div class="font-semibold text-sm">${n.id} <span class="font-normal text-[var(--muted-foreground)]">(${setObj.label})</span></div>
-              <div class="mt-0.5 mb-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-medium" style="background:${arch.color}22;color:${arch.color}">${arch.name}</span></div>
-              <div class="font-mono text-[11px] space-y-0.5 text-[var(--muted-foreground)]">
-                <div>Units: <b class="text-[var(--foreground)]">${n.u}</b> · BP: <b class="text-[var(--foreground)]">${n.bp.join('/')}</b> · EmbGap: <b class="text-[var(--foreground)]">${n.embGap}</b></div>
-                <div>Degree: <b class="text-[var(--foreground)]">${n.deg}</b> · Clust: <b class="text-[var(--foreground)]">${n.cl.toFixed(2)}</b> · Bridge(BC): <b class="text-[var(--foreground)]">${n.bc.toFixed(3)}</b></div>
-                <div>Costs (${n.mc}c avg): ${costStr}</div>
-              </div>
-              <div class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[11px]">${n.champs.join(', ')}</div>
-            `);
-          });
+          g.addEventListener('mouseenter', evt => showNodeTip(evt, setObj, n));
           g.addEventListener('mousemove', moveTip);
           g.addEventListener('mouseleave', hideTip);
-          g.addEventListener('click', () => {
-            if (!side) return;
-            if (state.selected && state.selected.side === side && state.selected.traitId === n.id) {
-              state.selected = null;
-            } else {
-              state.selected = { side, setNum: setObj.num, traitId: n.id };
-            }
-            renderCompare();
-          });
+          g.addEventListener('click', () => handleNodeClick(side, setObj, n));
         }
       });
 
@@ -1190,6 +1947,13 @@
 
       for (const s of list) {
         const archMeta = ATLAS.setArch[s.arch];
+        const n9 = s.nodes.filter(n => n.maxBp >= 9).length;
+        const n78 = s.nodes.filter(n => n.maxBp >= 7 && n.maxBp <= 8).length;
+        const n6 = s.nodes.filter(n => n.maxBp === 6).length;
+        const n5 = s.nodes.filter(n => n.maxBp <= 5).length;
+        const nTot = Math.max(1, s.nodes.length);
+        const dnaTitle = `Trait max BP mix: ${n9} at 9+, ${n78} at 7–8, ${n6} at 6, ${n5} at ≤5`;
+
         const card = document.createElement('div');
         card.className = 'mini-card bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 cursor-pointer flex flex-col';
         card.innerHTML = `
@@ -1204,17 +1968,25 @@
             </div>
           </div>
           <svg viewBox="0 0 240 190" class="w-full h-auto my-1"></svg>
-          <div class="grid grid-cols-3 gap-1 pt-2 border-t border-[var(--border)] text-[11px] font-mono text-center">
+          <div class="w-full h-1.5 rounded-full overflow-hidden flex bg-[var(--border)] mb-2" title="${dnaTitle}">
+            ${n9 ? `<div style="width:${(n9/nTot)*100}%;background:#b45309"></div>` : ''}
+            ${n78 ? `<div style="width:${(n78/nTot)*100}%;background:#f59e0b"></div>` : ''}
+            ${n6 ? `<div style="width:${(n6/nTot)*100}%;background:#64748b"></div>` : ''}
+            ${n5 ? `<div style="width:${(n5/nTot)*100}%;background:#0d9488"></div>` : ''}
+          </div>
+          <div class="grid grid-cols-3 gap-1 pt-1.5 border-t border-[var(--border)] text-[11px] font-mono text-center">
             <div><span class="text-[var(--muted-foreground)]">V7/S5</span><br/><b>${s.m.v7s5.toFixed(2)}</b></div>
             <div><span class="text-[var(--muted-foreground)]">Dens</span><br/><b>${s.m.dens.toFixed(3)}</b></div>
             <div><span class="text-[var(--muted-foreground)]">ModQ</span><br/><b>${s.m.modQ.toFixed(3)}</b></div>
           </div>
         `;
         const svg = card.querySelector('svg');
-        renderWeb(svg, s, { lens: state.galleryLens, layout: 'dualring', colorMode: 'archetype', mini: true });
+        renderWeb(svg, s, { lens: state.galleryLens, layout: state.galleryLayout, colorMode: 'archetype', mini: true });
 
         card.addEventListener('click', () => {
           state.setA = s.num;
+          state.layout = state.galleryLayout;
+          document.getElementById('layoutSelect').value = state.layout;
           state.selected = null;
           switchTab('compare');
         });
@@ -2034,6 +2806,7 @@
         renderGallery();
       });
     });
+    document.getElementById('galleryLayout').addEventListener('change', e => { state.galleryLayout = e.target.value; renderGallery(); });
     galArch.addEventListener('change', e => { state.galleryArch = e.target.value; renderGallery(); });
     document.getElementById('gallerySort').addEventListener('change', e => { state.gallerySort = e.target.value; renderGallery(); });
 
