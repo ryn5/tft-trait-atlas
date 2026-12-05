@@ -10,6 +10,12 @@ import os
 import random
 from collections import Counter, defaultdict, deque
 from itertools import combinations
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPO_ROOT / "data"
+RAW_DATA_PATH = DATA_DIR / "raw" / "all_19_sets_raw_slim.json"
+ANALYSIS_OUTPUT_PATH = DATA_DIR / "processed" / "analysis_results.json"
 
 
 SET_TITLES = {
@@ -42,87 +48,20 @@ FORCED_SINGLETON_TRAITS = {
 
 
 def load_all_main_sets():
-    """Merge tft_historical.json (Sets 1-12) and tft_slim.json (Sets 13-18) into a dict keyed by int set_num."""
-    hist = json.load(open("/home/antigravity/tft_historical.json"))
-    latest = json.load(open("/home/antigravity/tft_slim.json"))
-    by_mut = {s["mutator"]: s for s in latest.get("setData", [])}
-
-    merged = {}
-    # Load Sets 1-12 from historical archive (original main sets, skipping empty entries)
-    for k, s in hist.items():
-        num = int(k)
-        if s.get("champions"):
-            merged[num] = {
-                "number": num,
-                "patch": s.get("patch", "hist"),
-                "mutator": s.get("mutator") or f"TFTSet{num}",
-                "champions": s["champions"],
-                "traits": s["traits"],
-            }
-
-    # Load Sets 13-18 from latest client snapshot
-    for num in range(13, 20):
-        mut = f"TFTSet{num}"
-        if mut in by_mut and by_mut[mut].get("champions"):
-            s = by_mut[mut]
-            merged[num] = {
-                "number": num,
-                "patch": "latest",
-                "mutator": mut,
-                "champions": s["champions"],
-                "traits": s["traits"],
-            }
-
-    # Load Set 6 and Set 19 from tft_set6_set19.json if present
-    s619_path = "/home/antigravity/tft_set6_set19.json"
-    if os.path.exists(s619_path):
-        extra = json.load(open(s619_path))
-        if extra.get("set6") and extra["set6"].get("champions"):
-            s6 = extra["set6"]
-            merged[6] = {
-                "number": 6,
-                "patch": s6.get("patch", "12.2"),
-                "mutator": "TFTSet6",
-                "champions": s6["champions"],
-                "traits": s6["traits"],
-            }
-        if extra.get("set19_tftkit"):
-            s19 = extra["set19_tftkit"]
-            t_dict = s19["traits"]
-            # Convert tftkit schema to standard CDragon-like schema
-            s19_traits = []
-            for tk, tv in t_dict.items():
-                bps = tv.get("bp") or []
-                # K/DA in Set 19 counts star levels (3/5/7/10/13/15/21 -> 21/3 = 7 3-star units);
-                # normalize unit-equivalent max_bp for structural comparability while preserving raw bps
-                if tk == "KDA":
-                    eff = [{"min": m, "style": None} for m in [3, 5, 7]]
-                else:
-                    eff = [{"min": m, "style": None} for m in bps]
-                s19_traits.append({
-                    "name": tv["name"].strip(),
-                    "apiName": tk,
-                    "effects": eff,
-                    "raw_bp": bps,
-                })
-            s19_champs = []
-            for c in s19["champions"]:
-                tnames = [t_dict[tk]["name"].strip() for tk in c.get("traits", []) if tk in t_dict]
-                s19_champs.append({
-                    "name": c["name"].strip(),
-                    "apiName": c["key"],
-                    "cost": c["cost"],
-                    "traits": tnames,
-                })
-            merged[19] = {
-                "number": 19,
-                "patch": s19.get("gameBuild", "16.23.1"),
-                "mutator": "TFTSet19",
-                "champions": s19_champs,
-                "traits": s19_traits,
-            }
-
-    return merged
+    """Load all 19 main sets from data/raw/all_19_sets_raw_slim.json into a dict keyed by int set_num."""
+    with RAW_DATA_PATH.open() as f:
+        raw = json.load(f)
+    return {
+        int(s["number"]): {
+            "number": int(s["number"]),
+            "patch": s.get("patch", "unknown"),
+            "mutator": s.get("mutator") or f"TFTSet{s['number']}",
+            "champions": s["champions"],
+            "traits": s["traits"],
+        }
+        for s in raw.get("sets", [])
+        if s.get("champions")
+    }
 
 
 def clean_set(raw_set):
@@ -905,7 +844,7 @@ def main():
         print("    -> " + " | ".join(top5))
 
     # Save complete export for Phase 2!
-    os.makedirs("/home/antigravity/tft_analysis", exist_ok=True)
+    ANALYSIS_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     export = {
         "sets": results,
         "pca": {
@@ -925,9 +864,9 @@ def main():
             ],
         },
     }
-    with open("/home/antigravity/tft_analysis/analysis_results.json", "w") as f:
+    with ANALYSIS_OUTPUT_PATH.open("w") as f:
         json.dump(export, f, indent=2)
-    print("\nSaved 17-set analysis to /home/antigravity/tft_analysis/analysis_results.json")
+    print(f"\nSaved {len(results)}-set analysis to {ANALYSIS_OUTPUT_PATH}")
 
 
 if __name__ == "__main__":

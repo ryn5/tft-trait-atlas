@@ -8,7 +8,12 @@ PCA coordinates, Set Archetypes, and Set-to-Set similarity scores.
 
 import json
 import math
-import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PROCESSED_DIR = REPO_ROOT / "data" / "processed"
+ANALYSIS_INPUT_PATH = PROCESSED_DIR / "analysis_results.json"
+ATLAS_OUTPUT_PATH = PROCESSED_DIR / "atlas_data.json"
 
 
 TRAIT_ARCHETYPES = {
@@ -42,7 +47,8 @@ def classify_set_archetype(num, m):
 
 
 def main():
-    d = json.load(open("/home/antigravity/tft_analysis/analysis_results.json"))
+    with ANALYSIS_INPUT_PATH.open() as f:
+        d = json.load(f)
 
     # Map trait cluster IDs
     t_cluster = {(a["set"], a["trait"]): a["cluster"] for a in d["trait_archetypes"]["assignments"]}
@@ -176,12 +182,11 @@ def main():
         "setArch": SET_ARCHETYPE_META,
     }
 
-    os.makedirs("/home/antigravity/tft-trait-webs/data", exist_ok=True)
-    out_path = "/home/antigravity/tft-trait-webs/data/atlas_data.json"
+    ATLAS_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     s_json = json.dumps(bundle, separators=(",", ":"))
-    with open(out_path, "w") as f:
+    with ATLAS_OUTPUT_PATH.open("w") as f:
         f.write(s_json)
-    print(f"Wrote {out_path}: {len(s_json)//1024} KB ({len(sets_out)} sets, {sum(len(x['nodes']) for x in sets_out)} core traits, {sum(len(x['edges']) for x in sets_out)} edges)")
+    print(f"Wrote {ATLAS_OUTPUT_PATH}: {len(s_json)//1024} KB ({len(sets_out)} sets, {sum(len(x['nodes']) for x in sets_out)} core traits, {sum(len(x['edges']) for x in sets_out)} edges)")
 
 
 if __name__ == "__main__":
