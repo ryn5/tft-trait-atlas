@@ -547,6 +547,67 @@
       tip.classList.add('hidden');
     }
 
+    // Delegated tooltips for Set Archetype, Trait Archetype, and Collab Tier labels/tags
+    const COLLAB_TAG_DESC = {
+      'Pure 1–3g 5-Collab': 'All 5 Collab units in this lobby are 1/2/3-cost — activate 5 Collab naturally while slow-rolling Lv 5–7 with zero 4-costs required.',
+      'Pure 1–3g (Zero 4-Costs)': 'All 5 Collab units are 1/2/3-cost — activate 5 Collab naturally while slow-rolling Lv 5–7 with zero 4-costs required.',
+      'Lv 7 + 4g Anchor': 'Uses 4 low-cost Collab units plus 1 four-cost Collab anchor (15% 4-cost shop odds while slow-rolling at Level 7).',
+      'Lv 7/8 Dual-4g': 'Lobby #02 only has three 1–3g Collab units, so 5 Collab requires rolling at Lv 7/8 for both 4-cost anchors (Yuumi & Shyvana).',
+      '1-Cost Reroll (Lv5)': 'Primary Collab carry is 1-cost — slow-roll above 50g at Level 5 (45% 1-cost odds) to 3-star your 1g core, then push Lv 6.',
+      '1/3-Cost Tempo Reroll (Lv5→7)': 'Roll for 1-cost Collab core at Level 5, then level to 6/7 to stabilize and 3-star the 3-cost partner.',
+      '2-Cost Reroll (Lv6)': 'Primary Collab carry is 2-cost — slow-roll above 50g at Level 6 (40% 2-cost odds) to 3-star your 2g core + Collab copies.',
+      '3-Cost Reroll (Lv7)': 'Primary Collab carry is 3-cost — fast-7 and slow-roll above 50g at Level 7 (40% 3-cost odds) while Collab prints extra copies.',
+    };
+
+    function getBadgeTipHTML(kind, key) {
+      if (kind === 'setArch') {
+        const meta = ATLAS.setArch[key];
+        if (!meta) return '';
+        const members = ATLAS.sets.filter(s => s.arch === key).map(s => s.label).join(', ');
+        return `<div class="text-[10px] uppercase tracking-wide text-[var(--muted-foreground)]">Set Archetype</div>
+          <div class="font-semibold mt-0.5" style="color:${meta.color}">${key}</div>
+          <div class="mt-1 text-[var(--foreground)]">${meta.desc}</div>
+          <div class="mt-1.5 pt-1 border-t border-[var(--border)] text-[11px] text-[var(--muted-foreground)] font-mono">${members}</div>`;
+      }
+      if (kind === 'traitArch') {
+        const meta = ATLAS.traitArch[key];
+        if (!meta) return '';
+        const cnt = ALL_TRAITS.filter(t => String(t.node.arch) === String(key)).length;
+        return `<div class="text-[10px] uppercase tracking-wide text-[var(--muted-foreground)]">Trait Archetype · ${cnt} / ${ALL_TRAITS.length} traits</div>
+          <div class="font-semibold mt-0.5" style="color:${meta.color}">${meta.name}</div>
+          <div class="mt-1 text-[var(--foreground)]">${meta.desc}</div>`;
+      }
+      if (kind === 'collabTag') {
+        const desc = COLLAB_TAG_DESC[key];
+        if (!desc) return '';
+        return `<div class="text-[10px] uppercase tracking-wide text-[var(--muted-foreground)]">Set 19 Collab Reroll Tag</div>
+          <div class="font-semibold mt-0.5 text-[var(--foreground)]">${key}</div>
+          <div class="mt-1 text-[var(--muted-foreground)]">${desc}</div>`;
+      }
+      return '';
+    }
+
+    let activeTipBadge = null;
+    document.addEventListener('mouseover', evt => {
+      const el = evt.target && evt.target.closest ? evt.target.closest('[data-tip-kind]') : null;
+      if (!el || el === activeTipBadge) return;
+      const html = getBadgeTipHTML(el.dataset.tipKind, el.dataset.tipKey);
+      if (!html) return;
+      activeTipBadge = el;
+      showTip(evt, html);
+    });
+    document.addEventListener('mousemove', evt => {
+      if (activeTipBadge) moveTip(evt);
+    });
+    document.addEventListener('mouseout', evt => {
+      if (!activeTipBadge) return;
+      const rel = evt.relatedTarget && evt.relatedTarget.closest ? evt.relatedTarget.closest('[data-tip-kind]') : null;
+      if (rel !== activeTipBadge) {
+        activeTipBadge = null;
+        hideTip();
+      }
+    });
+
     // SVG helpers
     const NS = 'http://www.w3.org/2000/svg';
     function el(tag, attrs = {}, parent = null) {
@@ -923,6 +984,9 @@
         b.style.background = meta.color + '1f';
         b.style.color = meta.color;
         b.style.borderColor = meta.color + '55';
+        b.dataset.tipKind = 'setArch';
+        b.dataset.tipKey = archName;
+        b.classList.add('cursor-help');
       };
       applyBadge('badgeSetA', sA.arch);
       applyBadge('badgeSetB', sB.arch);
@@ -1024,6 +1088,9 @@
       archEl.textContent = arch.name;
       archEl.style.background = arch.color + '22';
       archEl.style.color = arch.color;
+      archEl.dataset.tipKind = 'traitArch';
+      archEl.dataset.tipKey = String(node.arch);
+      archEl.classList.add('cursor-help');
       document.getElementById('inspBp').textContent = `${node.u} units · BP ${node.bp.join('/')} · EmbGap ${node.embGap}`;
       document.getElementById('inspMetrics').textContent =
         `Degree ${node.deg} (${Math.round(node.ndeg * 100)}%) · Weighted Deg ${node.wdeg} · Clustering ${node.cl.toFixed(2)} · Bridge BC ${node.bc.toFixed(3)} · Mean Cost ${node.mc}g`;
@@ -1068,7 +1135,7 @@
               <div class="text-sm font-semibold truncate">${s.label}: ${s.title}</div>
               <div class="text-[11px] font-mono text-[var(--muted-foreground)]">${s.m.ch}u · ${s.m.tr} tr · ${s.m.sg} sg</div>
             </div>
-            <span class="px-1.5 py-0.5 rounded text-[11px] font-medium shrink-0" style="background:${archMeta.color}20;color:${archMeta.color}">${s.arch.replace('Classic ', '').replace('Modern ', '')}</span>
+            <span class="px-1.5 py-0.5 rounded text-[11px] font-medium shrink-0 cursor-help" data-tip-kind="setArch" data-tip-key="${s.arch}" style="background:${archMeta.color}20;color:${archMeta.color}">${s.arch.replace('Classic ', '').replace('Modern ', '')}</span>
           </div>
           <svg viewBox="0 0 240 190" class="w-full h-auto my-1"></svg>
           <div class="grid grid-cols-3 gap-1 pt-2 border-t border-[var(--border)] text-[11px] font-mono text-center">
@@ -1336,7 +1403,7 @@
         return `
           <tr class="border-b border-[var(--border)] hover:bg-[var(--background)] cursor-pointer" data-num="${s.num}">
             <td class="py-2 pr-3 font-medium whitespace-nowrap">${s.label} <span class="text-[var(--muted-foreground)] font-normal">${s.title}</span></td>
-            <td class="py-2 pr-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[11px] font-medium" style="background:${col}20;color:${col}">${s.arch}</span></td>
+            <td class="py-2 pr-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[11px] font-medium cursor-help" data-tip-kind="setArch" data-tip-key="${s.arch}" style="background:${col}20;color:${col}">${s.arch}</span></td>
             <td class="py-2 px-2 text-right font-mono">${s.m.ch}</td>
             <td class="py-2 px-2 text-right font-mono">${s.m.tr}</td>
             <td class="py-2 px-2 text-right font-mono">${s.m.sg}</td>
@@ -1449,7 +1516,7 @@
                 <h2 class="text-base font-semibold">${n.id}</h2>
                 <span class="text-xs font-mono text-[var(--muted-foreground)]">${cur.setLabel}: ${cur.setTitle}</span>
               </div>
-              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium" style="background:${arch.color}22;color:${arch.color}">${arch.name}</span>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium cursor-help" data-tip-kind="traitArch" data-tip-key="${n.arch}" style="background:${arch.color}22;color:${arch.color}">${arch.name}</span>
             </div>
             <button id="openInCompareBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:border-[var(--primary)]">Open in Comparator →</button>
           </div>
@@ -1610,7 +1677,7 @@
       return `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${badgeCls}">${badgeLabel}</span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-help ${badgeCls}" data-tip-kind="collabTag" data-tip-key="${badgeLabel}">${badgeLabel}</span>
             <span class="text-xs text-[var(--muted-foreground)]">Carry: <strong class="text-[var(--foreground)]">${pc} (${pcInfo.c}g)</strong></span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -1671,7 +1738,7 @@
           </div>
           <div class="flex items-center gap-1.5 text-[11px]">
             <span class="font-mono text-[var(--muted-foreground)]">${g.nLow}/${g.r.length} ≤3g</span>
-            ${g.pure5 ? '<span class="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-medium">Pure 1–3g 5-Collab</span>' : ''}
+            ${g.pure5 ? '<span class="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-medium cursor-help" data-tip-kind="collabTag" data-tip-key="Pure 1–3g 5-Collab">Pure 1–3g 5-Collab</span>' : ''}
           </div>
         </div>
         ${bodyHTML}
@@ -1831,6 +1898,8 @@
 
     // ==================== TAB SWITCHING & INIT ====================
     function switchTab(tabName) {
+      activeTipBadge = null;
+      hideTip();
       state.tab = tabName;
       ['compare', 'gallery', 'archetypes', 'traits', 'collab'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tabName);
