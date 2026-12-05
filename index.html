@@ -619,6 +619,11 @@
           </div>
           <div class="mt-1 text-[var(--foreground)] leading-snug">${copy ? copy.tip : meta.desc}</div>`;
       }
+      if (kind === 'setName') {
+        const s = setsByNum[Number(key)];
+        if (!s) return '';
+        return `<div class="font-medium whitespace-nowrap">${s.label}: ${s.title}</div>`;
+      }
       if (kind === 'unlockTag') {
         return `<div class="font-semibold text-blue-600 dark:text-blue-400">Unlock Mega-Roster (94–100 units)</div>
           <div class="mt-1 text-[var(--foreground)] leading-snug">Expands the champion pool with in-game Unlock quests and 20+ unique solo traits on top of its core web archetype.</div>`;
@@ -1231,7 +1236,7 @@
             </div>
             <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${(SET_ARCH_COPY[name] && SET_ARCH_COPY[name].box) || meta.desc}</p>
             <div class="flex flex-wrap gap-1 pt-1">
-              ${members.map(m => `<button class="arch-jump px-1.5 py-0.5 rounded text-[11px] font-mono border border-[var(--border)] hover:border-[var(--primary)]" data-num="${m.num}">S${m.num}</button>`).join('')}
+              ${members.map(m => `<button class="arch-jump px-1.5 py-0.5 rounded text-[11px] font-mono border border-[var(--border)] hover:border-[var(--primary)]" data-num="${m.num}" data-tip-kind="setName" data-tip-key="${m.num}">S${m.num}</button>`).join('')}
             </div>
           </div>`;
       }).join('');
@@ -1400,7 +1405,7 @@
         const px = sx(i), py = sy(vals[i]);
         const col = ATLAS.setArch[s.arch].color;
         if (i % 2 === 0 || i === ATLAS.sets.length - 1) {
-          const tx = el('text', { x: px, y: pad.t + pH + 18, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)' }, svg);
+          const tx = el('text', { x: px, y: pad.t + pH + 18, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)', style: 'cursor:default', 'data-tip-kind': 'setName', 'data-tip-key': String(s.num) }, svg);
           tx.textContent = 'S' + s.num;
         }
         const g = el('g', { style: 'cursor:pointer' }, svg);
