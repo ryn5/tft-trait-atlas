@@ -80,6 +80,122 @@
     }
     .mini-card { transition: transform 140ms ease, border-color 140ms ease; }
     .mini-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .champ-tile {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      border: 2px solid var(--cost-color, #8c98a9);
+      background: var(--secondary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+      flex-shrink: 0;
+      vertical-align: middle;
+      transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease, filter 120ms ease;
+    }
+    .champ-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 4px;
+      display: block;
+    }
+    .champ-tile img.is-splash {
+      object-position: 75% 25%;
+    }
+    .champ-tile .champ-fb {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: -0.02em;
+      color: var(--foreground);
+      border-radius: 4px;
+      user-select: none;
+    }
+    .champ-tile-xs { width: 22px; height: 22px; border-width: 1.5px; border-radius: 4px; }
+    .champ-tile-xs img, .champ-tile-xs .champ-fb { border-radius: 2.5px; font-size: 8px; }
+    .champ-tile-sm { width: 28px; height: 28px; border-width: 2px; border-radius: 5px; }
+    .champ-tile-sm img, .champ-tile-sm .champ-fb { border-radius: 3px; font-size: 9px; }
+    .champ-tile-md { width: 34px; height: 34px; border-width: 2px; border-radius: 6px; }
+    .champ-tile-md img, .champ-tile-md .champ-fb { border-radius: 4px; font-size: 10px; }
+    .champ-tile-lg { width: 42px; height: 42px; border-width: 2.5px; border-radius: 7px; }
+    .champ-tile-lg img, .champ-tile-lg .champ-fb { border-radius: 4.5px; font-size: 11px; }
+    .champ-tile.is-interactive { cursor: pointer; }
+    .champ-tile.is-interactive:hover { transform: translateY(-1px) scale(1.06); z-index: 5; }
+    .champ-tile.is-selected {
+      box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary);
+      z-index: 3;
+    }
+    .champ-tile.is-carry {
+      box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3.5px #f59e0b;
+    }
+    .champ-tile.is-dimmed {
+      opacity: 0.28;
+      filter: grayscale(0.75);
+    }
+    .champ-tile.is-dimmed:hover {
+      opacity: 0.72;
+      filter: grayscale(0.2);
+    }
+    .champ-badge-collab {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-size: 9px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--card);
+      pointer-events: none;
+    }
+    .champ-badge-carry {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      padding: 0 3px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      color: #111827;
+      font-size: 8px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--card);
+      pointer-events: none;
+    }
+    .champ-badge-corner {
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      padding: 0 3px;
+      min-width: 14px;
+      height: 13px;
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      font-size: 8.5px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
@@ -104,12 +220,12 @@
         </div>
       </div>
       <nav class="flex items-center gap-5 overflow-x-auto -mb-px text-xs sm:text-sm" role="tablist" aria-label="Atlas Views">
-        <button id="tab-compare" class="tab-btn py-2.5" data-tab="compare" data-active="true">Side-by-Side Comparator</button>
-        <button id="tab-gallery" class="tab-btn py-2.5" data-tab="gallery" data-active="false">All 19 Sets Gallery</button>
-        <button id="tab-archetypes" class="tab-btn py-2.5" data-tab="archetypes" data-active="false">Set Archetypes &amp; Timeline</button>
-        <button id="tab-traits" class="tab-btn py-2.5" data-tab="traits" data-active="false">Trait Archetypes &amp; Twins</button>
+        <button id="tab-compare" class="tab-btn py-2.5" data-tab="compare" data-active="true" role="tab">Side-by-Side Comparator</button>
+        <button id="tab-gallery" class="tab-btn py-2.5" data-tab="gallery" data-active="false" role="tab">All 19 Sets Gallery</button>
+        <button id="tab-archetypes" class="tab-btn py-2.5" data-tab="archetypes" data-active="false" role="tab">Set Archetypes &amp; Timeline</button>
+        <button id="tab-traits" class="tab-btn py-2.5" data-tab="traits" data-active="false" role="tab">Trait Archetypes &amp; Twins</button>
         <span class="h-4 w-px bg-[var(--border)] shrink-0" aria-hidden="true"></span>
-        <button id="tab-collab" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="collab" data-active="false">
+        <button id="tab-collab" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="collab" data-active="false" role="tab">
           <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
           <span>Collab Reroll Finder</span>
         </button>
@@ -451,7 +567,14 @@
           <span class="text-[var(--muted-foreground)]">
             <strong class="text-[var(--foreground)]">38/40 lobbies share 0 internal traits</strong> — click an MVP 3-trait bridge to filter:
           </span>
-          <div id="collabMvpBridges" class="flex flex-wrap items-center gap-1"></div>
+          <div id="collabMvpBridges" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+        <div id="collabIconLegend" class="pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
+          <span><strong class="text-[var(--foreground)]">Icon Guide:</strong> Border color = gold cost (1c–5c)</span>
+          <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] bg-[var(--primary)] text-[var(--primary-foreground)] align-middle mr-0.5">★</span> Collab unit</span>
+          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-amber-500 text-gray-900 align-middle mr-0.5">C</span> Primary carry (gold ring)</span>
+          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded text-[8.5px] font-mono font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] align-middle mr-0.5">3T</span> 3-Trait glue</span>
+          <span class="ml-auto hidden sm:inline">Hover any icon for name &amp; traits</span>
         </div>
       </div>
 
@@ -507,6 +630,168 @@
 
     function exactCostColor(c) {
       return COST_COLORS[c] || COST_COLORS[5];
+    }
+
+    // Champion icon CDN mappings (Riot Data Dragon 16.23.1 + CommunityDragon for TFT-exclusive units)
+    const DD_VER = '16.23.1';
+    const DD_LOL_BASE = `https://ddragon.leagueoflegends.com/cdn/${DD_VER}/img/champion/`;
+    const DD_TFT19_BASE = `https://ddragon.leagueoflegends.com/cdn/${DD_VER}/img/tft-champion/`;
+    const CD_GAME_BASE = 'https://raw.communitydragon.org/latest/game/';
+
+    const LOL_ID_OVERRIDES = {
+      "Bel'Veth": 'Belveth',
+      "Cho'Gath": 'Chogath',
+      "Kai'Sa": 'Kaisa',
+      "Kha'Zix": 'Khazix',
+      'LeBlanc': 'Leblanc',
+      'Nunu & Willump': 'Nunu',
+      'Renata Glasc': 'Renata',
+      "Vel'Koz": 'Velkoz',
+      'Wukong': 'MonkeyKing',
+    };
+
+    const TFT_ONLY_ICONS = {
+      'Alune': CD_GAME_BASE + 'assets/characters/tft18_alune/hud/tft18_alune_square.png',
+      'Ao Shin': CD_GAME_BASE + 'assets/characters/tft7_aoshin/hud/tft7_aoshin_square.png',
+      'Baron Nashor': CD_GAME_BASE + 'assets/characters/tft16_baronnashor/hud/tft16_baronnashor_square.png',
+      'Brambleback': CD_GAME_BASE + 'assets/characters/tft18_brambleback/tft18_brambleback_square.png',
+      'Brock': CD_GAME_BASE + 'assets/characters/tft16_brock/skins/base/images/tft16_brock_splash_tile_0.png',
+      'Cinderling': CD_GAME_BASE + 'assets/characters/tft18_cinderling/tft18_cinderling_square.png',
+      'Daeja': CD_GAME_BASE + 'assets/characters/tft7_dragonblue/hud/tft7_miragedragon_square.png',
+      'Elder Dragon': CD_GAME_BASE + 'assets/characters/tft_elderdragon/hud/dragon_square_elder.png',
+      'Gromp': CD_GAME_BASE + 'assets/characters/tft18_gromp/tft18_gromp_square.png',
+      'Idas': CD_GAME_BASE + 'assets/characters/tft7_dragongold/hud/tft7_shimmerscaledragon_square.png',
+      'Kobuko': DD_TFT19_BASE + 'DA_Kobuko19.png',
+      'Kobuko & Yuumi': CD_GAME_BASE + 'assets/characters/tft16_kobuko/hud/tft16_kobuko_square.png',
+      'Krug': CD_GAME_BASE + 'assets/characters/tft_krug/hud/ancientkrug_square.png',
+      'Loris': CD_GAME_BASE + 'assets/characters/tft13_beardy/hud/tft13_beardy_square.png',
+      'Lucian & Senna': CD_GAME_BASE + 'assets/characters/tft16_lucian/hud/tft16_lucian_square.png',
+      'Maddie': CD_GAME_BASE + 'assets/characters/tft13_shooter/hud/tft13_shooter_square.png',
+      'Mama Beak': CD_GAME_BASE + 'assets/characters/tft18_raptor/tft18_crimsonraptor_teamplanner_splash.png',
+      'Meepsie': CD_GAME_BASE + 'assets/characters/tft17_ivernminion/hud/tft17_ivernminion_square.png',
+      'Murkwolf': CD_GAME_BASE + 'assets/characters/tft_murkwolf/hud/tft_murkwolf_square.png',
+      'Nomsy': CD_GAME_BASE + 'assets/characters/tft_itemunknown/skins/skin0/tft7_nomsy_square.png',
+      'Norra & Yuumi': 'https://raw.communitydragon.org/14.22/game/assets/characters/tft12_norra/hud/tft12_norra_square.tft_set12.png',
+      'Pebbles': CD_GAME_BASE + 'assets/characters/tft18_sentry/tft18_sentry_square.png',
+      'Powder': CD_GAME_BASE + 'assets/characters/tft13_blue/hud/tft13_blue_square.png',
+      'Renni': CD_GAME_BASE + 'assets/characters/tft13_chainsaw/hud/tft13_chainsaw_square.png',
+      'Rhaast': CD_GAME_BASE + 'assets/characters/tft14_rhaast/hud/tft14_rhaast_square.png',
+      'Rift Herald': CD_GAME_BASE + 'assets/characters/tft_riftherald/hud/tft9_riftherald_square.png',
+      'Scar': CD_GAME_BASE + 'assets/characters/tft13_flyguy/hud/tft13_flyguy_square.png',
+      'Scuttlecrab': CD_GAME_BASE + 'assets/characters/tft18_scuttlecrab/tft18_scuttlecrab_square.png',
+      'Sentinel': CD_GAME_BASE + 'assets/characters/tft18_sentinel/tft18_sentinel_square.png',
+      'Sevika': CD_GAME_BASE + 'assets/characters/tft13_lieutenant/hud/tft13_lieutenant_square.png',
+      'Shi Oh Yu': CD_GAME_BASE + 'assets/characters/tft7_dragongreen/hud/tft7_jadedragon_square.png',
+      'Silco': CD_GAME_BASE + 'assets/characters/tft13_silco/hud/tft13_silco_square.png',
+      'Smeech': CD_GAME_BASE + 'assets/characters/tft13_gremlin/hud/tft13_gremlin_square.png',
+      'Steb': CD_GAME_BASE + 'assets/characters/tft13_fish/hud/tft13_fish_square.png',
+      "Sy'fen": CD_GAME_BASE + 'assets/characters/tft7_dragonpurple/hud/tft7_whispersdragon_square.png',
+      'T-Hex': CD_GAME_BASE + 'assets/characters/tft16_thex/hud/tft16_thex_square.png',
+      'The Mighty Mech': CD_GAME_BASE + 'assets/characters/tft15_galio/hud/tft15_galio_square.png',
+      'Tibbers': CD_GAME_BASE + 'assets/characters/tft14_annietibbers/hud/tft14_annietibbers_square.png',
+      'Vander': CD_GAME_BASE + 'assets/characters/tft13_prime/hud/tft13_prime_square.png',
+      'Violet': CD_GAME_BASE + 'assets/characters/tft13_red/hud/tft13_red_square.png',
+    };
+
+    const SET19_ICONS = {"Ahri":"DA_19_Ahri.png","Akali":"DA_Akali_TrueDamage19.png","Alune":"DA_Alune19.png","Amumu":"DA_Amumu19.png","Annie":"DA_Annie19.png","Aphelios":"DA_Aphelios19.png","Ashe":"DA_Ashe19.png","Aurora":"DA_Aurora19.png","Bard":"DA_Bard19.png","Braum":"DA_Braum19.png","Briar":"DA_Briar19.png","Camille":"DA_Camille19.png","Dr. Mundo":"DA_DrMundo19.png","Draven":"DA_Draven19.png","Ekko":"DA_Ekko19.png","Elise":"DA_Elise19.png","Evelynn":"DA_Evelynn19.png","Ezreal":"DA_Ezreal19.png","Galio":"DA_Galio19.png","Garen":"DA_Garen19.png","Gnar":"DA_Gnar19.png","Gragas":"DA_Gragas19.png","Graves":"DA_Graves19.png","Gwen":"DA_Gwen19.png","Illaoi":"DA_Illaoi19.png","Janna":"DA_Janna19.png","Jax":"DA_Jax19.png","Jhin":"DA_Jhin19.png","Jinx":"DA_Jinx19.png","K'Sante":"DA_KSante19.png","Kai'Sa":"DA_Kaisa19.png","Karthus":"DA_Karthus19.png","Katarina":"DA_Katarina19.png","Kayle":"DA_Kayle19.png","Kayn":"DA_Kayn19.png","Kennen":"DA_Kennen19.png","Kobuko":"DA_Kobuko19.png","Lee Sin":"DA_LeeSin19.png","Leona":"DA_Leona19.png","Lillia":"DA_Lillia19.png","Locke":"DA_Locke19.png","Lucian":"DA_Lucian19.png","Lulu":"DA_Lulu19.png","Lux":"DA_Lux19.png","Malzahar":"DA_Malzahar19.png","Mel":"DA_Mel19.png","Miss Fortune":"DA_MissFortune19.png","Mordekaiser":"DA_Mordekaiser19.png","Nasus":"DA_Nasus19.png","Neeko":"DA_Neeko19.png","Nidalee":"DA_Nidalee19.png","Nunu & Willump":"DA_Nunu19.png","Olaf":"DA_Olaf19.png","Pyke":"DA_Pyke19.png","Qiyana":"DA_Qiyana19.png","Rakan":"DA_Rakan19.png","Rell":"DA_Rell19.png","Renata Glasc":"DA_RenataGlasc19.png","Renekton":"DA_Renekton19.png","Samira":"DA_Samira19.png","Senna":"DA_Senna19.png","Sett":"DA_Sett19.png","Shyvana":"DA_Shyvana19.png","Smeech":"DA_Smeech19.png","Swain":"DA_Swain19.png","Syndra":"DA_Syndra19.png","Taliyah":"DA_Taliyah19.png","Taric":"DA_Taric19.png","Teemo":"DA_Teemo19.png","Thresh":"DA_Thresh19.png","Tibbers":"DA_Tibbers19.png","Tristana":"DA_Tristana19.png","Twisted Fate":"DA_TwistedFate19.png","Varus":"DA_Varus19.png","Vayne":"DA_Vayne19.png","Vi":"DA_Vi19.png","Viego":"DA_Viego19.png","Vladimir":"DA_Vladimir19.png","Wukong":"DA_Wukong19.png","Xayah":"DA_Xayah19.png","Yasuo":"DA_Yasuo19.png","Yone":"DA_Yone19.png","Yorick":"DA_Yorick19.png","Yunara":"DA_Yunara19.png","Yuumi":"DA_Yuumi19.png","Zac":"DA_Zac19.png","Zeri":"DA_Zeri19.png","Ziggs":"DA_Ziggs19.png","Zoe":"DA_Zoe19.png"};
+
+    const SET_SKIN_ICONS = {"1":{"Aatrox":"9.21|S/tft_aatrox.png","Ahri":"|C/tft_ahri/hud/tft_ahri_square.png","Akali":"|C/tft_akali/hud/tft_akali_square.png","Anivia":"9.21|S/tft_anivia.png","Ashe":"|C/tft_ashe/hud/tft_ashe_square.png","Aurelion Sol":"9.21|S/tft_aurelionsol.png","Blitzcrank":"|C/tft_blitzcrank/hud/tft_steamgolem_square.png","Brand":"9.21|S/tft_brand.png","Braum":"|C/tft_braum/hud/tft_braum_square.png","Camille":"|C/tft_camille/hud/tft_camille_square.png","Cho'Gath":"9.21|S/tft_chogath.png","Darius":"|C/tft_darius/hud/tft_darius_square_0.png","Draven":"9.21|S/tft_draven.png","Elise":"|C/tft_elise/hud/tft_elise_square.png","Evelynn":"|C/tft_evelynn/hud/tft_evelynn_square.png","Fiora":"|C/tft_fiora/hud/tft_fiora_square.png","Gangplank":"|C/tft_gangplank/hud/tft_gangplank_square.png","Garen":"|C/tft_garen/hud/tft_garen_square.png","Gnar":"9.21|S/tft_gnar.png","Graves":"|C/tft_graves/hud/tft_graves_square.png","Jayce":"|C/tft_jayce/hud/tft_jayce_square.png","Jinx":"|C/tft_jinx/hud/tft_jinx_square.png","Kai'Sa":"9.21|S/tft_kaisa.tft_set1_kaisa.png","Karthus":"9.21|S/tft_karthus.png","Kassadin":"|C/tft_kassadin/hud/tft_kassadin_square_0.png","Katarina":"|C/tft_katarina/hud/tft_katarina_square.png","Kayle":"|C/tft_kayle/hud/tft_kayle_square.png","Kennen":"9.21|S/tft_kennen.png","Kha'Zix":"9.21|S/tft_khazix.png","Kindred":"9.21|S/tft_kindred.png","Leona":"|C/tft_leona/hud/tft_leona_square.png","Lissandra":"|C/tft_lissandra/hud/tft_lissandra_square.png","Lucian":"|C/tft_lucian/hud/tft_lucian_square.png","Lulu":"|C/tft_lulu/hud/tft_lulu_square_0.png","Miss Fortune":"9.21|S/tft_missfortune.png","Mordekaiser":"9.21|S/tft_mordekaiser.png","Morgana":"9.21|S/tft_morgana.png","Nidalee":"|C/tft_nidalee/hud/tft_nidalee_square.png","Pantheon":"9.21|S/tft_pantheon.png","Poppy":"9.21|S/tft_poppy.png","Pyke":"|C/tft_pyke/hud/tft_pyke_square_0.png","Rek'Sai":"9.21|S/tft_reksai.png","Rengar":"9.21|S/tft_rengar.png","Sejuani":"9.21|S/tft_sejuani.png","Shen":"|C/tft_shen/hud/tft_shen_square.png","Shyvana":"9.21|S/tft_shyvana.png","Swain":"9.21|S/tft_swain.png","Tristana":"|C/tft_tristana/hud/tft_tristana_square.png","Twisted Fate":"9.21|S/tft_twistedfate.png","Varus":"|C/tft_varus/hud/tft_varus_square_0.png","Vayne":"|C/tft_vayne/hud/tft_vayne_square.png","Veigar":"|C/tft_veigar/hud/tft_veigar_square.png","Vi":"|C/tft_vi/hud/tft_vi_square.png","Volibear":"9.21|S/tft_volibear.png","Warwick":"|C/tft_warwick/hud/tft_warwick_square_0.png","Yasuo":"9.21|S/tft_yasuo.png","Zed":"|C/tft_zed/hud/tft_zed_square_0.png"},"2":{"Aatrox":"10.5|S/tft2_aatrox.tft_set2.png","Amumu":"10.5|S/tft2_amumu.tft924amumu.png","Annie":"10.5|S/tft2_annie.tft_set2.png","Ashe":"10.5|S/tft2_ashe.tft_set2.png","Azir":"10.5|S/tft2_azir.tft_set2.png","Brand":"10.5|S/tft2_brand.tft_set2.png","Braum":"10.5|S/tft_braum.png","Diana":"10.5|S/tft2_diana.tft_set2.png","Dr. Mundo":"10.5|S/tft2_drmundo.tft_set2.png","Ezreal":"10.5|S/tft2_ezreal.tft_set2.png","Ivern":"10.5|S/tft2_ivern.tft_set2.png","Janna":"10.5|S/tft2_janna.tft_set2.png","Jax":"10.5|S/tft2_jax.tft_set2.png","Karma":"10.5|S/tft2_karma.tft1001expansioncontent.png","Kha'Zix":"10.5|S/tft2_khazix.tft_set2.png","Kindred":"10.5|S/tft2_kindred.tft_set2.png","Kog'Maw":"10.5|S/tft2_kogmaw.tft_set2.png","LeBlanc":"10.5|S/tft2_leblanc.tft_set2.png","Leona":"10.5|S/tft2_leona.tft1001expansioncontent.png","Lucian":"10.5|S/tft_lucian.png","Malphite":"10.5|S/tft2_malphite.tft_set2.png","Malzahar":"10.5|S/tft2_malzahar.tft_set2.png","Maokai":"10.5|S/tft2_maokai.tft_set2.png","Master Yi":"10.5|S/tft2_masteryi.tft_set2.png","Nami":"10.5|S/tft2_nami.tft_set2.png","Nasus":"10.5|S/tft2_nasus.tft_set2.png","Nautilus":"10.5|S/tft2_nautilus.tft_set2.png","Neeko":"10.5|S/tft2_neeko.tft_set2.png","Nocturne":"10.5|S/tft2_nocturne.tft_set2.png","Olaf":"10.5|S/tft2_olaf.tft_set2.png","Ornn":"10.5|S/tft2_ornn.tft_set2.png","Qiyana":"10.5|S/tft2_qiyana.tft_set2.png","Rek'Sai":"10.5|S/tft2_reksai.tft_set2.png","Renekton":"10.5|S/tft2_renekton.tft_set2.png","Senna":"10.5|S/tft2_senna.png","Singed":"10.5|S/tft2_singed.tft_set2.png","Sion":"10.5|S/tft2_sion.tft_set2.png","Sivir":"10.5|S/tft2_sivir.tft_set2.png","Skarner":"10.5|S/tft2_skarner.tft_set2.png","Soraka":"10.5|S/tft2_soraka.tft_set2.png","Syndra":"10.5|S/tft2_syndra.tft_set2.png","Taliyah":"10.5|S/tft2_taliyah.tft_set2.png","Taric":"10.5|S/tft2_taric.tft_set2.png","Thresh":"10.5|S/tft2_thresh.tft_set2.png","Twitch":"10.5|S/tft2_twitch.tft_set2.png","Varus":"10.5|S/tft2_varus.tft_set2.png","Vayne":"10.5|S/tft_vayne.png","Veigar":"10.5|S/tft_veigar.png","Vladimir":"10.5|S/tft2_vladimir.tft_set2.png","Volibear":"10.5|S/tft_volibear.png","Warwick":"10.5|S/tft2_warwick.tft_set2.png","Yasuo":"10.5|S/tft_yasuo.png","Yorick":"10.5|S/tft2_yorick.tft_set2.png","Zed":"10.5|S/tft2_zed.tft_set2.png","Zyra":"10.5|S/tft2_zyra.tft_set2.png"},"3":{"Ahri":"10.11|S/tft3_ahri.tft_set3.png","Annie":"|C/tft3_annie/hud/tft3_annie_square.png","Ashe":"10.11|S/tft3_ashe.tft_set3.png","Aurelion Sol":"10.11|S/tft3_aurelionsol.tft_set3.png","Blitzcrank":"10.11|S/tft3_blitzcrank.tft_set3.png","Caitlyn":"10.11|S/tft3_caitlyn.tft_set3.png","Cho'Gath":"10.11|S/tft3_chogath.tft_set3.png","Darius":"10.11|S/tft3_darius.tft_set3.png","Ekko":"|C/tft3_ekko/hud/tft3_ekko_square.png","Ezreal":"|C/tft3_ezreal/hud/tft3_ezreal_square.png","Fiora":"10.11|S/tft3_fiora.tft_set3.png","Fizz":"10.11|S/tft3_fizz.tft_set3.png","Gangplank":"10.11|S/tft3_gangplank.tft_set3.png","Graves":"10.11|S/tft3_graves.tft_set3.png","Irelia":"|C/tft3_irelia/hud/tft3_irelia_square.png","Jarvan IV":"10.11|S/tft3_jarvaniv.tft_set3.png","Jayce":"10.11|S/tft3_jayce.tft_set3.png","Jhin":"10.11|S/tft3_jhin.tft_set3.png","Jinx":"10.11|S/tft3_jinx.tft_set3.png","Kai'Sa":"10.11|S/tft3_kaisa.tft_set3.png","Karma":"|C/tft3_karma/hud/tft3_karma_square.png","Kassadin":"10.11|S/tft3_kassadin.tft_set3.png","Kayle":"10.11|S/tft3_kayle.tft_set3.png","Kha'Zix":"10.11|S/tft3_khazix.tft_set3.png","Leona":"|C/tft3_leona/hud/tft3_leona_square.png","Lucian":"10.11|S/tft3_lucian.tft_set3.png","Lulu":"10.11|S/tft3_lulu.tft_set3.png","Lux":"10.11|S/tft3_lux.tft_set3.png","Malphite":"10.11|S/tft3_malphite.tft_set3.png","Master Yi":"10.11|S/tft3_masteryi.tft_set3.png","Miss Fortune":"10.11|S/tft3_missfortune.tft_set3.png","Mordekaiser":"|C/tft3_mordekaiser/hud/tft3_mordekaiser_square.png","Neeko":"|C/tft3_neeko/hud/tft3_neeko_square.png","Poppy":"10.11|S/tft3_poppy.tft_set3.png","Rakan":"10.11|S/tft3_rakan.tft_set3.png","Rumble":"|C/tft3_rumble/hud/tft3_rumble_square.png","Shaco":"|C/tft3_shaco/hud/tft3_shaco_square.png","Shen":"10.11|S/tft3_shen.tft_set3.png","Sona":"10.11|S/tft3_sona.tft_set3.png","Soraka":"|C/tft3_soraka/hud/tft3_soraka_square.png","Syndra":"|C/tft3_syndra/hud/tft3_syndra_square.png","Thresh":"10.11|S/tft3_thresh.tft_set3.png","Twisted Fate":"10.11|S/tft3_twistedfate.tft_set3.png","Vel'Koz":"10.11|S/tft3_velkoz.tft_set3.png","Vi":"10.11|S/tft3_vi.tft_set3.png","Wukong":"10.11|S/tft3_wukong.tft_set3.png","Xayah":"10.11|S/tft3_xayah.tft_set3.png","Xerath":"10.11|S/tft3_xerath.tft3_set3_xerath.png","Xin Zhao":"10.11|S/tft3_xinzhao.tft_set3.png","Yasuo":"10.11|S/tft3_yasuo.tft_set3.png","Ziggs":"10.11|S/tft3_ziggs.tft_set3.png","Zoe":"|C/tft3_zoe/hud/tft3_zoe_square.png"},"4":{"Aatrox":"11.1|S/tft4_aatrox.tft_set4.png","Ahri":"11.1|S/tft4_ahri.tft_set4.png","Akali":"11.1|S/tft4_akali.tft_set4.png","Annie":"11.1|S/tft4_annie.tft_set4.png","Aphelios":"11.1|S/tft4_aphelios.tft_set4.png","Ashe":"11.1|S/tft4_ashe.tft_set4.png","Azir":"11.1|S/tft4_azir.tft_set4.png","Cassiopeia":"11.1|S/tft4_cassiopeia.tft_set4.png","Diana":"11.1|S/tft4_diana.tft_set4.png","Elise":"11.1|S/tft4_elise.tft_set4.png","Evelynn":"11.1|S/tft4_evelynn.tft_set4.png","Ezreal":"11.1|S/tft4_ezreal.tft_set4.png","Fiora":"11.1|S/tft4_fiora.tft_set4.png","Garen":"11.1|S/tft4_garen.tft_set4.png","Hecarim":"11.1|S/tft4_hecarim.tft_set4.png","Irelia":"11.1|S/tft4_irelia.tft_set4.png","Janna":"11.1|S/tft4_janna.tft_set4.png","Jarvan IV":"11.1|S/tft4_jarvaniv.tft_set4.png","Jax":"11.1|S/tft4_jax.tft_set4.png","Jhin":"11.1|S/tft4_jhin.tft_set4.png","Jinx":"11.1|S/tft4_jinx.tft_set4.png","Kalista":"11.1|S/tft4_kalista.tft_set4.png","Katarina":"11.1|S/tft4_katarina.tft_set4.png","Kayn":"11.1|S/tft4_kayn.tft_set4.png","Kennen":"11.1|S/tft4_kennen.tft_set4.png","Kindred":"11.1|S/tft4_kindred.tft_set4.png","Lee Sin":"11.1|S/tft4_leesin.tft_set4.png","Lillia":"11.1|S/tft4_lillia.tft_set4.png","Lissandra":"11.1|S/tft4_lissandra.tft_set4.png","Lulu":"11.1|S/tft4_lulu.tft_set4.png","Lux":"11.1|S/tft4_lux.tft_set4.png","Maokai":"11.1|S/tft4_maokai.tft_set4.png","Morgana":"11.1|S/tft4_morgana.tft_set4.png","Nami":"11.1|S/tft4_nami.tft_set4.png","Nidalee":"11.1|S/tft4_nidalee.tft_set4.png","Nunu & Willump":"11.1|S/tft4_nunu.tft_set4.png","Pyke":"11.1|S/tft4_pyke.tft_set4.png","Riven":"11.1|S/tft4_riven.tft_set4.png","Sejuani":"11.1|S/tft4_sejuani.tft_set4.png","Sett":"11.1|S/tft4_sett.tft_set4.png","Shen":"11.1|S/tft4_shen.tft_set4.png","Sylas":"11.1|S/tft4_sylas.tft_set4.png","Tahm Kench":"11.1|S/tft4_tahmkench.tft_set4.png","Talon":"11.1|S/tft4_talon.tft_set4.png","Teemo":"11.1|S/tft4_teemo.tft_set4.png","Thresh":"11.1|S/tft4_thresh.tft_set4.png","Twisted Fate":"11.1|S/tft4_twistedfate.tft_set4.png","Vayne":"11.1|S/tft4_vayne.tft_set4.png","Veigar":"11.1|S/tft4_veigar.tft_set4.png","Vi":"11.1|S/tft4_vi.tft_set4.png","Warwick":"11.1|S/tft4_warwick.tft_set4.png","Wukong":"11.1|S/tft4_wukong.tft_set4.png","Xin Zhao":"11.1|S/tft4_xinzhao.tft_set4.png","Yasuo":"11.1|S/tft4_yasuo.tft_set4.png","Yone":"11.1|S/tft4_yone.tft_set4.png","Yuumi":"11.1|S/tft4_yuumi.tft_set4.png","Zed":"11.1|S/tft4_zed.tft_set4.png","Zilean":"11.1|S/tft4_zilean.tft_set4.png"},"5":{"Aatrox":"11.14|S/tft5_aatrox.tft_set5.png","Aphelios":"11.14|S/tft5_aphelios.tft_set5.png","Ashe":"11.14|S/tft5_ashe.tft_set5.png","Brand":"11.14|S/tft5_brand.tft_set5.png","Darius":"11.14|S/tft5_darius.tft_set5.png","Diana":"11.14|S/tft5_diana.tft_set5.png","Draven":"11.14|S/tft5_draven.tft_set5.png","Garen":"11.14|S/tft5_garen.tft_set5.png","Gragas":"11.14|S/tft5_gragas.tft_set5.png","Hecarim":"11.14|S/tft5_hecarim.tft_set5.png","Heimerdinger":"11.14|S/tft5_heimerdinger.tft_set5.png","Ivern":"11.14|S/tft5_ivern.tft_set5.png","Jax":"11.14|S/tft5_jax.tft_set5.png","Kalista":"11.14|S/tft5_kalista.tft_set5.png","Karma":"11.14|S/tft5_karma.tft_set5.png","Katarina":"11.14|S/tft5_katarina.tft_set5.png","Kayle":"11.14|S/tft5_kayle.tft_set5.png","Kennen":"11.14|S/tft5_kennen.tft_set5.png","Kha'Zix":"11.14|S/tft5_khazix.tft_set5.png","Kindred":"11.14|S/tft5_kindred.tft_set5.png","Kled":"11.14|S/tft5_kled.tft_set5.png","LeBlanc":"11.14|S/tft5_leblanc.tft_set5.png","Lee Sin":"11.14|S/tft5_leesin.tft_set5.png","Leona":"11.14|S/tft5_leona.tft_set5.png","Lissandra":"11.14|S/tft5_lissandra.tft_set5.png","Lulu":"11.14|S/tft5_lulu.tft_set5.png","Lux":"11.14|S/tft5_lux.tft_set5.png","Mordekaiser":"11.14|S/tft5_mordekaiser.tft_set5.png","Morgana":"11.14|S/tft5_morgana.tft_set5.png","Nautilus":"11.14|S/tft5_nautilus.tft_set5.png","Nidalee":"11.14|S/tft5_nidalee.tft_set5.png","Nocturne":"11.14|S/tft5_nocturne.tft_set5.png","Nunu & Willump":"11.14|S/tft5_nunu.tft_set5.png","Pantheon":"11.14|S/tft5_pantheon.tft_set5.png","Poppy":"11.14|S/tft5_poppy.tft_set5.png","Rell":"11.14|S/tft5_rell.tft_set5.png","Riven":"11.14|S/tft5_riven.tft_set5.png","Ryze":"11.14|S/tft5_ryze.tft_set5.png","Sejuani":"11.14|S/tft5_sejuani.tft_set5.png","Sett":"11.14|S/tft5_sett.tft_set5.png","Soraka":"11.14|S/tft5_soraka.tft_set5.png","Syndra":"11.14|S/tft5_syndra.tft_set5.png","Taric":"11.14|S/tft5_taric.tft_set5.png","Teemo":"11.14|S/tft5_teemo.tft_set5.png","Thresh":"11.14|S/tft5_thresh.tft_set5.png","Trundle":"11.14|S/tft5_trundle.tft_set5.png","Udyr":"11.14|S/tft5_udyr.tft_set5.png","Varus":"11.14|S/tft5_varus.tft_set5.png","Vayne":"11.14|S/tft5_vayne.tft_set5.png","Vel'Koz":"11.14|S/tft5_velkoz.tft_set5.png","Viego":"11.14|S/tft5_viego.tft_set5.png","Viktor":"11.14|S/tft5_viktor.tft_set5.png","Vladimir":"11.14|S/tft5_vladimir.tft_set5.png","Volibear":"11.14|S/tft5_volibear.tft_set5.png","Warwick":"11.14|S/tft5_warwick.tft_set5.png","Yasuo":"11.14|S/tft5_yasuo.tft_set5.png","Ziggs":"11.14|S/tft5_ziggs.tft_set5.png","Zyra":"11.14|S/tft5_zyra.tft_set5.png"},"6":{"Akali":"12.2|S/tft6_akali.tft_set6.png","Blitzcrank":"12.2|S/tft6_blitzcrank.tft_set6.png","Braum":"12.2|S/tft6_braum.tft_set6.png","Caitlyn":"12.2|S/tft6_caitlyn.tft_set6.png","Camille":"12.2|S/tft6_camille.tft_set6.png","Cho'Gath":"12.2|S/tft6_chogath.tft_set6.png","Darius":"12.2|S/tft6_darius.tft_set6.png","Dr. Mundo":"12.2|S/tft6_drmundo.tft_set6.png","Ekko":"12.2|S/tft6_ekko.tft_set6.png","Ezreal":"12.2|S/tft6_ezreal.tft_set6.png","Fiora":"12.2|S/tft6_fiora.tft_set6.png","Galio":"12.2|S/tft6_galio.tft_set6.png","Gangplank":"12.2|S/tft6_gangplank.tft_set6.png","Garen":"12.2|S/tft6_garen.tft_set6.png","Graves":"12.2|S/tft6_graves.tft_set6.png","Heimerdinger":"12.2|S/tft6_heimerdinger.tft_set6.png","Illaoi":"12.2|S/tft6_illaoi.tft_set6.png","Janna":"12.2|S/tft6_janna.tft_set6.png","Jayce":"12.2|S/tft6_jayce.tft_set6.png","Jhin":"12.2|S/tft6_jhin.tft_set6.png","Jinx":"12.2|S/tft6_jinx.tft_set6.png","Kai'Sa":"12.2|S/tft6_kaisa.tft_set6.png","Kassadin":"12.2|S/tft6_kassadin.tft_set6.png","Katarina":"12.2|S/tft6_katarina.tft_set6.png","Kog'Maw":"12.2|S/tft6_kogmaw.tft_set6.png","Leona":"12.2|S/tft6_leona.tft_set6.png","Lissandra":"12.2|S/tft6_lissandra.tft_set6.png","Lulu":"12.2|S/tft6_lulu.tft_set6.png","Lux":"12.2|S/tft6_lux.tft_set6.png","Malzahar":"12.2|S/tft6_malzahar.tft_set6.png","Miss Fortune":"12.2|S/tft6_missfortune.tft_set6.png","Orianna":"12.2|S/tft6_orianna.tft_set6.png","Poppy":"12.2|S/tft6_poppy.tft_set6.png","Quinn":"12.2|S/tft6_quinn.tft_set6.png","Samira":"12.2|S/tft6_samira.tft_set6.png","Seraphine":"12.2|S/tft6_seraphine.tft_set6.png","Shaco":"12.2|S/tft6_shaco.tft_set6.png","Singed":"12.2|S/tft6_singed.tft_set6.png","Sion":"12.2|S/tft6_sion.tft_set6.png","Swain":"12.2|S/tft6_swain.tft_set6.png","Tahm Kench":"12.2|S/tft6_tahmkench.tft_set6.png","Talon":"12.2|S/tft6_talon.tft_set6.png","Taric":"12.2|S/tft6_taric.tft_set6.png","Tristana":"12.2|S/tft6_tristana.tft_set6.png","Trundle":"12.2|S/tft6_trundle.tft_set6.png","Twisted Fate":"12.2|S/tft6_twistedfate.tft_set6.png","Twitch":"12.2|S/tft6_twitch.tft_set6.png","Urgot":"12.2|S/tft6_urgot.tft_set6.png","Vex":"12.2|S/tft6_vex.tft_set6.png","Vi":"12.2|S/tft6_vi.tft_set6.png","Viktor":"12.2|S/tft6_viktor.tft_set6.png","Warwick":"12.2|S/tft6_warwick.tft_set6.png","Yone":"12.2|S/tft6_yone.tft_set6.png","Yuumi":"12.2|S/tft6_yuumi.tft_set6.png","Zac":"12.2|S/tft6_zac.tft_set6.png","Ziggs":"12.2|S/tft6_ziggs.tft_set6.png","Zilean":"12.2|S/tft6_zilean.tft_set6.png","Zyra":"12.2|S/tft6_zyra.tft_set6.png"},"7":{"Aatrox":"|C/tft7_aatrox/hud/tft7_aatrox_square.png","Anivia":"|C/tft7_anivia/hud/tft7_anivia_square.png","Ao Shin":"|C/tft7_aoshin/hud/tft7_aoshin_square.png","Ashe":"|C/tft7_ashe/hud/tft7_ashe_square.png","Aurelion Sol":"|C/tft7_aurelionsol/hud/tft7_aurelionsol_square.png","Bard":"|C/tft7_bard/hud/tft7_bard_square.png","Braum":"|C/tft7_braum/hud/tft7_braum_square.png","Corki":"|C/tft7_corki/hud/tft7_corki_square.png","Daeja":"|C/tft7_dragonblue/hud/tft7_miragedragon_square.png","Diana":"|C/tft7_diana/hud/tft7_diana_square.png","Elise":"|C/tft7_elise/hud/tft7_elise_square.png","Ezreal":"|C/tft7_ezreal/hud/tft7_ezreal_square.png","Gnar":"|C/tft7_gnar/hud/tft7_gnar_square.png","Hecarim":"|C/tft7_hecarim/hud/tft7_hecarim_square.png","Heimerdinger":"|C/tft7_heimerdinger/hud/tft7_heimerdinger_square.png","Idas":"|C/tft7_dragongold/hud/tft7_shimmerscaledragon_square.png","Illaoi":"|C/tft7_illaoi/hud/tft7_illaoi_square.png","Jinx":"|C/tft7_jinx/hud/tft7_jinx_square.png","Karma":"|C/tft7_karma/hud/tft7_karma_square.png","Kayn":"|C/tft7_kayn/hud/tft7_kayn_square.png","Lee Sin":"|C/tft7_leesin/hud/tft7_leesin_square.png","Leona":"|C/tft7_leona/hud/tft7_leona_square.png","Lillia":"|C/tft7_lillia/hud/tft7_lillia_square.png","Lulu":"|C/tft7_lulu/hud/tft7_lulu_square.png","Nami":"|C/tft7_nami/hud/tft7_nami_square.png","Neeko":"|C/tft7_neeko/hud/tft7_neeko_square.png","Nidalee":"|C/tft7_nidalee/hud/tft7_nidalee_square.png","Nunu & Willump":"|C/tft7_nunu/hud/tft7_nunu_square.png","Olaf":"|C/tft7_olaf/hud/tft7_olaf_square.png","Ornn":"|C/tft7_ornn/hud/tft7_ornn_square.png","Pyke":"|C/tft7_pyke/hud/tft7_pyke_square.png","Qiyana":"|C/tft7_qiyana/hud/tft7_qiyana_square.png","Ryze":"|C/tft7_ryze/hud/tft7_ryze_square.png","Sejuani":"|C/tft7_sejuani/hud/tft7_sejuani_square.png","Senna":"|C/tft7_senna/hud/tft7_senna_square.png","Sett":"|C/tft7_sett/hud/tft7_sett_square.png","Shen":"|C/tft7_shen/hud/tft7_shen_square.png","Shi Oh Yu":"|C/tft7_dragongreen/hud/tft7_jadedragon_square.png","Shyvana":"|C/tft7_shyvana/hud/tft7_shyvana_square.png","Skarner":"|C/tft7_skarner/hud/tft7_skarner_square.png","Sona":"|C/tft7_sona/hud/tft7_sona_square.png","Soraka":"|C/tft7_soraka/hud/tft7_soraka_square.png","Swain":"|C/tft7_swain/hud/tft7_swain_square.png","Sy'fen":"|C/tft7_dragonpurple/hud/tft7_whispersdragon_square.png","Sylas":"|C/tft7_sylas/hud/tft7_sylas_square.png","Tahm Kench":"|C/tft7_tahmkench/hud/tft7_tahmkench_square.png","Talon":"|C/tft7_talon/hud/tft7_talon_square.png","Taric":"|C/tft7_taric/hud/tft7_taric_square.png","Thresh":"|C/tft7_thresh/hud/tft7_thresh_square.png","Tristana":"|C/tft7_tristana/hud/tft7_tristana_square.png","Twitch":"|C/tft7_twitch/hud/tft7_twitch_square.png","Varus":"|C/tft7_varus/hud/tft7_varus_square.png","Vladimir":"|C/tft7_vladimir/hud/tft7_vladimir_square.png","Volibear":"|C/tft7_volibear/hud/tft7_volibear_square.png","Xayah":"|C/tft7_xayah/hud/tft7_xayah_square.png","Yasuo":"|C/tft7_yasuo/hud/tft7_yasuo_square.png","Yone":"|C/tft7_yone/hud/tft7_yone_square.png","Zoe":"|C/tft7_zoe/hud/tft7_zoe_square.png"},"8":{"Alistar":"13.5|S/tft8_alistar.tft_set8.png","Annie":"13.5|S/tft8_annie.tft_set8.png","Aphelios":"13.5|S/tft8_aphelios.tft_set8.png","Ashe":"13.5|S/tft8_ashe.tft_set8.png","Aurelion Sol":"13.5|S/tft8_aurelionsol.tft_set8.png","Bel'Veth":"13.5|S/tft8_belveth.tft_set8.png","Blitzcrank":"13.5|S/tft8_blitzcrank.tft_set8.png","Camille":"13.5|S/tft8_camille.tft_set8.png","Cho'Gath":"13.5|S/tft8_chogath.tft_set8.png","Draven":"13.5|S/tft8_draven.tft_set8.png","Ekko":"13.5|S/tft8_ekko.tft_set8.png","Ezreal":"13.5|S/tft8_ezreal.tft_set8.png","Fiddlesticks":"13.5|S/tft8_fiddlesticks.tft_set8.png","Fiora":"13.5|S/tft8_fiora.tft_set8.png","Galio":"13.5|S/tft8_galio.tft_set8.png","Gangplank":"13.5|S/tft8_gangplank.tft_set8.png","Janna":"13.5|S/tft8_janna.tft_set8.png","Jax":"13.5|S/tft8_jax.tft_set8.png","Jinx":"13.5|S/tft8_jinx.tft_set8.png","Kai'Sa":"13.5|S/tft8_kaisa.tft_set8.png","Kayle":"13.5|S/tft8_kayle.tft_set8.png","LeBlanc":"13.5|S/tft8_leblanc.tft_set8.png","Lee Sin":"13.5|S/tft8_leesin.tft_set8.png","Leona":"13.5|S/tft8_leona.tft_set8.png","Lulu":"13.5|S/tft8_lulu.tft_set8.png","Lux":"13.5|S/tft8_lux.tft_set8.png","Malphite":"13.5|S/tft8_malphite.tft_set8.png","Miss Fortune":"13.5|S/tft8_missfortune.tft_set8.png","Mordekaiser":"13.5|S/tft8_mordekaiser.tft_set8.png","Nasus":"13.5|S/tft8_nasus.tft_set8.png","Nilah":"13.5|S/tft8_nilah.tft_set8.png","Nunu & Willump":"13.5|S/tft8_nunu.tft_set8.png","Poppy":"13.5|S/tft8_poppy.tft_set8.png","Rammus":"13.5|S/tft8_rammus.tft_set8.png","Rell":"13.5|S/tft8_rell.tft_set8.png","Renekton":"13.5|S/tft8_renekton.tft_set8.png","Riven":"13.5|S/tft8_riven.tft_set8.png","Samira":"13.5|S/tft8_samira.tft_set8.png","Sejuani":"13.5|S/tft8_sejuani.tft_set8.png","Senna":"13.5|S/tft8_senna.tft_set8.png","Sett":"13.5|S/tft8_sett.tft_set8.png","Sivir":"13.5|S/tft8_sivir.tft_set8.png","Sona":"13.5|S/tft8_sona.tft_set8.png","Soraka":"13.5|S/tft8_soraka.tft_set8.png","Sylas":"13.5|S/tft8_sylas.tft_set8.png","Syndra":"13.5|S/tft8_syndra.tft_set8.png","Taliyah":"13.5|S/tft8_taliyah.tft_set8.png","Talon":"13.5|S/tft8_talon.tft_set8.png","Urgot":"13.5|S/tft8_urgot.tft_set8.png","Vayne":"13.5|S/tft8_vayne.tft_set8.png","Vel'Koz":"13.5|S/tft8_velkoz.tft_set8.png","Vi":"13.5|S/tft8_vi.tft_set8.png","Viego":"13.5|S/tft8_viego.tft_set8.png","Wukong":"13.5|S/tft8_wukong.tft_set8.png","Yasuo":"13.5|S/tft8_yasuo.tft_set8.png","Yuumi":"13.5|S/tft8_yuumi.tft_set8.png","Zac":"13.5|S/tft8_zac.tft_set8.png","Zed":"13.5|S/tft8_zed.tft_set8.png","Zoe":"13.5|S/tft8_zoe.tft_set8.png"},"9":{"Aatrox":"13.17|C/tft9_aatrox/hud/tft9_aatrox_square.tft_set9.png","Ahri":"13.17|C/tft9_ahri/hud/tft9_ahri_square.tft_set9.png","Akshan":"13.17|C/tft9_akshan/hud/tft9_akshan_square.tft_set9.png","Aphelios":"13.17|C/tft9_aphelios/hud/tft9_aphelios_square.tft_set9.png","Ashe":"13.17|C/tft9_ashe/hud/tft9_ashe_square.tft_set9.png","Azir":"13.17|C/tft9_azir/hud/tft9_azir_square.tft_set9.png","Bel'Veth":"13.17|C/tft9_belveth/hud/tft9_belveth_square.tft_set9.png","Cassiopeia":"13.17|C/tft9_cassiopeia/hud/tft9_cassiopeia_square.tft_set9.png","Cho'Gath":"13.17|C/tft9_chogath/hud/tft9_chogath_square.tft_set9.png","Darius":"13.17|C/tft9_darius/hud/tft9_darius_square.tft_set9.png","Ekko":"13.17|C/tft9_ekko/hud/tft9_ekko_square.tft_set9.png","Galio":"13.17|C/tft9_galio/hud/tft9_galio_square.tft_set9.png","Garen":"13.17|C/tft9_garen/hud/tft9_garen_square.tft_set9.png","Gwen":"13.17|C/tft9_gwen/hud/tft9_gwen_square.tft_set9.png","Heimerdinger":"13.17|C/tft9_heimerdinger/hud/tft9_heimerdinger_square.tft_set9.png","Irelia":"13.17|C/tft9_irelia/hud/tft9_irelia_square.tft_set9.png","Jarvan IV":"13.17|C/tft9_jarvaniv/hud/tft9_jarvaniv_square.tft_set9.png","Jayce":"13.17|C/tft9_jayce/hud/tft9_jayce_square.tft_set9.png","Jhin":"13.17|C/tft9_jhin/hud/tft9_jhin_square.tft_set9.png","Jinx":"13.17|C/tft9_jinx/hud/tft9_jinx_square.tft_set9.png","K'Sante":"13.17|C/tft9_ksante/hud/tft9_ksante_square.tft_set9.png","Kai'Sa":"13.17|C/tft9_kaisa/hud/tft9_kaisa_square.tft_set9.png","Kalista":"13.17|C/tft9_kalista/hud/tft9_kalista_square.tft_set9.png","Karma":"13.17|C/tft9_karma/hud/tft9_karma_square.tft_set9.png","Kassadin":"13.17|C/tft9_kassadin/hud/tft9_kassadin_square.tft_set9.png","Katarina":"13.17|C/tft9_katarina/hud/tft9_katarina_square.tft_set9.png","Kayle":"13.17|C/tft9_kayle/hud/tft9_kayle_square.tft_set9.png","Kled":"13.17|C/tft9_kled/hud/tft9_kled_square.tft_set9.png","Lissandra":"13.17|C/tft9_lissandra/hud/tft9_lissandra_square.tft_set9.png","Lux":"13.17|C/tft9_lux/hud/tft9_lux_square.tft_set9.png","Malzahar":"13.17|C/tft9_malzahar/hud/tft9_malzahar_square.tft_set9.png","Maokai":"13.17|C/tft9_maokai/hud/tft9_maokai_square.tft_set9.png","Nasus":"13.17|C/tft9_nasus/hud/tft9_nasus_square.tft_set9.png","Orianna":"13.17|C/tft9_orianna/hud/tft9_orianna_square.tft_set9.png","Poppy":"13.17|C/tft9_poppy/hud/tft9_poppy_square.tft_set9.png","Rek'Sai":"13.17|C/tft9_reksai/hud/tft9_reksai_square.tft_set9.png","Renekton":"13.17|C/tft9_renekton/hud/tft9_renekton_square.tft_set9.png","Ryze":"13.17|C/tft9_ryze/hud/tft9_ryze_square.tft_set9.png","Samira":"13.17|C/tft9_samira/hud/tft9_samira_square.tft_set9.png","Sejuani":"13.17|C/tft9_sejuani/hud/tft9_sejuani_square.tft_set9.png","Senna":"13.17|C/tft9_senna/hud/tft9_senna_square.tft_set9.png","Sett":"13.17|C/tft9_sett/hud/tft9_sett_square.tft_set9.png","Shen":"13.17|C/tft9_shen/hud/tft9_shen_square.tft_set9.png","Sion":"13.17|C/tft9_sion/hud/tft9_sion_square.tft_set9.png","Sona":"13.17|C/tft9_sona/hud/tft9_sona_square.tft_set9.png","Soraka":"13.17|C/tft9_soraka/hud/tft9_soraka_square.tft_set9.png","Swain":"13.17|C/tft9_swain/hud/tft9_swain_square.tft_set9.png","Taliyah":"13.17|C/tft9_taliyah/hud/tft9_taliyah_square.tft_set9.png","Taric":"13.17|C/tft9_taric/hud/tft9_taric_square.tft_set9.png","Teemo":"13.17|C/tft9_teemo/hud/tft9_teemo_square.tft_set9.png","Tristana":"13.17|C/tft9_tristana/hud/tft9_tristana_square.tft_set9.png","Urgot":"13.17|C/tft9_urgot/hud/tft9_urgot_square.tft_set9.png","Vel'Koz":"13.17|C/tft9_velkoz/hud/tft9_velkoz_square.tft_set9.png","Vi":"13.17|C/tft9_vi/hud/tft9_vi_square.tft_set9.png","Viego":"13.17|C/tft9_viego/hud/tft9_viego_square.tft_set9.png","Warwick":"13.17|C/tft9_warwick/hud/tft9_warwick_square.tft_set9.png","Yasuo":"13.17|C/tft9_yasuo/hud/tft9_yasuo_square.tft_set9.png","Zed":"13.17|C/tft9_zed/hud/tft9_zed_square.tft_set9.png","Zeri":"13.17|C/tft9_zeri/hud/tft9_zeri_square.tft_set9.png"},"10":{"Ahri":"14.5|C/tft10_ahri/hud/tft10_ahri_square.tft_set10.png","Akali":"14.5|C/tft10_akali_truedamage/hud/tft10_akali_truedamage_square.tft_set10.png","Amumu":"14.5|C/tft10_amumu/hud/tft10_amumu_square.tft_set10.png","Annie":"14.5|C/tft10_annie/hud/tft10_annie_square.tft_set10.png","Aphelios":"14.5|C/tft10_aphelios/hud/tft10_aphelios_square.tft_set10.png","Bard":"14.5|C/tft10_bard/hud/tft10_bard_square.tft_set10.png","Blitzcrank":"14.5|C/tft10_blitzcrank/hud/tft10_blitzcrank_square.tft_set10.png","Caitlyn":"14.5|C/tft10_caitlyn/hud/tft10_caitlyn_square.tft_set10.png","Corki":"14.5|C/tft10_corki/hud/tft10_corki_square.tft_set10.png","Ekko":"14.5|C/tft10_ekko/hud/tft10_ekko_square.tft_set10.png","Evelynn":"14.5|C/tft10_evelynn/hud/tft10_evelynn_square.tft_set10.png","Ezreal":"14.5|C/tft10_ezreal/hud/tft10_ezreal_square.tft_set10.png","Garen":"14.5|C/tft10_garen/hud/tft10_garen_square.tft_set10.png","Gnar":"14.5|C/tft10_gnar/hud/tft10_gnar_square.tft_set10.png","Gragas":"14.5|C/tft10_gragas/hud/tft10_gragas_square.tft_set10.png","Illaoi":"14.5|C/tft10_illaoi/hud/tft10_illaoi_square.tft_set10.png","Jax":"14.5|C/tft10_jax/hud/tft10_jax_square.tft_set10.png","Jhin":"14.5|C/tft10_jhin/hud/tft10_jhin_square.tft_set10.png","Jinx":"14.5|C/tft10_jinx/hud/tft10_jinx_square.tft_set10.png","K'Sante":"14.5|C/tft10_ksante/hud/tft10_ksante_square.tft_set10.png","Kai'Sa":"14.5|C/tft10_kaisa/hud/tft10_kaisa_square.tft_set10.png","Karthus":"14.5|C/tft10_karthus/hud/tft10_karthus_square.tft_set10.png","Katarina":"14.5|C/tft10_katarina/hud/tft10_katarina_square.tft_set10.png","Kayle":"14.5|C/tft10_kayle/hud/tft10_kayle_square.tft_set10.png","Kayn":"14.5|C/tft10_kayn/hud/tft10_kayn_square.tft_set10.png","Kennen":"14.5|C/tft10_kennen/hud/tft10_kennen_square.tft_set10.png","Lillia":"14.5|C/tft10_lillia/hud/tft10_lillia_square.tft_set10.png","Lucian":"14.5|C/tft10_lucian/hud/tft10_lucian_square.tft_set10.png","Lulu":"14.5|C/tft10_lulu/hud/tft10_lulu_square.tft_set10.png","Lux":"14.5|C/tft10_lux/hud/tft10_lux_square.tft_set10.png","Miss Fortune":"14.5|C/tft10_missfortune/hud/tft10_missfortune_square.tft_set10.png","Mordekaiser":"14.5|C/tft10_mordekaiser/hud/tft10_mordekaiser_square.tft_set10.png","Nami":"14.5|C/tft10_nami/hud/tft10_nami_square.tft_set10.png","Neeko":"14.5|C/tft10_neeko/hud/tft10_neeko_square.tft_set10.png","Olaf":"14.5|C/tft10_olaf/hud/tft10_olaf_square.tft_set10.png","Pantheon":"14.5|C/tft10_pantheon/hud/tft10_pantheon_square.tft_set10.png","Poppy":"14.5|C/tft10_poppy/hud/tft10_poppy_square.tft_set10.png","Qiyana":"14.5|C/tft10_qiyana/hud/tft10_qiyana_square.tft_set10.png","Riven":"14.5|C/tft10_riven/hud/tft10_riven_square.tft_set10.png","Samira":"14.5|C/tft10_samira/hud/tft10_samira_square.tft_set10.png","Senna":"14.5|C/tft10_senna/hud/tft10_senna_square.tft_set10.png","Seraphine":"14.5|C/tft10_seraphine/hud/tft10_seraphine_square.tft_set10.png","Sett":"14.5|C/tft10_sett/hud/tft10_sett_square.tft_set10.png","Sona":"14.5|C/tft10_sona/hud/tft10_sona_square.tft_set10.png","Tahm Kench":"14.5|C/tft10_tahmkench/hud/tft10_tahmkench_square.tft_set10.png","Taric":"14.5|C/tft10_taric/hud/tft10_taric_square.tft_set10.png","Thresh":"14.5|C/tft10_thresh/hud/tft10_thresh_square.tft_set10.png","Twisted Fate":"14.5|C/tft10_twistedfate/hud/tft10_twistedfate_square.tft_set10.png","Twitch":"14.5|C/tft10_twitch/hud/tft10_twitch_square.tft_set10.png","Urgot":"14.5|C/tft10_urgot/hud/tft10_urgot_square.tft_set10.png","Vex":"14.5|C/tft10_vex/hud/tft10_vex_square.tft_set10.png","Vi":"14.5|C/tft10_vi/hud/tft10_vi_square.tft_set10.png","Viego":"14.5|C/tft10_viego/hud/tft10_viego_square.tft_set10.png","Yasuo":"14.5|C/tft10_yasuo/hud/tft10_yasuo_square.tft_set10.png","Yone":"14.5|C/tft10_yone/hud/tft10_yone_square.tft_set10.png","Yorick":"14.5|C/tft10_yorick/hud/tft10_yorick_square.tft_set10.png","Zac":"14.5|C/tft10_zac/hud/tft10_zac_square.tft_set10.png","Zed":"14.5|C/tft10_zed/hud/tft10_zed_square.tft_set10.png","Ziggs":"14.5|C/tft10_ziggs/hud/tft10_ziggs_square.tft_set10.png"},"11":{"Aatrox":"14.14|C/tft11_aatrox/hud/tft11_aatrox_square.png","Ahri":"14.14|C/tft11_ahri/hud/tft11_ahri_square.png","Alune":"14.14|C/tft11_alune/hud/tft11_alune_square.png","Amumu":"14.14|C/tft11_amumu/hud/tft11_amumu_square.png","Annie":"14.14|C/tft11_annie/hud/tft11_annie_square.png","Aphelios":"14.14|C/tft11_aphelios/hud/tft11_aphelios_square.png","Ashe":"14.14|C/tft11_ashe/hud/tft11_ashe_square.png","Azir":"14.14|C/tft11_azir/hud/tft11_azir_square.png","Bard":"14.14|C/tft11_bard/hud/tft11_bard_square.png","Caitlyn":"14.14|C/tft11_caitlyn/hud/tft11_caitlyn_square.png","Cho'Gath":"14.14|C/tft11_chogath/hud/tft11_chogath_square.png","Darius":"14.14|C/tft11_darius/hud/tft11_darius_square.png","Diana":"14.14|C/tft11_diana/hud/tft11_diana_square.png","Galio":"14.14|C/tft11_galio/hud/tft11_galio_square.png","Garen":"14.14|C/tft11_garen/hud/tft11_garen_square.png","Gnar":"14.14|C/tft11_gnar/hud/tft11_gnar_square.png","Hwei":"14.14|C/tft11_hwei/hud/tft11_hwei_square.png","Illaoi":"14.14|C/tft11_illaoi/hud/tft11_illaoi_square.png","Irelia":"14.14|C/tft11_irelia/hud/tft11_irelia_square.png","Janna":"14.14|C/tft11_janna/hud/tft11_janna_square.png","Jax":"14.14|C/tft11_jax/hud/tft11_jax_square.png","Kai'Sa":"14.14|C/tft11_kaisa/hud/tft11_kaisa_square.png","Kayn":"14.14|C/tft11_kayn/hud/tft11_kayn_square.png","Kha'Zix":"14.14|C/tft11_khazix/hud/tft11_khazix_square.png","Kindred":"14.14|C/tft11_kindred/hud/tft11_kindred_square.png","Kobuko":"14.14|C/tft11_fortuneyord/hud/tft11_kobuko_square.png","Kog'Maw":"14.14|C/tft11_kogmaw/hud/tft11_kogmaw_square.png","Lee Sin":"14.14|C/tft11_leesin/hud/tft11_leesin_square.png","Lillia":"14.14|C/tft11_lillia/hud/tft11_lillia_square.png","Lissandra":"14.14|C/tft11_lissandra/hud/tft11_lissandra_square.png","Lux":"14.14|C/tft11_lux/hud/tft11_lux_square.png","Malphite":"14.14|C/tft11_malphite/hud/tft11_malphite_square.png","Morgana":"14.14|C/tft11_morgana/hud/tft11_morgana_square.png","Nautilus":"14.14|C/tft11_nautilus/hud/tft11_nautilus_square.png","Neeko":"14.14|C/tft11_neeko/hud/tft11_neeko_square.png","Ornn":"14.14|C/tft11_ornn/hud/tft11_ornn_square.png","Qiyana":"14.14|C/tft11_qiyana/hud/tft11_qiyana_square.png","Rakan":"14.14|C/tft11_rakan/hud/tft11_rakan_square.png","Rek'Sai":"14.14|C/tft11_reksai/hud/tft11_reksai_square.png","Riven":"14.14|C/tft11_riven/hud/tft11_riven_square.png","Senna":"14.14|C/tft11_senna/hud/tft11_senna_square.png","Sett":"14.14|C/tft11_sett/hud/tft11_sett_square.png","Shen":"14.14|C/tft11_shen/hud/tft11_shen_square.png","Sivir":"14.14|C/tft11_sivir/hud/tft11_sivir_square.png","Soraka":"14.14|C/tft11_soraka/hud/tft11_soraka_square.png","Sylas":"14.14|C/tft11_sylas/hud/tft11_sylas_square.png","Syndra":"14.14|C/tft11_syndra/hud/tft11_syndra_square.png","Tahm Kench":"14.14|C/tft11_tahmkench/hud/tft11_tahmkench_square.png","Teemo":"14.14|C/tft11_teemo/hud/tft11_teemo_square.png","Thresh":"14.14|C/tft11_thresh/hud/tft11_thresh_square.png","Tristana":"14.14|C/tft11_tristana/hud/tft11_tristana_square.png","Udyr":"14.14|C/tft11_udyr/hud/tft11_udyr_square.png","Volibear":"14.14|C/tft11_volibear/hud/tft11_volibear_square.png","Wukong":"14.14|C/tft11_wukong/hud/tft11_wukong_square.png","Xayah":"14.14|C/tft11_xayah/hud/tft11_xayah_square.png","Yasuo":"14.14|C/tft11_yasuo/hud/tft11_yasuo_square.png","Yone":"14.14|C/tft11_yone/hud/tft11_yone_square.png","Yorick":"14.14|C/tft11_yorick/hud/tft11_yorick_square.png","Zoe":"14.14|C/tft11_zoe/hud/tft11_zoe_square.png","Zyra":"14.14|C/tft11_zyra/hud/tft11_zyra_square.png"},"12":{"Ahri":"14.22|C/tft12_ahri/hud/tft12_ahri_square.tft_set12.png","Akali":"14.22|C/tft12_akali/hud/tft12_akali_square.tft_set12.png","Ashe":"14.22|C/tft12_ashe/hud/tft12_ashe_square.tft_set12.png","Bard":"14.22|C/tft12_bard/hud/tft12_bard_square.tft_set12.png","Blitzcrank":"14.22|C/tft12_blitzcrank/hud/tft12_blitzcrank_square.tft_set12.png","Briar":"14.22|C/tft12_briar/hud/tft12_briar_square.tft_set12.png","Camille":"14.22|C/tft12_camille/hud/tft12_camille_square.tft_set12.png","Cassiopeia":"14.22|C/tft12_cassiopeia/hud/tft12_cassiopeia_square.tft_set12.png","Diana":"14.22|C/tft12_diana/hud/tft12_diana_square.tft_set12.png","Elise":"14.22|C/tft12_elise/hud/tft12_elise_square.tft_set12.png","Ezreal":"14.22|C/tft12_ezreal/hud/tft12_ezreal_square.tft_set12.png","Fiora":"14.22|C/tft12_fiora/hud/tft12_fiora_square.tft_set12.png","Galio":"14.22|C/tft12_galio/hud/tft12_galio_square.tft_set12.png","Gwen":"14.22|C/tft12_gwen/hud/tft12_gwen_square.tft_set12.png","Hecarim":"14.22|C/tft12_hecarim/hud/tft12_hecarim_square.tft_set12.png","Hwei":"14.22|C/tft12_hwei/hud/tft12_hwei_square.tft_set12.png","Jax":"14.22|C/tft12_jax/hud/tft12_jax_square.tft_set12.png","Jayce":"14.22|C/tft12_jayce/hud/tft12_jayce_square.tft_set12.png","Jinx":"14.22|C/tft12_jinx/hud/tft12_jinx_square.tft_set12.png","Kalista":"14.22|C/tft12_kalista/hud/tft12_kalista_square.tft_set12.png","Karma":"14.22|C/tft12_karma/hud/tft12_karma_square.tft_set12.png","Kassadin":"14.22|C/tft12_kassadin/hud/tft12_kassadin_square.tft_set12.png","Katarina":"14.22|C/tft12_katarina/hud/tft12_katarina_square.tft_set12.png","Kog'Maw":"14.22|C/tft12_kogmaw/hud/tft12_kogmaw_square.tft_set12.png","Lillia":"14.22|C/tft12_lillia/hud/tft12_lillia_square.tft_set12.png","Milio":"14.22|C/tft12_milio/hud/tft12_milio_square.tft_set12.png","Mordekaiser":"14.22|C/tft12_mordekaiser/hud/tft12_mordekaiser_square.tft_set12.png","Morgana":"14.22|C/tft12_morgana/hud/tft12_morgana_square.tft_set12.png","Nami":"14.22|C/tft12_nami/hud/tft12_nami_square.tft_set12.png","Nasus":"14.22|C/tft12_nasus/hud/tft12_nasus_square.tft_set12.png","Neeko":"14.22|C/tft12_neeko/hud/tft12_neeko_square.tft_set12.png","Nilah":"14.22|C/tft12_nilah/hud/tft12_nilah_square.tft_set12.png","Nomsy":"14.22|C/tft12_nomsy/hud/tft12_nomsy_square.tft_set12.png","Norra & Yuumi":"14.22|C/tft12_norra/hud/tft12_norra_square.tft_set12.png","Nunu":"14.22|C/tft12_nunu/hud/tft12_nunu_square.tft_set12.png","Olaf":"14.22|C/tft12_olaf/hud/tft12_olaf_square.tft_set12.png","Poppy":"14.22|C/tft12_poppy/hud/tft12_poppy_square.tft_set12.png","Rakan":"14.22|C/tft12_rakan/hud/tft12_rakan_square.tft_set12.png","Rumble":"14.22|C/tft12_rumble/hud/tft12_rumble_square.tft_set12.png","Ryze":"14.22|C/tft12_ryze/hud/tft12_ryze_square.tft_set12.png","Seraphine":"14.22|C/tft12_seraphine/hud/tft12_seraphine_square.tft_set12.png","Shen":"14.22|C/tft12_shen/hud/tft12_shen_square.tft_set12.png","Shyvana":"14.22|C/tft12_shyvana/hud/tft12_shyvana_square.tft_set12.png","Smolder":"14.22|C/tft12_smolder/hud/tft12_smolder_square.tft_set12.png","Soraka":"14.22|C/tft12_soraka/hud/tft12_soraka_square.tft_set12.png","Swain":"14.22|C/tft12_swain/hud/tft12_swain_square.tft_set12.png","Syndra":"14.22|C/tft12_syndra/hud/tft12_syndra_square.tft_set12.png","Tahm Kench":"14.22|C/tft12_tahmkench/hud/tft12_tahmkench_square.tft_set12.png","Taric":"14.22|C/tft12_taric/hud/tft12_taric_square.tft_set12.png","Tristana":"14.22|C/tft12_tristana/hud/tft12_tristana_square.tft_set12.png","Twitch":"14.22|C/tft12_twitch/hud/tft12_twitch_square.tft_set12.png","Varus":"14.22|C/tft12_varus/hud/tft12_varus_square.tft_set12.png","Veigar":"14.22|C/tft12_veigar/hud/tft12_veigar_square.tft_set12.png","Vex":"14.22|C/tft12_vex/hud/tft12_vex_square.tft_set12.png","Warwick":"14.22|C/tft12_warwick/hud/tft12_warwick_square.tft_set12.png","Xerath":"14.22|C/tft12_xerath/hud/tft12_xerath_square.tft_set12.png","Ziggs":"14.22|C/tft12_ziggs/hud/tft12_ziggs_square.tft_set12.png","Zilean":"14.22|C/tft12_zilean/hud/tft12_zilean_square.tft_set12.png","Zoe":"14.22|C/tft12_zoe/hud/tft12_zoe_square.tft_set12.png"},"13":{"Akali":"|C/tft13_akali/hud/tft13_akali_square.png","Ambessa":"|C/tft13_ambessa/hud/tft13_ambessa_square.png","Amumu":"|C/tft13_amumu/hud/tft13_amumu_square.png","Blitzcrank":"|C/tft13_blitzcrank/hud/tft13_blitzcrank_square.png","Caitlyn":"|C/tft13_caitlyn/hud/tft13_caitlyn_square.png","Camille":"|C/tft13_camille/hud/tft13_camille_square.png","Cassiopeia":"|C/tft13_cassiopeia/hud/tft13_cassiopeia_square.png","Corki":"|C/tft13_corki/hud/tft13_corki_square.png","Darius":"|C/tft13_darius/hud/tft13_darius_square.png","Dr. Mundo":"|C/tft13_drmundo/hud/tft13_drmundo_square.png","Draven":"|C/tft13_draven/hud/tft13_draven_square.png","Ekko":"|C/tft13_ekko/hud/tft13_ekko_square.png","Elise":"|C/tft13_elise/hud/tft13_elise_square.png","Ezreal":"|C/tft13_ezreal/hud/tft13_ezreal_square.png","Gangplank":"|C/tft13_gangplank/hud/tft13_gangplank_square.png","Garen":"|C/tft13_garen/hud/tft13_garen_square.png","Heimerdinger":"|C/tft13_heimerdinger/hud/tft13_heimerdinger_square.png","Illaoi":"|C/tft13_illaoi/hud/tft13_illaoi_square.png","Irelia":"|C/tft13_irelia/hud/tft13_irelia_square.png","Jayce":"|C/tft13_jayce/hud/tft13_jayce_square.png","Jinx":"|C/tft13_jinx/hud/tft13_jinx_square.png","Kog'Maw":"|C/tft13_kogmaw/hud/tft13_kogmaw_square.png","LeBlanc":"|C/tft13_leblanc/hud/tft13_leblanc_square.png","Leona":"|C/tft13_leona/hud/tft13_leona_square.png","Loris":"|C/tft13_beardy/hud/tft13_beardy_square.png","Lux":"|C/tft13_lux/hud/tft13_lux_square.png","Maddie":"|C/tft13_shooter/hud/tft13_shooter_square.png","Malzahar":"|C/tft13_malzahar/hud/tft13_malzahar_square.png","Mordekaiser":"|C/tft13_mordekaiser/hud/tft13_mordekaiser_square.png","Morgana":"|C/tft13_morgana/hud/tft13_morgana_square.png","Nami":"|C/tft13_nami/hud/tft13_nami_square.png","Nocturne":"|C/tft13_nocturne/hud/tft13_nocturne_square.png","Nunu & Willump":"|C/tft13_nunuwillump/hud/tft13_nunuwillump_square.png","Powder":"|C/tft13_blue/hud/tft13_blue_square.png","Rell":"|C/tft13_rell/hud/tft13_rell_square.png","Renata Glasc":"|C/tft13_renataglasc/hud/tft13_renataglasc_square.png","Renni":"|C/tft13_chainsaw/hud/tft13_chainsaw_square.png","Rumble":"|C/tft13_rumble/hud/tft13_rumble_square.png","Scar":"|C/tft13_flyguy/hud/tft13_flyguy_square.png","Sett":"|C/tft13_sett/hud/tft13_sett_square.png","Sevika":"|C/tft13_lieutenant/hud/tft13_lieutenant_square.png","Silco":"|C/tft13_silco/hud/tft13_silco_square.png","Singed":"|C/tft13_singed/hud/tft13_singed_square.png","Smeech":"|C/tft13_gremlin/hud/tft13_gremlin_square.png","Steb":"|C/tft13_fish/hud/tft13_fish_square.png","Swain":"|C/tft13_swain/hud/tft13_swain_square.png","Tristana":"|C/tft13_tristana/hud/tft13_tristana_square.png","Trundle":"|C/tft13_trundle/hud/tft13_trundle_square.png","Twisted Fate":"|C/tft13_twistedfate/hud/tft13_twistedfate_square.png","Twitch":"|C/tft13_twitch/hud/tft13_twitch_square.png","Urgot":"|C/tft13_urgot/hud/tft13_urgot_square.png","Vander":"|C/tft13_prime/hud/tft13_prime_square.png","Vex":"|C/tft13_vex/hud/tft13_vex_square.png","Vi":"|C/tft13_vi/hud/tft13_vi_square.png","Violet":"|C/tft13_red/hud/tft13_red_square.png","Vladimir":"|C/tft13_vladimir/hud/tft13_vladimir_square.png","Zeri":"|C/tft13_zeri/hud/tft13_zeri_square.png","Ziggs":"|C/tft13_ziggs/hud/tft13_ziggs_square.png","Zoe":"|C/tft13_zoe/hud/tft13_zoe_square.png","Zyra":"|C/tft13_zyra/hud/tft13_zyra_square.png"},"14":{"Alistar":"|C/tft14_alistar/hud/tft14_alistar_square.png","Annie":"|C/tft14_annie/hud/tft14_annie_square.png","Aphelios":"|C/tft14_aphelios/hud/tft14_aphelios_square.png","Aurora":"|C/tft14_aurora/hud/tft14_aurora_square.png","Brand":"|C/tft14_brand/hud/tft14_brand_square.png","Braum":"|C/tft14_braum/hud/tft14_braum_square.png","Cho'Gath":"|C/tft14_chogath/hud/tft14_chogath_square.png","Darius":"|C/tft14_darius/hud/tft14_darius_square.png","Dr. Mundo":"|C/tft14_drmundo/hud/tft14_drmundo_square.png","Draven":"|C/tft14_draven/hud/tft14_draven_square.png","Ekko":"|C/tft14_ekko/hud/tft14_ekko_square.png","Elise":"|C/tft14_elise/hud/tft14_elise_square.png","Fiddlesticks":"|C/tft14_fiddlesticks/hud/tft14_fiddlesticks_square.png","Galio":"|C/tft14_galio/hud/tft14_galio_square.png","Gragas":"|C/tft14_gragas/hud/tft14_gragas_square.png","Graves":"|C/tft14_graves/hud/tft14_graves_square.png","Illaoi":"|C/tft14_illaoi/hud/tft14_illaoi_square.png","Jarvan IV":"|C/tft14_jarvan/hud/tft14_jarvan_square.png","Jax":"|C/tft14_jax/hud/tft14_jax_square.png","Jhin":"|C/tft14_jhin/hud/tft14_jhin_square.png","Jinx":"|C/tft14_jinx/hud/tft14_jinx_square.png","Kindred":"|C/tft14_kindred/hud/tft14_kindred_square.png","Kobuko":"|C/tft14_kobuko/hud/tft14_kobuko_square.png","Kog'Maw":"|C/tft14_kogmaw/hud/tft14_kogmaw_square.png","LeBlanc":"|C/tft14_leblanc/hud/tft14_leblanc_square.png","Leona":"|C/tft14_leona/hud/tft14_leona_square.png","Miss Fortune":"|C/tft14_missfortune/hud/tft14_missfortune_square.png","Mordekaiser":"|C/tft14_mordekaiser/hud/tft14_mordekaiser_square.png","Morgana":"|C/tft14_morgana/hud/tft14_morgana_square.png","Naafiri":"|C/tft14_naafiri/hud/tft14_naafiri_square.png","Neeko":"|C/tft14_neeko/hud/tft14_neeko_square.png","Nidalee":"|C/tft14_nidaleecougar/hud/tft14_nidaleecougar_square.png","Poppy":"|C/tft14_poppy/hud/tft14_poppy_square.png","Renekton":"|C/tft14_renekton/hud/tft14_renekton_square.png","Rengar":"|C/tft14_rengar/hud/tft14_rengar_square.png","Rhaast":"|C/tft14_rhaast/hud/tft14_rhaast_square.png","Samira":"|C/tft14_samira/hud/tft14_samira_square.png","Sejuani":"|C/tft14_sejuani/hud/tft14_sejuani_square.png","Senna":"|C/tft14_senna/hud/tft14_senna_square.png","Seraphine":"|C/tft14_seraphine/hud/tft14_seraphine_square.png","Shaco":"|C/tft14_shaco/hud/tft14_shaco_square.png","Shyvana":"|C/tft14_shyvana/hud/tft14_shyvana_square.png","Skarner":"|C/tft14_skarner/hud/tft14_skarner_square.png","Sylas":"|C/tft14_sylas/hud/tft14_sylas_square.png","Twisted Fate":"|C/tft14_twistedfate/hud/tft14_twistedfate_square.png","Urgot":"|C/tft14_urgot/hud/tft14_urgot_square.png","Varus":"|C/tft14_varus/hud/tft14_varus_square.png","Vayne":"|C/tft14_vayne/hud/tft14_vayne_square.png","Veigar":"|C/tft14_veigar/hud/tft14_veigar_square.png","Vex":"|C/tft14_vex/hud/tft14_vex_square.png","Vi":"|C/tft14_vi/hud/tft14_vi_square.png","Viego":"|C/tft14_viego/hud/tft14_viego_square.png","Xayah":"|C/tft14_xayah/hud/tft14_xayah_square.png","Yuumi":"|C/tft14_yuumi/hud/tft14_yuumi_square.png","Zed":"|C/tft14_zed/hud/tft14_zed_square.png","Zeri":"|C/tft14_zeri/hud/tft14_zeri_square.png","Ziggs":"|C/tft14_ziggs/hud/tft14_ziggs_square.png","Zyra":"|C/tft14_zyra/hud/tft14_zyra_square.png"},"15":{"Aatrox":"|C/tft15_aatrox/hud/tft15_aatrox_square.png","Ahri":"|C/tft15_ahri/hud/tft15_ahri_square.png","Akali":"|C/tft15_akali/hud/tft15_akali_square.png","Ashe":"|C/tft15_ashe/hud/tft15_ashe_square.png","Braum":"|C/tft15_braum/hud/tft15_braum_square.png","Caitlyn":"|C/tft15_caitlyn/hud/tft15_caitlyn_square.png","Darius":"|C/tft15_darius/hud/tft15_darius_square.png","Dr. Mundo":"|C/tft15_drmundo/hud/tft15_drmundo_square.png","Ezreal":"|C/tft15_ezreal/hud/tft15_ezreal_square.png","Gangplank":"|C/tft15_gangplank/hud/tft15_gangplank_square.png","Garen":"|C/tft15_garen/hud/tft15_garen_square.png","Gnar":"|C/tft15_gnar/hud/tft15_gnar_square.png","Gwen":"|C/tft15_gwen/hud/tft15_gwen_square.png","Janna":"|C/tft15_janna/hud/tft15_janna_square.png","Jarvan IV":"|C/tft15_jarvaniv/hud/tft15_jarvaniv_square.png","Jayce":"|C/tft15_jayce/hud/tft15_jayce_square.png","Jhin":"|C/tft15_jhin/hud/tft15_jhin_square.png","Jinx":"|C/tft15_jinx/hud/tft15_jinx_square.png","K'Sante":"|C/tft15_ksante/hud/tft15_ksante_square.png","Kai'Sa":"|C/tft15_kaisa/hud/tft15_kaisa_square.png","Kalista":"|C/tft15_kalista/hud/tft15_kalista_square.png","Karma":"|C/tft15_karma/hud/tft15_karma_square.png","Katarina":"|C/tft15_katarina/hud/tft15_katarina_square.png","Kayle":"|C/tft15_kayle/hud/tft15_kayle_square.png","Kennen":"|C/tft15_kennen/hud/tft15_kennen_square.png","Kobuko":"|C/tft15_kobuko/hud/tft15_kobuko_square.png","Kog'Maw":"|C/tft15_kogmaw/hud/tft15_kogmaw_square.png","Leona":"|C/tft15_leona/hud/tft15_leona_square.png","Lucian":"|C/tft15_lucian/hud/tft15_lucian_square.png","Lulu":"|C/tft15_lulu/hud/tft15_lulu_square.png","Lux":"|C/tft15_lux/hud/tft15_lux_square.png","Malphite":"|C/tft15_malphite/hud/tft15_malphite_square.png","Malzahar":"|C/tft15_malzahar/hud/tft15_malzahar_square.png","Naafiri":"|C/tft15_naafiri/hud/tft15_naafiri_square.png","Neeko":"|C/tft15_neeko/hud/tft15_neeko_square.png","Poppy":"|C/tft15_poppy/hud/tft15_poppy_square.png","Rakan":"|C/tft15_rakan/hud/tft15_rakan_square.png","Rammus":"|C/tft15_rammuspb/hud/tft15_rammus_square.png","Rell":"|C/tft15_rell/hud/tft15_rell_square.png","Ryze":"|C/tft15_ryze/hud/tft15_ryze_square.png","Samira":"|C/tft15_samira/hud/tft15_samira_square.png","Senna":"|C/tft15_senna/hud/tft15_senna_square.png","Seraphine":"|C/tft15_seraphine/hud/tft15_seraphine_square.png","Sett":"|C/tft15_sett/hud/tft15_sett_square.png","Shen":"|C/tft15_shen/hud/tft15_shen_square.png","Sivir":"|C/tft15_sivir/hud/tft15_sivir_square.png","Smolder":"|C/tft15_smolder/hud/tft15_smolder_square.png","Swain":"|C/tft15_swain/hud/tft15_swain_square.png","Syndra":"|C/tft15_syndra/hud/tft15_syndra_square.png","Twisted Fate":"|C/tft15_twistedfate/hud/tft15_twistedfate_square.png","Udyr":"|C/tft15_udyr/hud/tft15_udyr_square.png","Varus":"|C/tft15_varus/hud/tft15_varus_square.png","Vi":"|C/tft15_vi/hud/tft15_vi_square.png","Viego":"|C/tft15_viego/hud/tft15_viego_square.png","Volibear":"|C/tft15_volibear/hud/tft15_volibear_square.png","Xayah":"|C/tft15_xayah/hud/tft15_xayah_square.png","Xin Zhao":"|C/tft15_xinzhao/hud/tft15_xinzhao_square.png","Yasuo":"|C/tft15_yasuo/hud/tft15_yasuo_square.png","Yone":"|C/tft15_yone/hud/tft15_yone_square.png","Yuumi":"|C/tft15_yuumi/hud/tft15_yuumi_square.png","Zac":"|C/tft15_zac/hud/tft15_zac_square.png","Ziggs":"|C/tft15_ziggs/hud/tft15_ziggs_square.png","Zyra":"|C/tft15_zyra/hud/tft15_zyra_square.png"},"16":{"Aatrox":"|C/tft16_aatrox/hud/tft16_aatrox_square.png","Ahri":"|C/tft16_ahri/hud/tft16_ahri_square.png","Ambessa":"|C/tft16_ambessa/hud/tft16_ambessa_square.png","Anivia":"|C/tft16_anivia/hud/tft16_anivia_square.png","Annie":"|C/tft16_annie/hud/tft16_annie_square.png","Aphelios":"|C/tft16_aphelios/hud/tft16_aphelios_square.png","Ashe":"|C/tft16_ashe/hud/tft16_ashe_square.png","Aurelion Sol":"|C/tft16_aurelionsol/hud/tft16_aurelionsol_square.png","Azir":"|C/tft16_azir/hud/tft16_azir_square.png","Baron Nashor":"|C/tft16_baronnashor/hud/tft16_baronnashor_square.png","Bel'Veth":"|C/tft16_belveth/hud/tft16_belveth_square.png","Blitzcrank":"|C/tft16_blitzcrank/hud/tft16_blitzcrank_square.png","Braum":"|C/tft16_braum/hud/tft16_braum_square.png","Briar":"|C/tft16_briar/hud/tft16_briar_square.png","Brock":"|C/tft16_brock/skins/base/images/tft16_brock_splash_tile_0.png","Caitlyn":"|C/tft16_caitlyn/hud/tft16_caitlyn_square.png","Cho'Gath":"|C/tft16_chogath/hud/tft16_chogath_square.png","Darius":"|C/tft16_darius/hud/tft16_darius_square.png","Diana":"|C/tft16_diana/hud/tft16_diana_square.png","Dr. Mundo":"|C/tft16_drmundo/hud/tft16_drmundo_square.png","Draven":"|C/tft16_draven/hud/tft16_draven_square.png","Ekko":"|C/tft16_ekko/hud/tft16_ekko_square.png","Fiddlesticks":"|C/tft16_fiddlesticks/hud/tft16_fiddlesticks_square.png","Fizz":"|C/tft16_fizz/hud/tft16_fizz_square.png","Galio":"|C/tft16_galio/hud/tft16_galio_square.png","Gangplank":"|C/tft16_gangplank/hud/tft16_gangplank_square.png","Garen":"|C/tft16_garen/hud/tft16_garen_square.png","Graves":"|C/tft16_graves/hud/tft16_graves_square.png","Gwen":"|C/tft16_gwen/hud/tft16_gwen_square.png","Illaoi":"|C/tft16_illaoi/hud/tft16_illaoi_square.png","Jarvan IV":"|C/tft16_jarvaniv/hud/tft16_jarvaniv_square.png","Jhin":"|C/tft16_jhin/hud/tft16_jhin_square.png","Jinx":"|C/tft16_jinx/hud/tft16_jinx_square.png","Kai'Sa":"|C/tft16_kaisa/hud/tft16_kaisa_square.png","Kalista":"|C/tft16_kalista/hud/tft16_kalista_square.png","Kennen":"|C/tft16_kennen/hud/tft16_kennen_square.png","Kindred":"|C/tft16_kindred/hud/tft16_kindred_square.png","Kobuko & Yuumi":"|C/tft16_kobuko/hud/tft16_kobuko_square.png","Kog'Maw":"|C/tft16_kogmaw/hud/tft16_kogmaw_square.png","LeBlanc":"|C/tft16_leblanc/hud/tft16_leblanc_square.png","Leona":"|C/tft16_leona/hud/tft16_leona_square.png","Lissandra":"|C/tft16_lissandra/hud/tft16_lissandra_square.png","Loris":"|C/tft16_loris/hud/tft16_loris_square.png","Lucian & Senna":"|C/tft16_lucian/hud/tft16_lucian_square.png","Lulu":"|C/tft16_lulu/hud/tft16_lulu_square.png","Lux":"|C/tft16_lux/hud/tft16_lux_square.png","Malzahar":"|C/tft16_malzahar/hud/tft16_malzahar_square.png","Mel":"|C/tft16_mel/hud/tft16_mel_square.png","Milio":"|C/tft16_milio/hud/tft16_milio_square.png","Miss Fortune":"|C/tft16_missfortune/hud/tft16_missfortune_square.png","Nasus":"|C/tft16_nasus/hud/tft16_nasus_square.png","Nautilus":"|C/tft16_nautilus/hud/tft16_nautilus_square.png","Neeko":"|C/tft16_neeko/hud/tft16_neeko_square.png","Nidalee":"|C/tft16_nidalee/hud/tft16_nidalee_square.png","Orianna":"|C/tft16_orianna/hud/tft16_orianna_square.png","Ornn":"|C/tft16_ornn/hud/tft16_ornn_square.png","Poppy":"|C/tft16_poppy/hud/tft16_poppy_square.png","Qiyana":"|C/tft16_qiyana/hud/tft16_qiyana_square.png","Rek'Sai":"|C/tft16_reksai/hud/tft16_reksai_square.png","Renekton":"|C/tft16_renekton/hud/tft16_renekton_square.png","Rift Herald":"|C/tft16_riftherald/skins/base/images/tft16_riftherald_splash_tile_0.png","Rumble":"|C/tft16_rumble/hud/tft16_rumble_square.png","Sejuani":"|C/tft16_sejuani/hud/tft16_sejuani_square.png","Seraphine":"|C/tft16_seraphine/hud/tft16_seraphine_square.png","Sett":"|C/tft16_sett/hud/tft16_sett_square.png","Shen":"|C/tft16_shen/hud/tft16_shen_square.png","Shyvana":"|C/tft16_shyvana/hud/tft16_shyvana_square.png","Singed":"|C/tft16_singed/hud/tft16_singed_square.png","Sion":"|C/tft16_sion/hud/tft16_sion_square.png","Skarner":"|C/tft16_skarner/hud/tft16_skarner_square.png","Sona":"|C/tft16_sona/hud/tft16_sona_square.png","Swain":"|C/tft16_swain/hud/tft16_swain_square.png","Sylas":"|C/tft16_sylas/hud/tft16_sylas_square.png","T-Hex":"|C/tft16_thex/hud/tft16_thex_square.png","Tahm Kench":"|C/tft16_tahmkench/hud/tft16_tahmkench_square.png","Taric":"|C/tft16_taric/hud/tft16_taric_square.png","Teemo":"|C/tft16_teemo/hud/tft16_teemo_square.png","Thresh":"|C/tft16_thresh/hud/tft16_thresh_square.png","Tristana":"|C/tft16_tristana/hud/tft16_tristana_square.png","Tryndamere":"|C/tft16_tryndamere/hud/tft16_tryndamere_square.png","Twisted Fate":"|C/tft16_twistedfate/hud/tft16_twistedfate_square.png","Vayne":"|C/tft16_vayne/hud/tft16_vayne_square.png","Veigar":"|C/tft16_veigar/hud/tft16_veigar_square.png","Vi":"|C/tft16_vi/hud/tft16_vi_square.png","Viego":"|C/tft16_viego/hud/tft16_viego_square.png","Volibear":"|C/tft16_volibear/hud/tft16_volibear_square.png","Warwick":"|C/tft16_warwick/hud/tft16_warwick_square.png","Wukong":"|C/tft16_wukong/hud/tft16_wukong_square.png","Xerath":"|C/tft16_xerath/hud/tft16_xerath_square.png","Xin Zhao":"|C/tft16_xinzhao/hud/tft16_xinzhao_square.png","Yasuo":"|C/tft16_yasuo/hud/tft16_yasuo_square.png","Yone":"|C/tft16_yone/hud/tft16_yone_square.png","Yorick":"|C/tft16_yorick/hud/tft16_yorick_square.png","Yunara":"|C/tft16_yunara/hud/tft16_yunara_square.png","Zaahen":"|C/tft16_zaahen/hud/tft16_zaahen_square.png","Ziggs":"|C/tft16_ziggs/hud/tft16_ziggs_square.png","Zilean":"|C/tft16_zilean/hud/tft16_zilean_square.png","Zoe":"|C/tft16_zoe/hud/tft16_zoe_square.png"},"17":{"Aatrox":"|C/tft17_aatrox/hud/tft17_aatrox_square.png","Akali":"|C/tft17_akali/hud/tft17_akali_square.png","Aurelion Sol":"|C/tft17_aurelionsol/hud/tft17_aurelionsol_square.png","Aurora":"|C/tft17_aurora/hud/tft17_aurora_square.png","Bard":"|C/tft17_bard/hud/tft17_bard_square.png","Bel'Veth":"|C/tft17_belveth/hud/tft17_belveth_square.png","Blitzcrank":"|C/tft17_blitzcrank/hud/tft17_blitzcrank_square.png","Briar":"|C/tft17_briar/hud/tft17_briar_square.png","Caitlyn":"|C/tft17_caitlyn/hud/tft17_caitlyn_square.png","Cho'Gath":"|C/tft17_chogath/hud/tft17_chogath_square.png","Corki":"|C/tft17_corki/hud/tft17_corki_square.png","Diana":"|S/patching/tft17_diana_teamplanner_splash.png","Ezreal":"|C/tft17_ezreal/hud/tft17_ezreal_square.png","Fiora":"|C/tft17_fiora/hud/tft17_fiora_square.png","Fizz":"|C/tft17_fizz/hud/tft17_fizz_square.png","Gnar":"|C/tft17_gnar/hud/tft17_gnar_square.png","Gragas":"|C/tft17_gragas/hud/tft17_gragas_square.png","Gwen":"|C/tft17_gwen/hud/tft17_gwen_square.png","Illaoi":"|C/tft17_illaoi/hud/tft17_illaoi_square.png","Jax":"|C/tft17_jax/hud/tft17_jax_square.png","Jhin":"|C/tft17_jhin/hud/tft17_jhin_square.png","Jinx":"|C/tft17_jinx/hud/tft17_jinx_square.png","Kai'Sa":"|C/tft17_kaisa/hud/tft17_kaisa_square.png","Karma":"|C/tft17_karma/hud/tft17_karma_square.png","Kindred":"|C/tft17_kindred/hud/tft17_kindred_square.png","LeBlanc":"|C/tft17_leblanc/hud/tft17_leblanc_square.png","Leona":"|C/tft17_leona/hud/tft17_leona_square.png","Lissandra":"|C/tft17_lissandra/hud/tft17_lissandra_square.png","Lulu":"|C/tft17_lulu/hud/tft17_lulu_square.png","Maokai":"|C/tft17_maokai/hud/tft17_maokai_square.png","Master Yi":"|C/tft17_masteryi/hud/tft17_masteryi_square.png","Meepsie":"|C/tft17_ivernminion/hud/tft17_ivernminion_square.png","Milio":"|C/tft17_milio/hud/tft17_milio_square.png","Mordekaiser":"|C/tft17_mordekaiser/hud/tft17_mordekaiser_square.png","Morgana":"|C/tft17_morgana/hud/tft17_morgana_square.png","Nami":"|C/tft17_nami/hud/tft17_nami_square.png","Nasus":"|C/tft17_nasus/hud/tft17_nasus_square.png","Nunu & Willump":"|C/tft17_nunu/hud/tft17_nunu_square.png","Ornn":"|C/tft17_ornn/hud/tft17_ornn_square.png","Pantheon":"|C/tft17_pantheon/hud/tft17_pantheon_square.png","Poppy":"|C/tft17_poppy/hud/tft17_poppy_square.png","Pyke":"|C/tft17_pyke/hud/tft17_pyke_square.png","Rammus":"|C/tft17_rammus/hud/tft17_rammus_square.png","Rek'Sai":"|C/tft17_reksai/hud/tft17_reksai_square.png","Riven":"|C/tft17_riven/hud/tft17_riven_square.png","Samira":"|C/tft17_samira/hud/tft17_samira_square.png","Shen":"|C/tft17_shen/hud/tft17_shen_square.png","Sona":"|C/tft17_sona/hud/tft17_sona_square.png","Tahm Kench":"|C/tft17_tahmkench/hud/tft17_tahmkench_square.png","Talon":"|C/tft17_talon/hud/tft17_talon_square.png","Teemo":"|C/tft17_teemo/hud/tft17_teemo_square.png","The Mighty Mech":"|C/tft17_galio/hud/tft17_galio_square.png","Twisted Fate":"|C/tft17_twistedfate/hud/tft17_twistedfate_square.png","Urgot":"|C/tft17_urgot/hud/tft17_urgot_square.png","Veigar":"|C/tft17_veigar/hud/tft17_veigar_square.png","Vex":"|C/tft17_vex/hud/tft17_vex_square.png","Viktor":"|C/tft17_viktor/hud/tft17_viktor_square.png","Xayah":"|C/tft17_xayah/hud/tft17_xayah_square.png","Zoe":"|C/tft17_zoe/hud/tft17_zoe_square.png"},"18":{"Ahri":"|C/tft18_ahri/tft18_ahri_square.png","Akali":"|C/tft18_akali/tft18_akali_square.png","Alistar":"|C/tft18_alistar/tft18_alistar_square.png","Alune":"|C/tft18_alune/hud/tft18_alune_square.png","Amumu":"|C/tft18_amumu/tft18_amumu_square.png","Aphelios":"|C/tft18_aphelios/tft18_aphelios_square.png","Ashe":"|C/tft18_ashe/tft18_ashe_square.png","Azir":"|C/tft18_azir/tft18_azir_square.png","Brambleback":"|C/tft18_brambleback/tft18_brambleback_square.png","Caitlyn":"|C/tft18_caitlyn/tft18_caitlyn_square.png","Camille":"|C/tft18_camille/tft18_camille_square.png","Cassiopeia":"|C/tft18_cassiopeia/tft18_cassiopeia_square.png","Cinderling":"|C/tft18_cinderling/tft18_cinderling_square.png","Diana":"|C/tft18_diana/tft18_diana_square.png","Elder Dragon":"|C/tft_elderdragon/hud/dragon_square_elder.png","Elise":"|C/tft18_elise/tft18_elise_square.png","Ezreal":"|C/tft18_ezreal/tft18_ezreal_square.png","Fiddlesticks":"|C/tft18_fiddlesticks/tft18_fiddlesticks_square.png","Gnar":"|C/tft18_gnar/tft18_gnar_square.png","Gromp":"|C/tft18_gromp/tft18_gromp_square.png","Hecarim":"|C/tft18_hecarim/tft18_hecarim_square.png","Karma":"|C/tft18_karma/tft18_karma_square.png","Kayle":"|C/tft18_kayle/tft18_kayle_square.png","Kennen":"|C/tft18_kennen/tft18_kennen_square.png","Kha'Zix":"|C/tft18_khazix/tft18_khazix_square.png","Kobuko":"|C/tft18_kobuko/tft18_kobuko_square.png","Kog'Maw":"|C/tft18_kogmaw/tft18_kogmaw_square.png","Krug":"|C/tft_krug/hud/ancientkrug_square.png","LeBlanc":"|C/tft18_leblanc/tft18_leblanc_square.png","Leona":"|C/tft18_leona/tft18_leona_square.png","Lillia":"|C/tft18_lillia/tft18_lillia_square.png","Malphite":"|C/tft18_malphite/tft18_malphite_square.png","Mama Beak":"|C/tft18_raptor/tft18_crimsonraptor_teamplanner_splash.png","Maokai":"|C/tft18_maokai/tft18_maokai_square.png","Master Yi":"|C/tft18_masteryi/tft18_masteryi_square.png","Morgana":"|C/tft18_morgana/tft18_morgana_square.png","Murkwolf":"|C/tft_murkwolf/hud/tft_murkwolf_square.png","Nidalee":"|C/tft18_nidalee/tft18_nidalee_square.png","Ornn":"|C/tft18_ornn/tft18_ornn_square.png","Pebbles":"|C/tft18_sentry/tft18_sentry_square.png","Rakan":"|C/tft18_rakan/tft18_rakan_square.png","Rammus":"|C/tft18_rammus/tft18_rammus_square.png","Rek'Sai":"|C/tft18_reksai/tft18_reksai_square.png","Rengar":"|C/tft18_rengar/tft18_rengar_square.png","Scuttlecrab":"|C/tft18_scuttlecrab/tft18_scuttlecrab_square.png","Sejuani":"|C/tft18_sejuani/tft18_sejuani_square.png","Sentinel":"|C/tft18_sentinel/tft18_sentinel_square.png","Sett":"|C/tft18_sett/tft18_sett_square.png","Shen":"|C/tft18_shen/tft18_shen_square.png","Sivir":"|C/tft18_sivir/tft18_sivir_square.png","Soraka":"|C/tft18_soraka/tft18_soraka_square.png","Taric":"|C/tft18_taric/tft18_taric_square.png","Teemo":"|C/tft18_teemo/tft18_teemo_square.png","Tristana":"|C/tft18_tristana/tft18_tristana_square.png","Varus":"|C/tft18_varus/tft18_varus_square.png","Veigar":"|C/tft18_veigar/tft18_veigar_square.png","Vi":"|C/tft18_vi/tft18_vi_square.png","Warwick":"|C/tft18_warwick/tft18_warwick_square.png","Xayah":"|C/tft18_xayah/tft18_xayah_square.png","Yorick":"|C/tft18_yorick/tft18_yorick_square.png","Yunara":"|C/tft18_yunara/tft18_yunara_square.png","Zyra":"|C/tft18_zyra/tft18_zyra_square.png"}};
+
+    function escAttr(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function getChampFallbackUrl(name) {
+      if (TFT_ONLY_ICONS[name]) return TFT_ONLY_ICONS[name];
+      const id = LOL_ID_OVERRIDES[name] || name.replace(/[\s'.]/g, '');
+      return DD_LOL_BASE + id + '.png';
+    }
+
+    function getChampIconMeta(name, setNum) {
+      if (setNum === 19 && SET19_ICONS[name]) {
+        return { src: DD_TFT19_BASE + SET19_ICONS[name], isSplash: false };
+      }
+      const setMap = setNum ? SET_SKIN_ICONS[String(setNum)] : null;
+      const spec = setMap ? setMap[name] : null;
+      if (spec) {
+        const sep = spec.indexOf('|');
+        const patch = spec.slice(0, sep) || 'latest';
+        const sp = spec.slice(sep + 1);
+        let path = sp;
+        let isSplash = false;
+        if (sp.startsWith('C/')) {
+          path = 'assets/characters/' + sp.slice(2);
+        } else if (sp.startsWith('S/')) {
+          path = 'assets/ux/tft/championsplashes/' + sp.slice(2);
+          isSplash = !sp.includes('_mobile');
+        }
+        return { src: `https://raw.communitydragon.org/${patch}/game/${path}`, isSplash };
+      }
+      return { src: getChampFallbackUrl(name), isSplash: false };
+    }
+
+    function champInitials(name) {
+      const parts = String(name).split(/[\s&]+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(name).slice(0, 2);
+    }
+
+    window.__champImgErr = function(img) {
+      const fb = img.getAttribute('data-fb');
+      if (fb && img.src !== fb) {
+        img.removeAttribute('data-fb');
+        img.classList.remove('is-splash');
+        img.src = fb;
+        return;
+      }
+      img.style.display = 'none';
+      if (img.nextElementSibling) img.nextElementSibling.style.display = 'flex';
+    };
+
+    function renderChampIconHTML(name, cost, opts = {}) {
+      const {
+        setNum = null,
+        size = 'md',
+        isCollab = false,
+        showCollabStar = false,
+        isCarry = false,
+        is3T = false,
+        selected = false,
+        dimmed = false,
+        interactive = false,
+        tip = true,
+        badgeText = '',
+        tipRole = '',
+        tipExtra = '',
+        extraClass = '',
+      } = opts;
+      const col = COST_COLORS[cost] || exactCostColor(cost || 1);
+      const { src, isSplash } = getChampIconMeta(name, setNum);
+      const fb = getChampFallbackUrl(name);
+      const cls = [
+        'champ-tile',
+        `champ-tile-${size}`,
+        interactive ? 'is-interactive' : '',
+        selected ? 'is-selected' : '',
+        isCarry ? 'is-carry' : '',
+        dimmed ? 'is-dimmed' : '',
+        extraClass,
+      ].filter(Boolean).join(' ');
+
+      const tipAttrs = tip
+        ? ` data-tip-kind="champ" data-tip-key="${escAttr(name)}" data-tip-cost="${cost || ''}" data-tip-set="${setNum || ''}" data-tip-collab="${isCollab ? '1' : '0'}" data-tip-carry="${isCarry ? '1' : '0'}"${tipRole ? ` data-tip-role="${escAttr(tipRole)}"` : ''}${tipExtra ? ` data-tip-extra="${escAttr(tipExtra)}"` : ''}`
+        : '';
+
+      const badges = [
+        showCollabStar ? '<span class="champ-badge-collab">★</span>' : '',
+        isCarry ? '<span class="champ-badge-carry">C</span>' : '',
+        badgeText ? `<span class="champ-badge-corner">${escAttr(badgeText)}</span>` : (is3T ? '<span class="champ-badge-corner">3T</span>' : ''),
+      ].join('');
+
+      return `<span class="${cls}" style="--cost-color:${col};border-color:${col};"${tipAttrs} aria-label="${escAttr(name)} (${cost}c)">` +
+        `<img${isSplash ? ' class="is-splash"' : ''} src="${escAttr(src)}"${fb !== src ? ` data-fb="${escAttr(fb)}"` : ''} alt="${escAttr(name)}" loading="lazy" decoding="async" onerror="window.__champImgErr(this)" />` +
+        `<span class="champ-fb">${escAttr(champInitials(name))}</span>` +
+        `${badges}</span>`;
     }
 
     // State
@@ -620,7 +905,38 @@
       '3c Reroll (Lv7)': 'Fast-7 and slow-roll at Level 7 to 3-star your 3c carry.',
     };
 
-    function getBadgeTipHTML(kind, key) {
+    function getBadgeTipHTML(kind, key, targetEl) {
+      if (kind === 'champ') {
+        const ds = targetEl ? targetEl.dataset : {};
+        const cost = Number(ds.tipCost) || (typeof COLLAB_DATA !== 'undefined' && COLLAB_DATA.champs[key] ? COLLAB_DATA.champs[key].c : 0);
+        const col = COST_COLORS[cost] || '#8c98a9';
+        const isCollab = ds.tipCollab === '1';
+        const isCarry = ds.tipCarry === '1';
+        const role = ds.tipRole || '';
+        const extra = ds.tipExtra || '';
+        const setNum = Number(ds.tipSet) || 0;
+        const cInfo = (setNum === 19 && typeof COLLAB_DATA !== 'undefined') ? COLLAB_DATA.champs[key] : null;
+        let sub = '';
+        if (cInfo) {
+          const rolePrefix = role === 'board'
+            ? (isCollab ? '<span style="color:var(--primary)">★ Collab Unit</span> · ' : 'Bridge Unit · ')
+            : (isCollab ? '<span style="color:var(--primary)">★ Collab Unit</span> · ' : '');
+          sub += `<div class="text-[var(--muted-foreground)] mt-0.5">${rolePrefix}${cInfo.t.join(' / ')}</div>`;
+          if (cInfo.g3) sub += `<div class="text-[11px] mt-1 font-medium" style="color:var(--primary)">3-Trait Web Glue Unit</div>`;
+        } else if (isCollab) {
+          sub += `<div class="text-[11px] mt-0.5" style="color:var(--primary)">★ Collab Unit</div>`;
+        }
+        if (isCarry) {
+          sub += `<div class="text-[11px] mt-0.5 font-medium" style="color:#f59e0b">★ Primary Carry</div>`;
+        }
+        if (extra) {
+          sub += `<div class="text-[11px] mt-1 text-[var(--muted-foreground)]">${escAttr(extra)}</div>`;
+        }
+        return `<div class="flex items-center gap-1.5">
+            <span class="font-semibold">${escAttr(key)}</span>
+            ${cost ? `<span class="font-mono text-[11px] px-1 rounded" style="background:${col}24;color:${col}">${cost}c</span>` : ''}
+          </div>${sub}`;
+      }
       if (kind === 'setArch') {
         const meta = ATLAS.setArch[key];
         if (!meta) return '';
@@ -665,13 +981,19 @@
     document.addEventListener('mouseover', evt => {
       const el = evt.target && evt.target.closest ? evt.target.closest('[data-tip-kind]') : null;
       if (!el || el === activeTipBadge) return;
-      const html = getBadgeTipHTML(el.dataset.tipKind, el.dataset.tipKey);
+      const html = getBadgeTipHTML(el.dataset.tipKind, el.dataset.tipKey, el);
       if (!html) return;
       activeTipBadge = el;
       showTip(evt, html);
     });
     document.addEventListener('mousemove', evt => {
-      if (activeTipBadge) moveTip(evt);
+      if (!activeTipBadge) return;
+      if (!document.contains(activeTipBadge)) {
+        activeTipBadge = null;
+        hideTip();
+        return;
+      }
+      moveTip(evt);
     });
     document.addEventListener('mouseout', evt => {
       if (!activeTipBadge) return;
@@ -765,19 +1087,20 @@
     }
 
     // Shared edge & node tooltips / selection helpers
-    function showEdgeTip(evt, uName, vName, ve) {
+    function showEdgeTip(evt, uName, vName, ve, setNum) {
       const sorted = [...ve.champs].sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
-      const cTags = sorted.map(x => `<span class="inline-block px-1.5 py-0.5 rounded font-medium mr-1 mb-1" style="background:${exactCostColor(x[1])}22;color:${exactCostColor(x[1])}">${x[0]} (${x[1]}c)</span>`).join('');
+      const cTags = sorted.map(x => renderChampIconHTML(x[0], x[1], { setNum, size: 'sm', tip: false })).join('');
       showTip(evt, `
         <div class="font-semibold mb-1">${uName} ↔ ${vName}</div>
         <div class="text-[var(--muted-foreground)] mb-1.5">Shared champions: <b>${ve.weight}</b>${ve.edge.sc ? ' · <span style="color:#e11d48">Bipartite shortcut</span>' : ''}</div>
-        <div>${cTags}</div>
+        <div class="flex flex-wrap gap-1.5 pt-0.5">${cTags}</div>
       `);
     }
 
     function showNodeTip(evt, setObj, n) {
       const arch = ATLAS.traitArch[n.arch];
       const costStr = n.cc.map((cnt, idx) => cnt ? `<span style="color:${COST_COLORS[idx+1]}">${cnt}×${idx+1}c</span>` : '').filter(Boolean).join(' · ');
+      const rosterHTML = n.champs.map((ch, idx) => renderChampIconHTML(ch, n.costs[idx], { setNum: setObj.num, size: 'sm', tip: false })).join('');
       showTip(evt, `
         <div class="font-semibold text-sm">${n.id} <span class="font-normal text-[var(--muted-foreground)]">(${setObj.label})</span></div>
         <div class="mt-0.5 mb-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-medium" style="background:${arch.color}22;color:${arch.color}">${arch.name}</span></div>
@@ -786,7 +1109,7 @@
           <div>Degree: <b class="text-[var(--foreground)]">${n.deg}</b> · Clust: <b class="text-[var(--foreground)]">${n.cl.toFixed(2)}</b> · Bridge(BC): <b class="text-[var(--foreground)]">${n.bc.toFixed(3)}</b></div>
           <div>Costs (${n.mc}c avg): ${costStr}</div>
         </div>
-        <div class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[11px]">${n.champs.join(', ')}</div>
+        <div class="mt-2 pt-2 border-t border-[var(--border)] flex flex-wrap gap-1">${rosterHTML}</div>
       `);
     }
 
@@ -802,7 +1125,7 @@
 
     // Draw an edge as 1, 2, or 3 tightly-packed parallel strands, each colored by its exact champion cost
     function drawParallelEdge(parentGroup, p1, p2, ctrl, ve, nodes, opts = {}) {
-      const { mini = false, opacity = 0.5, dashed = false } = opts;
+      const { mini = false, opacity = 0.5, dashed = false, setNum = null } = opts;
       const sortedChamps = [...ve.champs].sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
       const k = sortedChamps.length;
 
@@ -839,7 +1162,7 @@
           'stroke-width': Math.max(8, k * 3 + 4),
           'stroke-linecap': 'round',
         }, container);
-        hit.addEventListener('mouseenter', evt => showEdgeTip(evt, nodes[ve.edge.s].id, nodes[ve.edge.t].id, ve));
+        hit.addEventListener('mouseenter', evt => showEdgeTip(evt, nodes[ve.edge.s].id, nodes[ve.edge.t].id, ve, setNum));
         hit.addEventListener('mousemove', moveTip);
         hit.addEventListener('mouseleave', hideTip);
       }
@@ -1345,7 +1668,7 @@
 
         if (!mini) {
           el('rect', { x: gx + c * cell, y: gy + r * cell, width: cell, height: cell, fill: 'transparent' }, g);
-          g.addEventListener('mouseenter', evt => showEdgeTip(evt, nodes[ve.edge.s].id, nodes[ve.edge.t].id, ve));
+          g.addEventListener('mouseenter', evt => showEdgeTip(evt, nodes[ve.edge.s].id, nodes[ve.edge.t].id, ve, setObj.num));
           g.addEventListener('mousemove', moveTip);
           g.addEventListener('mouseleave', hideTip);
         }
@@ -1365,7 +1688,7 @@
         let op = mini ? 0.72 : (ve.weight >= 2 ? 0.92 : 0.72);
         if (selIdx >= 0) op = isSel ? 1 : 0.12;
         else if (twinHighlights && twinHighlights.size > 0) op = 0.22;
-        drawParallelEdge(arcGroup, { x: x0, y: y1 }, { x: x0, y: y2 }, { x: x0 + bow, y: (y1 + y2) / 2 }, ve, nodes, { mini, opacity: op });
+        drawParallelEdge(arcGroup, { x: x0, y: y1 }, { x: x0, y: y2 }, { x: x0 + bow, y: (y1 + y2) / 2 }, ve, nodes, { mini, opacity: op, setNum: setObj.num });
       }
 
       for (const { c1, c2, ve } of colShortcuts) {
@@ -1378,7 +1701,7 @@
         let op = mini ? 0.72 : (ve.weight >= 2 ? 0.92 : 0.72);
         if (selIdx >= 0) op = isSel ? 1 : 0.12;
         else if (twinHighlights && twinHighlights.size > 0) op = 0.22;
-        drawParallelEdge(arcGroup, { x: x1, y: y0 }, { x: x2, y: y0 }, { x: (x1 + x2) / 2, y: y0 + bow }, ve, nodes, { mini, opacity: op });
+        drawParallelEdge(arcGroup, { x: x1, y: y0 }, { x: x2, y: y0 }, { x: (x1 + x2) / 2, y: y0 + bow }, ve, nodes, { mini, opacity: op, setNum: setObj.num });
       }
 
       if (!mini && (rowShortcuts.length || colShortcuts.length)) {
@@ -1645,7 +1968,7 @@
           }
         }
 
-        drawParallelEdge(edgeGroup, p1, p2, ctrl, ve, nodes, { mini, opacity });
+        drawParallelEdge(edgeGroup, p1, p2, ctrl, ve, nodes, { mini, opacity, setNum: setObj.num });
       }
 
       // Draw nodes
@@ -1915,10 +2238,9 @@
       document.getElementById('inspMetrics').textContent =
         `Degree ${node.deg} (${Math.round(node.ndeg * 100)}%) · Weighted Deg ${node.wdeg} · Clustering ${node.cl.toFixed(2)} · Bridge BC ${node.bc.toFixed(3)} · Mean Cost ${node.mc}c`;
 
-      document.getElementById('inspChamps').innerHTML = node.champs.map((ch, idx) => {
-        const c = node.costs[idx];
-        return `<span class="px-2 py-0.5 rounded-md text-xs font-medium border" style="background:${COST_COLORS[c]}18;border-color:${COST_COLORS[c]}55;color:${COST_COLORS[c]}">${ch} (${c}c)</span>`;
-      }).join('');
+      document.getElementById('inspChamps').innerHTML = node.champs
+        .map((ch, idx) => renderChampIconHTML(ch, node.costs[idx], { setNum: srcSet.num, size: 'md', interactive: true }))
+        .join('');
 
       document.getElementById('inspTwinHeader').textContent = `Top Structural Twins in ${oppSet.label}`;
       document.getElementById('inspTwins').innerHTML = rankedTwins.map((r, i) => `
@@ -2370,7 +2692,7 @@
             <div class="text-xs text-[var(--muted-foreground)]">Champion Cost Distribution &amp; Roster</div>
             <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-[var(--border)]">${costBar}</div>
             <div class="flex flex-wrap gap-1.5 pt-1">
-              ${n.champs.map((ch, idx) => `<span class="px-2 py-0.5 rounded text-xs font-medium" style="background:${COST_COLORS[n.costs[idx]]}1a;color:${COST_COLORS[n.costs[idx]]}">${ch} (${n.costs[idx]}c)</span>`).join('')}
+              ${n.champs.map((ch, idx) => renderChampIconHTML(ch, n.costs[idx], { setNum: cur.setNum, size: 'md', interactive: true })).join('')}
             </div>
           </div>
 
@@ -2457,16 +2779,17 @@
 
     function renderChampChipHTML(name, isCollab, isCarry) {
       const info = COLLAB_DATA.champs[name] || { c: 1, t: [], g3: false };
-      const col = COST_COLORS[info.c] || '#8c98a9';
-      const bg = isCollab ? 'background: rgba(13, 148, 136, 0.13); border-color: var(--primary);' : 'background: var(--background); border-color: var(--border);';
-      return `<span class="collab-unit-chip inline-flex items-center gap-1 px-2 py-1 rounded-md border text-xs cursor-default select-none"
-        data-champ="${name.replace(/"/g, '&quot;')}" data-collab="${isCollab ? '1' : '0'}"
-        style="${bg} border-left: 3px solid ${col};">
-        ${isCollab ? '<span class="text-[10px]" style="color:var(--primary)" title="Collab Unit">★</span>' : ''}
-        <span class="${isCarry ? 'font-semibold underline decoration-dotted underline-offset-2' : (isCollab ? 'font-medium' : '')}">${name}</span>
-        <span class="text-[10px] font-mono text-[var(--muted-foreground)]">${info.c}c</span>
-        ${info.g3 ? '<span class="text-[9px] px-1 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]" title="3-Trait Glue Unit">3T</span>' : ''}
-      </span>`;
+      return renderChampIconHTML(name, info.c, {
+        setNum: 19,
+        size: 'lg',
+        isCollab,
+        showCollabStar: isCollab,
+        isCarry,
+        is3T: info.g3,
+        interactive: true,
+        tip: true,
+        tipRole: 'board',
+      });
     }
 
     function renderCompBlockHTML(g, comp, kind) {
@@ -2502,7 +2825,9 @@
             const cls = info.inBoard
               ? 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/25'
               : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30';
-            return `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border ${cls}">Unlock <strong>${u}</strong>: ${info.cond}</span>`;
+            const uCost = (COLLAB_DATA.champs[u] || { c: 1 }).c;
+            const uDisplay = renderChampIconHTML(u, uCost, { setNum: 19, size: 'xs', interactive: true, tip: true, tipExtra: `Unlock: ${info.cond}` });
+            return `<span class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${cls}">Unlock ${uDisplay}: ${info.cond}</span>`;
           }).join(' ');
 
       const badgeLabel = is3
@@ -2512,18 +2837,20 @@
         ? 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)]'
         : (g.pure5 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30');
 
+      const carryHTML = `<span class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">Carry: ${renderChampIconHTML(pc, pcInfo.c, { setNum: 19, size: 'xs', isCollab: coreSet.has(pc), interactive: true, tip: true, tipExtra: 'Primary Carry' })}</span>`;
+
       return `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-help ${badgeCls}" data-tip-kind="collabTag" data-tip-key="${badgeLabel}">${badgeLabel}</span>
-            <span class="text-xs text-[var(--muted-foreground)]">Carry: <strong class="text-[var(--foreground)]">${pc} (${pcInfo.c}c)</strong></span>
+            ${carryHTML}
           </div>
           <div class="flex flex-wrap items-center gap-2">
             ${varSwitcher}
             <span class="text-[11px] font-mono text-[var(--muted-foreground)]" title="Board score & unactivated trait slots">Score ${comp.sc.toFixed(1)} · ${comp.dead} dead</span>
           </div>
         </div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="flex flex-wrap gap-2.5 pt-1">
           ${comp.b.map(u => renderChampChipHTML(u, coreSet.has(u), u === pc)).join('')}
         </div>
         <div class="flex flex-wrap items-center gap-1.5 pt-1">
@@ -2539,11 +2866,8 @@
       const selSet = new Set(state.collabSelected);
       const rosterPills = g.r.map(u => {
         const c = (COLLAB_DATA.champs[u] || { c: 1 }).c;
-        const col = COST_COLORS[c] || '#8c98a9';
         const isSel = selSet.has(u);
-        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] border ${isSel ? 'border-[var(--primary)] bg-[var(--primary)]/15 font-semibold' : 'border-[var(--border)] bg-[var(--background)]'}">
-          <span class="w-1.5 h-1.5 rounded-full" style="background:${col}"></span>${u}
-        </span>`;
+        return renderChampIconHTML(u, c, { setNum: 19, size: 'sm', isCollab: true, selected: isSel, interactive: true, tip: true });
       }).join('');
 
       const vKey = state.collabVariantByLobby[g.id] || 'best';
@@ -2572,7 +2896,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]">Lobby #${String(g.id).padStart(2, '0')}</span>
-            <div class="flex flex-wrap items-center gap-1">${rosterPills}</div>
+            <div class="flex flex-wrap items-center gap-1.5">${rosterPills}</div>
           </div>
           <div class="flex items-center gap-1.5 text-[11px]">
             <span class="font-mono text-[var(--muted-foreground)]">${g.nLow}/${g.r.length} ≤3c</span>
@@ -2585,6 +2909,7 @@
 
     function renderCollabTab() {
       if (typeof COLLAB_DATA === 'undefined') return;
+
       const matched = getFilteredCollabGroups();
       const matchedChampSet = new Set();
       for (const g of matched) {
@@ -2615,17 +2940,18 @@
         const chips = byCost[c].map(u => {
           const isSel = selSet.has(u);
           const isAvail = matchedChampSet.has(u) || isSel;
-          return `<button class="cpick-btn px-2 py-0.5 rounded-md border text-[11px] transition-all ${isSel ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]'} ${isAvail ? '' : 'opacity-30'}"
-            data-champ="${u.replace(/"/g, '&quot;')}">${u}</button>`;
+          return `<button type="button" class="cpick-btn p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}">${renderChampIconHTML(u, c, { setNum: 19, size: 'md', isCollab: true, selected: isSel, dimmed: !isAvail, interactive: true, tip: true })}</button>`;
         }).join('');
-        return `<div class="flex flex-wrap items-center gap-1">
+        return `<div class="flex flex-wrap items-center gap-1.5 py-0.5">
           <span class="w-8 text-[11px] font-mono font-semibold shrink-0" style="color:${col}">${c}c</span>
-          <div class="flex flex-wrap gap-1 flex-1">${chips}</div>
+          <div class="flex flex-wrap gap-1.5 flex-1">${chips}</div>
         </div>`;
       }).join('');
 
       picker.querySelectorAll('.cpick-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          activeTipBadge = null;
+          hideTip();
           const u = btn.dataset.champ;
           const idx = state.collabSelected.indexOf(u);
           if (idx >= 0) state.collabSelected.splice(idx, 1);
@@ -2640,15 +2966,18 @@
         });
       });
 
-      // Render MVP Bridge chips
+      // Render MVP Bridge icons
       const mvpList = state.collabMode === '5collab' ? COLLAB_DATA.mvpBridges5 : COLLAB_DATA.mvpBridges3;
       const mvpEl = document.getElementById('collabMvpBridges');
       mvpEl.innerHTML = mvpList.slice(0, 8).map(([u, cnt]) => {
         const act = state.collabBridge === u;
-        return `<button class="cmvp-btn px-2 py-0.5 rounded-full border text-[11px] ${act ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]'}" data-bridge="${u.replace(/"/g, '&quot;')}">${u} <span class="opacity-70 font-mono">${cnt}</span></button>`;
+        const info = COLLAB_DATA.champs[u] || { c: 1 };
+        return `<button type="button" class="cmvp-btn p-0 bg-transparent border-0 rounded-md focus:outline-none" data-bridge="${escAttr(u)}">${renderChampIconHTML(u, info.c, { setNum: 19, size: 'sm', selected: act, interactive: true, tip: true, badgeText: String(cnt), tipExtra: `MVP bridge in ${cnt} lobbies` })}</button>`;
       }).join('');
       mvpEl.querySelectorAll('.cmvp-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          activeTipBadge = null;
+          hideTip();
           state.collabBridge = (state.collabBridge === btn.dataset.bridge) ? 'all' : btn.dataset.bridge;
           document.getElementById('collabBridgeFilter').value = state.collabBridge;
           renderCollabTab();
@@ -2716,21 +3045,6 @@
           state.collabVariantByLobby[Number(btn.dataset.gid)] = btn.dataset.var;
           renderCollabTab();
         });
-      });
-
-      // Bind hover tooltips on every champion chip
-      resEl.querySelectorAll('.collab-unit-chip').forEach(el => {
-        el.addEventListener('mouseenter', evt => {
-          const name = el.dataset.champ;
-          const info = COLLAB_DATA.champs[name];
-          if (!info) return;
-          const isC = el.dataset.collab === '1';
-          showTip(evt, `<div class="font-semibold">${name} <span class="font-mono text-[var(--muted-foreground)]">(${info.c}c)</span></div>
-            <div class="text-[var(--muted-foreground)] mt-0.5">${isC ? '<span style="color:var(--primary)">★ Collab Unit</span> · ' : 'Bridge Unit · '}${info.t.join(' / ')}</div>
-            ${info.g3 ? '<div class="text-[11px] mt-1 font-medium" style="color:var(--primary)">3-Trait Web Glue Unit</div>' : ''}`);
-        });
-        el.addEventListener('mousemove', moveTip);
-        el.addEventListener('mouseleave', hideTip);
       });
     }
 
