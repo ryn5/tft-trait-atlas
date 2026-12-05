@@ -1,0 +1,4477 @@
+{
+  "global_invariants": {
+    "n_historical_comps": 31,
+    "mean_trait_efficiency": 0.675,
+    "mean_active_traits": 3.74,
+    "mean_3glue_units": 1.87,
+    "pct_with_eff_70plus": 0.387
+  },
+  "feature_names": [
+    "board_size",
+    "mean_cost",
+    "pct_low_12",
+    "pct_mid_3",
+    "pct_high_4plus",
+    "n_active_traits",
+    "max_bp_depth",
+    "trait_efficiency",
+    "n_3trait_glue",
+    "arch_vertical_share",
+    "arch_backbone_share",
+    "arch_mid_share",
+    "arch_lowreroll_share",
+    "arch_latesplash_share"
+  ],
+  "family_stats": {
+    "A_LowCost_Reroll": {
+      "n_hist": 5,
+      "avg_size": 7.0,
+      "avg_cost": 2.29,
+      "avg_active_traits": 3.4,
+      "avg_max_depth": 4.2,
+      "avg_efficiency": 0.66,
+      "avg_3glue": 2.0
+    },
+    "B_3Cost_Reroll": {
+      "n_hist": 5,
+      "avg_size": 7.0,
+      "avg_cost": 2.4,
+      "avg_active_traits": 4.4,
+      "avg_max_depth": 4.4,
+      "avg_efficiency": 0.743,
+      "avg_3glue": 1.8
+    },
+    "C_Deep_Vertical": {
+      "n_hist": 8,
+      "avg_size": 8.0,
+      "avg_cost": 2.86,
+      "avg_active_traits": 2.8,
+      "avg_max_depth": 6.4,
+      "avg_efficiency": 0.616,
+      "avg_3glue": 2.0
+    },
+    "D_4Cost_Flex": {
+      "n_hist": 6,
+      "avg_size": 8.0,
+      "avg_cost": 3.29,
+      "avg_active_traits": 4.0,
+      "avg_max_depth": 4.8,
+      "avg_efficiency": 0.711,
+      "avg_3glue": 2.0
+    },
+    "E_Wide_Splash_Flex": {
+      "n_hist": 4,
+      "avg_size": 8.0,
+      "avg_cost": 3.19,
+      "avg_active_traits": 5.0,
+      "avg_max_depth": 3.8,
+      "avg_efficiency": 0.755,
+      "avg_3glue": 2.25
+    },
+    "F_Fast9_Cap": {
+      "n_hist": 3,
+      "avg_size": 9.0,
+      "avg_cost": 4.18,
+      "avg_active_traits": 3.7,
+      "avg_max_depth": 3.7,
+      "avg_efficiency": 0.561,
+      "avg_3glue": 0.67
+    }
+  },
+  "historical_comps": [
+    {
+      "family": "A_LowCost_Reroll",
+      "set": 6,
+      "name": "Yordle Arcanist Reroll",
+      "champs": [
+        "Ziggs",
+        "Poppy",
+        "Lulu",
+        "Tristana",
+        "Vex",
+        "Swain",
+        "Malzahar"
+      ],
+      "vec": [
+        7.0,
+        2.0,
+        0.7142857142857143,
+        0.2857142857142857,
+        0.0,
+        2.0,
+        4.0,
+        0.6,
+        1.0,
+        0.5,
+        0.0,
+        0.0,
+        0.5,
+        0.0
+      ],
+      "active_core": {
+        "Arcanist": {
+          "count": 4,
+          "bp": 4
+        },
+        "Yordle": {
+          "count": 5,
+          "bp": 3
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 2,
+      "max_depth": 4,
+      "trait_efficiency": 0.6,
+      "dead_slots": 6,
+      "n_3glue": 1,
+      "mean_cost": 2.0,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3
+      ]
+    },
+    {
+      "family": "A_LowCost_Reroll",
+      "set": 10,
+      "name": "Emo Annie Spellweaver",
+      "champs": [
+        "Annie",
+        "Kennen",
+        "Lillia",
+        "Amumu",
+        "Ekko",
+        "Neeko",
+        "Vex"
+      ],
+      "vec": [
+        7.0,
+        2.142857142857143,
+        0.42857142857142855,
+        0.5714285714285714,
+        0.0,
+        5.0,
+        3.0,
+        0.7222222222222222,
+        4.0,
+        0.4,
+        0.2,
+        0.2,
+        0.2,
+        0.0
+      ],
+      "active_core": {
+        "Superfan": {
+          "count": 3,
+          "bp": 3
+        },
+        "Emo": {
+          "count": 3,
+          "bp": 2
+        },
+        "Guardian": {
+          "count": 3,
+          "bp": 2
+        },
+        "Sentinel": {
+          "count": 2,
+          "bp": 2
+        },
+        "True Damage": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 5,
+      "max_depth": 3,
+      "trait_efficiency": 0.722,
+      "dead_slots": 5,
+      "n_3glue": 4,
+      "mean_cost": 2.14,
+      "costs": [
+        1,
+        1,
+        1,
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "family": "A_LowCost_Reroll",
+      "set": 11,
+      "name": "Ghostly Senna Reroll",
+      "champs": [
+        "Caitlyn",
+        "Aatrox",
+        "Senna",
+        "Shen",
+        "Illaoi",
+        "Kayn",
+        "Morgana"
+      ],
+      "vec": [
+        7.0,
+        2.5714285714285716,
+        0.5714285714285714,
+        0.14285714285714285,
+        0.2857142857142857,
+        2.0,
+        6.0,
+        0.5,
+        2.0,
+        0.5,
+        0.0,
+        0.0,
+        0.5,
+        0.0
+      ],
+      "active_core": {
+        "Ghostly": {
+          "count": 6,
+          "bp": 6
+        },
+        "Sniper": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 2,
+      "max_depth": 6,
+      "trait_efficiency": 0.5,
+      "dead_slots": 8,
+      "n_3glue": 2,
+      "mean_cost": 2.57,
+      "costs": [
+        1,
+        2,
+        2,
+        2,
+        3,
+        4,
+        4
+      ]
+    },
+    {
+      "family": "A_LowCost_Reroll",
+      "set": 13,
+      "name": "Family Pit Fighter Reroll",
+      "champs": [
+        "Violet",
+        "Powder",
+        "Darius",
+        "Draven",
+        "Vander",
+        "Gangplank",
+        "Vi"
+      ],
+      "vec": [
+        7.0,
+        1.8571428571428572,
+        0.7142857142857143,
+        0.14285714285714285,
+        0.14285714285714285,
+        5.0,
+        4.0,
+        0.8125,
+        2.0,
+        0.4,
+        0.4,
+        0.0,
+        0.2,
+        0.0
+      ],
+      "active_core": {
+        "Pit Fighter": {
+          "count": 4,
+          "bp": 4
+        },
+        "Family": {
+          "count": 3,
+          "bp": 3
+        },
+        "Conqueror": {
+          "count": 2,
+          "bp": 2
+        },
+        "Scrap": {
+          "count": 2,
+          "bp": 2
+        },
+        "Watcher": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 5,
+      "max_depth": 4,
+      "trait_efficiency": 0.812,
+      "dead_slots": 3,
+      "n_3glue": 2,
+      "mean_cost": 1.86,
+      "costs": [
+        1,
+        1,
+        1,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "family": "A_LowCost_Reroll",
+      "set": 14,
+      "name": "Vayne Slayer Vanguard",
+      "champs": [
+        "Skarner",
+        "Rhaast",
+        "Vayne",
+        "Jarvan IV",
+        "Senna",
+        "Leona",
+        "Zed"
+      ],
+      "vec": [
+        7.0,
+        2.857142857142857,
+        0.42857142857142855,
+        0.2857142857142857,
+        0.2857142857142857,
+        3.0,
+        4.0,
+        0.6666666666666666,
+        1.0,
+        0.0,
+        0.6666666666666666,
+        0.3333333333333333,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Slayer": {
+          "count": 4,
+          "bp": 4
+        },
+        "Vanguard": {
+          "count": 4,
+          "bp": 4
+        },
+        "Divinicorp": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 3,
+      "max_depth": 4,
+      "trait_efficiency": 0.667,
+      "dead_slots": 5,
+      "n_3glue": 1,
+      "mean_cost": 2.86,
+      "costs": [
+        2,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4
+      ]
+    },
+    {
+      "family": "B_3Cost_Reroll",
+      "set": 10,
+      "name": "Country Executioner Samira",
+      "champs": [
+        "Tahm Kench",
+        "Katarina",
+        "Amumu",
+        "Samira",
+        "Sett",
+        "Urgot",
+        "Vex"
+      ],
+      "vec": [
+        7.0,
+        2.5714285714285716,
+        0.2857142857142857,
+        0.7142857142857143,
+        0.0,
+        5.0,
+        3.0,
+        0.8,
+        1.0,
+        0.0,
+        0.4,
+        0.4,
+        0.2,
+        0.0
+      ],
+      "active_core": {
+        "Country": {
+          "count": 4,
+          "bp": 3
+        },
+        "Bruiser": {
+          "count": 2,
+          "bp": 2
+        },
+        "Emo": {
+          "count": 2,
+          "bp": 2
+        },
+        "Executioner": {
+          "count": 2,
+          "bp": 2
+        },
+        "Mosher": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 5,
+      "max_depth": 3,
+      "trait_efficiency": 0.8,
+      "dead_slots": 3,
+      "n_3glue": 1,
+      "mean_cost": 2.57,
+      "costs": [
+        1,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "family": "B_3Cost_Reroll",
+      "set": 10,
+      "name": "Jazz Miss Fortune / Bard",
+      "champs": [
+        "Kennen",
+        "Lillia",
+        "Bard",
+        "Kai'Sa",
+        "Ekko",
+        "Miss Fortune",
+        "Neeko"
+      ],
+      "vec": [
+        7.0,
+        2.142857142857143,
+        0.5714285714285714,
+        0.42857142857142855,
+        0.0,
+        7.0,
+        3.0,
+        0.8888888888888888,
+        4.0,
+        0.42857142857142855,
+        0.14285714285714285,
+        0.2857142857142857,
+        0.14285714285714285,
+        0.0
+      ],
+      "active_core": {
+        "K/DA": {
+          "count": 3,
+          "bp": 3
+        },
+        "Superfan": {
+          "count": 3,
+          "bp": 3
+        },
+        "Big Shot": {
+          "count": 2,
+          "bp": 2
+        },
+        "Guardian": {
+          "count": 2,
+          "bp": 2
+        },
+        "Jazz": {
+          "count": 2,
+          "bp": 2
+        },
+        "Sentinel": {
+          "count": 2,
+          "bp": 2
+        },
+        "True Damage": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 7,
+      "max_depth": 3,
+      "trait_efficiency": 0.889,
+      "dead_slots": 2,
+      "n_3glue": 4,
+      "mean_cost": 2.14,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "family": "B_3Cost_Reroll",
+      "set": 11,
+      "name": "Mythic Bard / Tahm Kench",
+      "champs": [
+        "Cho'Gath",
+        "Neeko",
+        "Bard",
+        "Soraka",
+        "Tahm Kench",
+        "Zoe",
+        "Nautilus"
+      ],
+      "vec": [
+        7.0,
+        2.7142857142857144,
+        0.2857142857142857,
+        0.5714285714285714,
+        0.14285714285714285,
+        3.0,
+        5.0,
+        0.5625,
+        2.0,
+        0.6666666666666666,
+        0.3333333333333333,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Mythic": {
+          "count": 5,
+          "bp": 5
+        },
+        "Arcanist": {
+          "count": 2,
+          "bp": 2
+        },
+        "Heavenly": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 3,
+      "max_depth": 5,
+      "trait_efficiency": 0.562,
+      "dead_slots": 7,
+      "n_3glue": 2,
+      "mean_cost": 2.71,
+      "costs": [
+        1,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4
+      ]
+    },
+    {
+      "family": "B_3Cost_Reroll",
+      "set": 13,
+      "name": "Watcher Kog'Maw / Scar",
+      "champs": [
+        "Amumu",
+        "Darius",
+        "Vander",
+        "Vladimir",
+        "Zeri",
+        "Kog'Maw",
+        "Scar"
+      ],
+      "vec": [
+        7.0,
+        2.0,
+        0.7142857142857143,
+        0.2857142857142857,
+        0.0,
+        4.0,
+        4.0,
+        0.7333333333333333,
+        1.0,
+        0.0,
+        0.25,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Watcher": {
+          "count": 5,
+          "bp": 4
+        },
+        "Automata": {
+          "count": 2,
+          "bp": 2
+        },
+        "Firelight": {
+          "count": 2,
+          "bp": 2
+        },
+        "Sniper": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 4,
+      "max_depth": 4,
+      "trait_efficiency": 0.733,
+      "dead_slots": 4,
+      "n_3glue": 1,
+      "mean_cost": 2.0,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3
+      ]
+    },
+    {
+      "family": "B_3Cost_Reroll",
+      "set": 14,
+      "name": "Street Demon Rengar / Jinx",
+      "champs": [
+        "Dr. Mundo",
+        "Zyra",
+        "Ekko",
+        "Jinx",
+        "Rengar",
+        "Brand",
+        "Neeko"
+      ],
+      "vec": [
+        7.0,
+        2.5714285714285716,
+        0.42857142857142855,
+        0.2857142857142857,
+        0.2857142857142857,
+        3.0,
+        7.0,
+        0.7333333333333333,
+        1.0,
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Street Demon": {
+          "count": 7,
+          "bp": 7
+        },
+        "Strategist": {
+          "count": 2,
+          "bp": 2
+        },
+        "Techie": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 3,
+      "max_depth": 7,
+      "trait_efficiency": 0.733,
+      "dead_slots": 4,
+      "n_3glue": 1,
+      "mean_cost": 2.57,
+      "costs": [
+        1,
+        1,
+        2,
+        3,
+        3,
+        4,
+        4
+      ]
+    },
+    {
+      "family": "C_Deep_Vertical",
+      "set": 6,
+      "name": "Chemtech Bruiser Urgot",
+      "champs": [
+        "Singed",
+        "Vi",
+        "Warwick",
+        "Lissandra",
+        "Zac",
+        "Dr. Mundo",
+        "Urgot",
+        "Jinx"
+      ],
+      "vec": [
+        8.0,
+        3.0,
+        0.375,
+        0.25,
+        0.375,
+        4.0,
+        5.0,
+        0.6842105263157895,
+        3.0,
+        0.5,
+        0.0,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Chemtech": {
+          "count": 6,
+          "bp": 5
+        },
+        "Bruiser": {
+          "count": 3,
+          "bp": 2
+        },
+        "Sister": {
+          "count": 2,
+          "bp": 2
+        },
+        "Twinshot": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 4,
+      "max_depth": 5,
+      "trait_efficiency": 0.684,
+      "dead_slots": 6,
+      "n_3glue": 3,
+      "mean_cost": 3.0,
+      "costs": [
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "C_Deep_Vertical",
+      "set": 10,
+      "name": "K/DA Spellweaver Ahri",
+      "champs": [
+        "Evelynn",
+        "Lillia",
+        "Kai'Sa",
+        "Seraphine",
+        "Ekko",
+        "Neeko",
+        "Ahri",
+        "Akali"
+      ],
+      "vec": [
+        8.0,
+        2.5,
+        0.5,
+        0.25,
+        0.25,
+        4.0,
+        5.0,
+        0.6842105263157895,
+        3.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "K/DA": {
+          "count": 6,
+          "bp": 5
+        },
+        "Spellweaver": {
+          "count": 3,
+          "bp": 3
+        },
+        "Sentinel": {
+          "count": 2,
+          "bp": 2
+        },
+        "True Damage": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [
+        "Breakout"
+      ],
+      "n_active_full": 4,
+      "max_depth": 5,
+      "trait_efficiency": 0.684,
+      "dead_slots": 6,
+      "n_3glue": 3,
+      "mean_cost": 2.5,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4
+      ]
+    },
+    {
+      "family": "C_Deep_Vertical",
+      "set": 10,
+      "name": "Pentakill Karthus / Akali",
+      "champs": [
+        "Gnar",
+        "Kayle",
+        "Mordekaiser",
+        "Vex",
+        "Akali",
+        "Karthus",
+        "Viego",
+        "Yorick"
+      ],
+      "vec": [
+        8.0,
+        3.375,
+        0.25,
+        0.25,
+        0.5,
+        3.0,
+        5.0,
+        0.6111111111111112,
+        2.0,
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Pentakill": {
+          "count": 6,
+          "bp": 5
+        },
+        "Executioner": {
+          "count": 3,
+          "bp": 2
+        },
+        "Mosher": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [
+        "Breakout"
+      ],
+      "n_active_full": 3,
+      "max_depth": 5,
+      "trait_efficiency": 0.611,
+      "dead_slots": 7,
+      "n_3glue": 2,
+      "mean_cost": 3.38,
+      "costs": [
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "C_Deep_Vertical",
+      "set": 13,
+      "name": "Rebel Sentinel Zoe / Jinx",
+      "champs": [
+        "Irelia",
+        "Vex",
+        "Akali",
+        "Sett",
+        "Ezreal",
+        "Illaoi",
+        "Zoe",
+        "Jinx"
+      ],
+      "vec": [
+        8.0,
+        2.75,
+        0.5,
+        0.125,
+        0.375,
+        2.0,
+        7.0,
+        0.5555555555555556,
+        2.0,
+        0.5,
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Rebel": {
+          "count": 8,
+          "bp": 7
+        },
+        "Sentinel": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 2,
+      "max_depth": 7,
+      "trait_efficiency": 0.556,
+      "dead_slots": 8,
+      "n_3glue": 2,
+      "mean_cost": 2.75,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "C_Deep_Vertical",
+      "set": 14,
+      "name": "Anima Squad Vanguard",
+      "champs": [
+        "Seraphine",
+        "Sylas",
+        "Illaoi",
+        "Vayne",
+        "Yuumi",
+        "Leona",
+        "Xayah",
+        "Aurora"
+      ],
+      "vec": [
+        8.0,
+        2.75,
+        0.5,
+        0.125,
+        0.375,
+        2.0,
+        7.0,
+        0.5882352941176471,
+        1.0,
+        0.5,
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Anima Squad": {
+          "count": 8,
+          "bp": 7
+        },
+        "Vanguard": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 2,
+      "max_depth": 7,
+      "trait_efficiency": 0.588,
+      "dead_slots": 7,
+      "n_3glue": 1,
+      "mean_cost": 2.75,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "C_Deep_Vertical",
+      "set": 15,
+      "name": "Star Guardian Prodigy",
+      "champs": [
+        "Rell",
+        "Syndra",
+        "Xayah",
+        "Ahri",
+        "Neeko",
+        "Jinx",
+        "Poppy",
+        "Seraphine"
+      ],
+      "vec": [
+        8.0,
+        2.875,
+        0.375,
+        0.25,
+        0.375,
+        2.0,
+        8.0,
+        0.5882352941176471,
+        1.0,
+        0.5,
+        0.0,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Star Guardian": {
+          "count": 8,
+          "bp": 8
+        },
+        "Prodigy": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 2,
+      "max_depth": 8,
+      "trait_efficiency": 0.588,
+      "dead_slots": 7,
+      "n_3glue": 1,
+      "mean_cost": 2.88,
+      "costs": [
+        1,
+        1,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "C_Deep_Vertical",
+      "set": 16,
+      "name": "Ionia Slayer / Quickstriker",
+      "champs": [
+        "Jhin",
+        "Shen",
+        "Xin Zhao",
+        "Yasuo",
+        "Ahri",
+        "Kennen",
+        "Wukong",
+        "Yone"
+      ],
+      "vec": [
+        8.0,
+        2.5,
+        0.5,
+        0.25,
+        0.25,
+        3.0,
+        7.0,
+        0.631578947368421,
+        3.0,
+        0.3333333333333333,
+        0.6666666666666666,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Ionia": {
+          "count": 8,
+          "bp": 7
+        },
+        "Bruiser": {
+          "count": 2,
+          "bp": 2
+        },
+        "Slayer": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 3,
+      "max_depth": 7,
+      "trait_efficiency": 0.632,
+      "dead_slots": 7,
+      "n_3glue": 3,
+      "mean_cost": 2.5,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4
+      ]
+    },
+    {
+      "family": "C_Deep_Vertical",
+      "set": 18,
+      "name": "Blossom Spellweaver Ahri",
+      "champs": [
+        "Karma",
+        "Yorick",
+        "Yunara",
+        "Master Yi",
+        "Ahri",
+        "Sett",
+        "Alune",
+        "Ashe"
+      ],
+      "vec": [
+        8.0,
+        3.125,
+        0.375,
+        0.125,
+        0.5,
+        2.0,
+        7.0,
+        0.5882352941176471,
+        1.0,
+        0.5,
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Blossom": {
+          "count": 7,
+          "bp": 7
+        },
+        "Spellweaver": {
+          "count": 3,
+          "bp": 2
+        }
+      },
+      "active_singletons": [
+        "Attuned"
+      ],
+      "n_active_full": 2,
+      "max_depth": 7,
+      "trait_efficiency": 0.588,
+      "dead_slots": 7,
+      "n_3glue": 1,
+      "mean_cost": 3.12,
+      "costs": [
+        1,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5
+      ]
+    },
+    {
+      "family": "D_4Cost_Flex",
+      "set": 6,
+      "name": "Sniper Clockwork Jhin",
+      "champs": [
+        "Camille",
+        "Zilean",
+        "Miss Fortune",
+        "Taric",
+        "Braum",
+        "Janna",
+        "Jhin",
+        "Orianna"
+      ],
+      "vec": [
+        8.0,
+        3.125,
+        0.25,
+        0.25,
+        0.5,
+        3.0,
+        4.0,
+        0.5882352941176471,
+        1.0,
+        0.0,
+        0.0,
+        0.5,
+        0.25,
+        0.25
+      ],
+      "active_core": {
+        "Clockwork": {
+          "count": 4,
+          "bp": 4
+        },
+        "Enchanter": {
+          "count": 3,
+          "bp": 3
+        },
+        "Sniper": {
+          "count": 2,
+          "bp": 2
+        },
+        "Socialite": {
+          "count": 1,
+          "bp": 1
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 3,
+      "max_depth": 4,
+      "trait_efficiency": 0.588,
+      "dead_slots": 7,
+      "n_3glue": 1,
+      "mean_cost": 3.12,
+      "costs": [
+        1,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "family": "D_4Cost_Flex",
+      "set": 11,
+      "name": "Fated Dryad Syndra",
+      "champs": [
+        "Ahri",
+        "Gnar",
+        "Kindred",
+        "Aphelios",
+        "Thresh",
+        "Ornn",
+        "Syndra",
+        "Sett"
+      ],
+      "vec": [
+        8.0,
+        3.0,
+        0.375,
+        0.25,
+        0.375,
+        5.0,
+        5.0,
+        0.8333333333333334,
+        2.0,
+        0.4,
+        0.4,
+        0.2,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Fated": {
+          "count": 6,
+          "bp": 5
+        },
+        "Arcanist": {
+          "count": 2,
+          "bp": 2
+        },
+        "Behemoth": {
+          "count": 2,
+          "bp": 2
+        },
+        "Dryad": {
+          "count": 3,
+          "bp": 2
+        },
+        "Warden": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 5,
+      "max_depth": 5,
+      "trait_efficiency": 0.833,
+      "dead_slots": 3,
+      "n_3glue": 2,
+      "mean_cost": 3.0,
+      "costs": [
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "D_4Cost_Flex",
+      "set": 11,
+      "name": "Porcelain Warden Ashe",
+      "champs": [
+        "Lux",
+        "Amumu",
+        "Illaoi",
+        "Annie",
+        "Ashe",
+        "Nautilus",
+        "Lissandra",
+        "Sett"
+      ],
+      "vec": [
+        8.0,
+        3.75,
+        0.125,
+        0.25,
+        0.625,
+        3.0,
+        4.0,
+        0.6111111111111112,
+        2.0,
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Porcelain": {
+          "count": 4,
+          "bp": 4
+        },
+        "Warden": {
+          "count": 4,
+          "bp": 4
+        },
+        "Arcanist": {
+          "count": 3,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 3,
+      "max_depth": 4,
+      "trait_efficiency": 0.611,
+      "dead_slots": 7,
+      "n_3glue": 2,
+      "mean_cost": 3.75,
+      "costs": [
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5
+      ]
+    },
+    {
+      "family": "D_4Cost_Flex",
+      "set": 13,
+      "name": "Black Rose Visionary Heimer",
+      "champs": [
+        "Morgana",
+        "Vladimir",
+        "Cassiopeia",
+        "Swain",
+        "Elise",
+        "Garen",
+        "Heimerdinger",
+        "LeBlanc"
+      ],
+      "vec": [
+        8.0,
+        3.25,
+        0.25,
+        0.25,
+        0.5,
+        5.0,
+        5.0,
+        0.7894736842105263,
+        3.0,
+        0.16666666666666666,
+        0.5,
+        0.0,
+        0.0,
+        0.3333333333333333
+      ],
+      "active_core": {
+        "Black Rose": {
+          "count": 5,
+          "bp": 5
+        },
+        "Form Swapper": {
+          "count": 2,
+          "bp": 2
+        },
+        "Sorcerer": {
+          "count": 3,
+          "bp": 2
+        },
+        "Visionary": {
+          "count": 2,
+          "bp": 2
+        },
+        "Watcher": {
+          "count": 2,
+          "bp": 2
+        },
+        "Emissary": {
+          "count": 1,
+          "bp": 1
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 5,
+      "max_depth": 5,
+      "trait_efficiency": 0.789,
+      "dead_slots": 4,
+      "n_3glue": 3,
+      "mean_cost": 3.25,
+      "costs": [
+        1,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "D_4Cost_Flex",
+      "set": 14,
+      "name": "Vanguard Marksman Aphelios/Xayah",
+      "champs": [
+        "Sylas",
+        "Jhin",
+        "Braum",
+        "Jarvan IV",
+        "Aphelios",
+        "Leona",
+        "Xayah",
+        "Aurora"
+      ],
+      "vec": [
+        8.0,
+        3.25,
+        0.25,
+        0.25,
+        0.5,
+        5.0,
+        4.0,
+        0.8333333333333334,
+        2.0,
+        0.2,
+        0.2,
+        0.6,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Vanguard": {
+          "count": 4,
+          "bp": 4
+        },
+        "Anima Squad": {
+          "count": 4,
+          "bp": 3
+        },
+        "Dynamo": {
+          "count": 2,
+          "bp": 2
+        },
+        "Golden Ox": {
+          "count": 2,
+          "bp": 2
+        },
+        "Marksman": {
+          "count": 3,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 5,
+      "max_depth": 4,
+      "trait_efficiency": 0.833,
+      "dead_slots": 3,
+      "n_3glue": 2,
+      "mean_cost": 3.25,
+      "costs": [
+        1,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "D_4Cost_Flex",
+      "set": 16,
+      "name": "Bilgewater Warden / Gunslinger",
+      "champs": [
+        "Graves",
+        "Twisted Fate",
+        "Gangplank",
+        "Nautilus",
+        "Braum",
+        "Fizz",
+        "Miss Fortune",
+        "Tahm Kench"
+      ],
+      "vec": [
+        8.0,
+        3.375,
+        0.25,
+        0.25,
+        0.5,
+        3.0,
+        7.0,
+        0.6111111111111112,
+        2.0,
+        0.3333333333333333,
+        0.0,
+        0.6666666666666666,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Bilgewater": {
+          "count": 7,
+          "bp": 7
+        },
+        "Gunslinger": {
+          "count": 2,
+          "bp": 2
+        },
+        "Warden": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [
+        "Glutton"
+      ],
+      "n_active_full": 3,
+      "max_depth": 7,
+      "trait_efficiency": 0.611,
+      "dead_slots": 7,
+      "n_3glue": 2,
+      "mean_cost": 3.38,
+      "costs": [
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "E_Wide_Splash_Flex",
+      "set": 6,
+      "name": "Innovator Scrap Clockwork Flex",
+      "champs": [
+        "Ezreal",
+        "Singed",
+        "Zilean",
+        "Ekko",
+        "Heimerdinger",
+        "Seraphine",
+        "Janna",
+        "Jayce"
+      ],
+      "vec": [
+        8.0,
+        2.875,
+        0.375,
+        0.25,
+        0.375,
+        3.0,
+        5.0,
+        0.6666666666666666,
+        2.0,
+        0.0,
+        0.5,
+        0.25,
+        0.0,
+        0.25
+      ],
+      "active_core": {
+        "Innovator": {
+          "count": 6,
+          "bp": 5
+        },
+        "Scholar": {
+          "count": 2,
+          "bp": 2
+        },
+        "Scrap": {
+          "count": 3,
+          "bp": 2
+        },
+        "Socialite": {
+          "count": 1,
+          "bp": 1
+        }
+      },
+      "active_singletons": [
+        "Transformer"
+      ],
+      "n_active_full": 3,
+      "max_depth": 5,
+      "trait_efficiency": 0.667,
+      "dead_slots": 6,
+      "n_3glue": 2,
+      "mean_cost": 2.88,
+      "costs": [
+        1,
+        1,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "E_Wide_Splash_Flex",
+      "set": 10,
+      "name": "Jazz True Damage Flex",
+      "champs": [
+        "Kennen",
+        "Lillia",
+        "Bard",
+        "Ekko",
+        "Neeko",
+        "Ahri",
+        "Miss Fortune",
+        "Lucian"
+      ],
+      "vec": [
+        8.0,
+        2.75,
+        0.375,
+        0.375,
+        0.25,
+        6.0,
+        3.0,
+        0.75,
+        4.0,
+        0.5,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.0
+      ],
+      "active_core": {
+        "Jazz": {
+          "count": 3,
+          "bp": 3
+        },
+        "K/DA": {
+          "count": 3,
+          "bp": 3
+        },
+        "Superfan": {
+          "count": 3,
+          "bp": 3
+        },
+        "Guardian": {
+          "count": 2,
+          "bp": 2
+        },
+        "Sentinel": {
+          "count": 2,
+          "bp": 2
+        },
+        "True Damage": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [],
+      "n_active_full": 6,
+      "max_depth": 3,
+      "trait_efficiency": 0.75,
+      "dead_slots": 5,
+      "n_3glue": 4,
+      "mean_cost": 2.75,
+      "costs": [
+        1,
+        1,
+        2,
+        3,
+        3,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "E_Wide_Splash_Flex",
+      "set": 13,
+      "name": "Emissary Corki / Scrap Flex",
+      "champs": [
+        "Tristana",
+        "Nami",
+        "Gangplank",
+        "Swain",
+        "Ambessa",
+        "Corki",
+        "Garen",
+        "Rumble"
+      ],
+      "vec": [
+        8.0,
+        3.5,
+        0.125,
+        0.375,
+        0.5,
+        6.0,
+        4.0,
+        0.7894736842105263,
+        3.0,
+        0.3333333333333333,
+        0.16666666666666666,
+        0.0,
+        0.16666666666666666,
+        0.3333333333333333
+      ],
+      "active_core": {
+        "Emissary": {
+          "count": 4,
+          "bp": 4
+        },
+        "Artillerist": {
+          "count": 2,
+          "bp": 2
+        },
+        "Conqueror": {
+          "count": 2,
+          "bp": 2
+        },
+        "Form Swapper": {
+          "count": 2,
+          "bp": 2
+        },
+        "Scrap": {
+          "count": 3,
+          "bp": 2
+        },
+        "Sorcerer": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [
+        "Junker King"
+      ],
+      "n_active_full": 6,
+      "max_depth": 4,
+      "trait_efficiency": 0.789,
+      "dead_slots": 4,
+      "n_3glue": 3,
+      "mean_cost": 3.5,
+      "costs": [
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "family": "E_Wide_Splash_Flex",
+      "set": 14,
+      "name": "Cyberboss / Street Flex Soup",
+      "champs": [
+        "Ekko",
+        "Illaoi",
+        "Gragas",
+        "Brand",
+        "Neeko",
+        "Ziggs",
+        "Kobuko",
+        "Viego"
+      ],
+      "vec": [
+        8.0,
+        3.625,
+        0.25,
+        0.125,
+        0.625,
+        5.0,
+        3.0,
+        0.8125,
+        0.0,
+        0.16666666666666666,
+        0.3333333333333333,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Strategist": {
+          "count": 3,
+          "bp": 3
+        },
+        "Street Demon": {
+          "count": 3,
+          "bp": 3
+        },
+        "Bruiser": {
+          "count": 2,
+          "bp": 2
+        },
+        "Cyberboss": {
+          "count": 2,
+          "bp": 2
+        },
+        "Techie": {
+          "count": 2,
+          "bp": 2
+        },
+        "Divinicorp": {
+          "count": 1,
+          "bp": 1
+        }
+      },
+      "active_singletons": [
+        "Soul Killer"
+      ],
+      "n_active_full": 5,
+      "max_depth": 3,
+      "trait_efficiency": 0.812,
+      "dead_slots": 3,
+      "n_3glue": 0,
+      "mean_cost": 3.62,
+      "costs": [
+        2,
+        2,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5
+      ]
+    },
+    {
+      "family": "F_Fast9_Cap",
+      "set": 6,
+      "name": "Socialite Legendary Kai'Sa",
+      "champs": [
+        "Taric",
+        "Braum",
+        "Janna",
+        "Orianna",
+        "Seraphine",
+        "Galio",
+        "Jayce",
+        "Kai'Sa",
+        "Yuumi"
+      ],
+      "vec": [
+        9.0,
+        4.333333333333333,
+        0.0,
+        0.1111111111111111,
+        0.8888888888888888,
+        4.0,
+        3.0,
+        0.5,
+        2.0,
+        0.25,
+        0.0,
+        0.5,
+        0.0,
+        0.25
+      ],
+      "active_core": {
+        "Enchanter": {
+          "count": 3,
+          "bp": 3
+        },
+        "Socialite": {
+          "count": 3,
+          "bp": 3
+        },
+        "Bodyguard": {
+          "count": 2,
+          "bp": 2
+        },
+        "Scholar": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [
+        "Cuddly",
+        "Transformer"
+      ],
+      "n_active_full": 4,
+      "max_depth": 3,
+      "trait_efficiency": 0.5,
+      "dead_slots": 10,
+      "n_3glue": 2,
+      "mean_cost": 4.33,
+      "costs": [
+        3,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "family": "F_Fast9_Cap",
+      "set": 11,
+      "name": "Dragonlord Sage 5-Cost Cap",
+      "champs": [
+        "Janna",
+        "Diana",
+        "Lee Sin",
+        "Morgana",
+        "Azir",
+        "Irelia",
+        "Rakan",
+        "Udyr",
+        "Wukong"
+      ],
+      "vec": [
+        9.0,
+        4.222222222222222,
+        0.1111111111111111,
+        0.1111111111111111,
+        0.7777777777777778,
+        4.0,
+        4.0,
+        0.6111111111111112,
+        0.0,
+        0.0,
+        0.25,
+        0.75,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Dragonlord": {
+          "count": 4,
+          "bp": 4
+        },
+        "Sage": {
+          "count": 3,
+          "bp": 3
+        },
+        "Duelist": {
+          "count": 2,
+          "bp": 2
+        },
+        "Invoker": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [
+        "Great",
+        "Lovers",
+        "Spirit Walker"
+      ],
+      "n_active_full": 4,
+      "max_depth": 4,
+      "trait_efficiency": 0.611,
+      "dead_slots": 7,
+      "n_3glue": 0,
+      "mean_cost": 4.22,
+      "costs": [
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "family": "F_Fast9_Cap",
+      "set": 14,
+      "name": "Fast-9 Cyberboss / Dynamo Cap",
+      "champs": [
+        "Poppy",
+        "Veigar",
+        "Miss Fortune",
+        "Ziggs",
+        "Aurora",
+        "Garen",
+        "Kobuko",
+        "Viego",
+        "Zac"
+      ],
+      "vec": [
+        9.0,
+        4.0,
+        0.2222222222222222,
+        0.0,
+        0.7777777777777778,
+        3.0,
+        4.0,
+        0.5714285714285714,
+        0.0,
+        0.0,
+        0.3333333333333333,
+        0.6666666666666666,
+        0.0,
+        0.0
+      ],
+      "active_core": {
+        "Cyberboss": {
+          "count": 4,
+          "bp": 4
+        },
+        "Dynamo": {
+          "count": 2,
+          "bp": 2
+        },
+        "Techie": {
+          "count": 2,
+          "bp": 2
+        }
+      },
+      "active_singletons": [
+        "God of the Net",
+        "Soul Killer",
+        "Virus"
+      ],
+      "n_active_full": 3,
+      "max_depth": 4,
+      "trait_efficiency": 0.571,
+      "dead_slots": 6,
+      "n_3glue": 0,
+      "mean_cost": 4.0,
+      "costs": [
+        1,
+        2,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    }
+  ],
+  "inferred_set19": {
+    "A_LowCost_Reroll": [
+      {
+        "obj": 1.203,
+        "sim": 0.882,
+        "board": [
+          "Elise",
+          "Kobuko",
+          "Ziggs",
+          "Annie",
+          "Renekton",
+          "Briar",
+          "Tibbers"
+        ],
+        "primary_carry": "Annie",
+        "enc": {
+          "vec": [
+            7.0,
+            1.8571428571428572,
+            0.7142857142857143,
+            0.2857142857142857,
+            0.0,
+            4.0,
+            3.0,
+            0.6875,
+            2.0,
+            0.25,
+            0.5,
+            0.0,
+            0.25,
+            0.0
+          ],
+          "active_core": {
+            "Ionic Spark": {
+              "count": 4,
+              "bp": 3
+            },
+            "Arcanist": {
+              "count": 2,
+              "bp": 2
+            },
+            "Frontman": {
+              "count": 3,
+              "bp": 2
+            },
+            "Hyperpop": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 4,
+          "max_depth": 3,
+          "trait_efficiency": 0.688,
+          "dead_slots": 5,
+          "n_3glue": 2,
+          "mean_cost": 1.86,
+          "costs": [
+            1,
+            1,
+            1,
+            2,
+            2,
+            3,
+            3
+          ]
+        },
+        "unlocks": {
+          "Kobuko": "2* Ziggs w/ 1 item",
+          "Tibbers": "2* Annie w/ 1 item"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.862,
+            "set": 13,
+            "name": "Family Pit Fighter Reroll",
+            "family": "A_LowCost_Reroll"
+          },
+          {
+            "sim": 0.679,
+            "set": 6,
+            "name": "Yordle Arcanist Reroll",
+            "family": "A_LowCost_Reroll"
+          },
+          {
+            "sim": 0.601,
+            "set": 10,
+            "name": "Emo Annie Spellweaver",
+            "family": "A_LowCost_Reroll"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.125,
+        "sim": 0.811,
+        "board": [
+          "Elise",
+          "Kayn",
+          "Kobuko",
+          "Sett",
+          "Ziggs",
+          "Malzahar",
+          "Swain"
+        ],
+        "primary_carry": "Swain",
+        "enc": {
+          "vec": [
+            7.0,
+            1.5714285714285714,
+            0.7142857142857143,
+            0.2857142857142857,
+            0.0,
+            3.0,
+            4.0,
+            0.6666666666666666,
+            2.0,
+            0.0,
+            0.5,
+            0.25,
+            0.25,
+            0.0
+          ],
+          "active_core": {
+            "Frontman": {
+              "count": 4,
+              "bp": 4
+            },
+            "Arcanist": {
+              "count": 2,
+              "bp": 2
+            },
+            "Hyperpop": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 2,
+              "bp": 1
+            }
+          },
+          "active_singletons": [
+            "Composer"
+          ],
+          "n_active_full": 3,
+          "max_depth": 4,
+          "trait_efficiency": 0.667,
+          "dead_slots": 5,
+          "n_3glue": 2,
+          "mean_cost": 1.57,
+          "costs": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "unlocks": {
+          "Kobuko": "2* Ziggs w/ 1 item"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.71,
+            "set": 13,
+            "name": "Family Pit Fighter Reroll",
+            "family": "A_LowCost_Reroll"
+          },
+          {
+            "sim": 0.695,
+            "set": 13,
+            "name": "Watcher Kog'Maw / Scar",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.629,
+            "set": 6,
+            "name": "Yordle Arcanist Reroll",
+            "family": "A_LowCost_Reroll"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.111,
+        "sim": 0.812,
+        "board": [
+          "Kobuko",
+          "Sett",
+          "Ziggs",
+          "Zoe",
+          "Renekton",
+          "Kai'Sa",
+          "Swain"
+        ],
+        "primary_carry": "Swain",
+        "enc": {
+          "vec": [
+            7.0,
+            1.7142857142857142,
+            0.7142857142857143,
+            0.2857142857142857,
+            0.0,
+            3.0,
+            4.0,
+            0.625,
+            2.0,
+            0.0,
+            0.5,
+            0.25,
+            0.25,
+            0.0
+          ],
+          "active_core": {
+            "Frontman": {
+              "count": 4,
+              "bp": 4
+            },
+            "Arcanist": {
+              "count": 3,
+              "bp": 2
+            },
+            "Hyperpop": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 3,
+          "max_depth": 4,
+          "trait_efficiency": 0.625,
+          "dead_slots": 6,
+          "n_3glue": 2,
+          "mean_cost": 1.71,
+          "costs": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            3,
+            3
+          ]
+        },
+        "unlocks": {
+          "Kobuko": "2* Ziggs w/ 1 item"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.677,
+            "set": 13,
+            "name": "Watcher Kog'Maw / Scar",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.67,
+            "set": 13,
+            "name": "Family Pit Fighter Reroll",
+            "family": "A_LowCost_Reroll"
+          },
+          {
+            "sim": 0.639,
+            "set": 6,
+            "name": "Yordle Arcanist Reroll",
+            "family": "A_LowCost_Reroll"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.109,
+        "sim": 0.787,
+        "board": [
+          "Kobuko",
+          "Sett",
+          "Ziggs",
+          "Zoe",
+          "Illaoi",
+          "Amumu",
+          "Galio"
+        ],
+        "primary_carry": "Ziggs",
+        "enc": {
+          "vec": [
+            7.0,
+            1.7142857142857142,
+            0.7142857142857143,
+            0.2857142857142857,
+            0.0,
+            3.0,
+            4.0,
+            0.6923076923076923,
+            1.0,
+            0.0,
+            0.5,
+            0.25,
+            0.25,
+            0.0
+          ],
+          "active_core": {
+            "Frontman": {
+              "count": 4,
+              "bp": 4
+            },
+            "Arcanist": {
+              "count": 2,
+              "bp": 2
+            },
+            "Hyperpop": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [
+            "Emo"
+          ],
+          "n_active_full": 3,
+          "max_depth": 4,
+          "trait_efficiency": 0.692,
+          "dead_slots": 4,
+          "n_3glue": 1,
+          "mean_cost": 1.71,
+          "costs": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            3,
+            3
+          ]
+        },
+        "unlocks": {
+          "Kobuko": "2* Ziggs w/ 1 item"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.729,
+            "set": 13,
+            "name": "Watcher Kog'Maw / Scar",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.706,
+            "set": 13,
+            "name": "Family Pit Fighter Reroll",
+            "family": "A_LowCost_Reroll"
+          },
+          {
+            "sim": 0.643,
+            "set": 6,
+            "name": "Yordle Arcanist Reroll",
+            "family": "A_LowCost_Reroll"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      }
+    ],
+    "B_3Cost_Reroll": [
+      {
+        "obj": 1.291,
+        "sim": 0.931,
+        "board": [
+          "Elise",
+          "Sett",
+          "Yunara",
+          "Bard",
+          "Briar",
+          "Galio",
+          "Swain"
+        ],
+        "primary_carry": "Bard",
+        "enc": {
+          "vec": [
+            7.0,
+            2.142857142857143,
+            0.42857142857142855,
+            0.5714285714285714,
+            0.0,
+            4.0,
+            4.0,
+            0.8,
+            1.0,
+            0.2,
+            0.4,
+            0.4,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "Frontman": {
+              "count": 4,
+              "bp": 4
+            },
+            "Ionic Spark": {
+              "count": 3,
+              "bp": 3
+            },
+            "Jazz": {
+              "count": 2,
+              "bp": 2
+            },
+            "Swiftstriker": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 4,
+          "max_depth": 4,
+          "trait_efficiency": 0.8,
+          "dead_slots": 3,
+          "n_3glue": 1,
+          "mean_cost": 2.14,
+          "costs": [
+            1,
+            1,
+            1,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        "unlocks": {},
+        "closest_hist_twins": [
+          {
+            "sim": 0.856,
+            "set": 10,
+            "name": "Country Executioner Samira",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.683,
+            "set": 13,
+            "name": "Watcher Kog'Maw / Scar",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.582,
+            "set": 10,
+            "name": "Emo Annie Spellweaver",
+            "family": "A_LowCost_Reroll"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.265,
+        "sim": 0.923,
+        "board": [
+          "Elise",
+          "Annie",
+          "Illaoi",
+          "Draven",
+          "Kai'Sa",
+          "Swain",
+          "Tibbers"
+        ],
+        "primary_carry": "Swain",
+        "enc": {
+          "vec": [
+            7.0,
+            2.4285714285714284,
+            0.42857142857142855,
+            0.5714285714285714,
+            0.0,
+            5.0,
+            3.0,
+            0.75,
+            2.0,
+            0.2,
+            0.4,
+            0.4,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "Ionic Spark": {
+              "count": 3,
+              "bp": 3
+            },
+            "Arcanist": {
+              "count": 2,
+              "bp": 2
+            },
+            "Frontman": {
+              "count": 3,
+              "bp": 2
+            },
+            "Illbeats": {
+              "count": 2,
+              "bp": 2
+            },
+            "Trickshot": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 5,
+          "max_depth": 3,
+          "trait_efficiency": 0.75,
+          "dead_slots": 4,
+          "n_3glue": 2,
+          "mean_cost": 2.43,
+          "costs": [
+            1,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        "unlocks": {
+          "Tibbers": "2* Annie w/ 1 item"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.869,
+            "set": 10,
+            "name": "Country Executioner Samira",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.751,
+            "set": 10,
+            "name": "Emo Annie Spellweaver",
+            "family": "A_LowCost_Reroll"
+          },
+          {
+            "sim": 0.691,
+            "set": 10,
+            "name": "Jazz Miss Fortune / Bard",
+            "family": "B_3Cost_Reroll"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.24,
+        "sim": 0.875,
+        "board": [
+          "Kennen",
+          "Neeko",
+          "Qiyana",
+          "Ekko",
+          "Evelynn",
+          "K'Sante",
+          "Kai'Sa"
+        ],
+        "primary_carry": "Evelynn",
+        "enc": {
+          "vec": [
+            7.0,
+            2.2857142857142856,
+            0.42857142857142855,
+            0.5714285714285714,
+            0.0,
+            5.0,
+            3.0,
+            0.8125,
+            2.0,
+            0.0,
+            0.5,
+            0.5,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "K/DA": {
+              "count": 3,
+              "bp": 3
+            },
+            "True Damage": {
+              "count": 3,
+              "bp": 3
+            },
+            "Bodyguard": {
+              "count": 2,
+              "bp": 2
+            },
+            "Prodigy": {
+              "count": 2,
+              "bp": 2
+            },
+            "Renegade": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 5,
+          "max_depth": 3,
+          "trait_efficiency": 0.812,
+          "dead_slots": 3,
+          "n_3glue": 2,
+          "mean_cost": 2.29,
+          "costs": [
+            1,
+            1,
+            2,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        "unlocks": {
+          "Evelynn": "3 unique K/DA or Renegade"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.876,
+            "set": 10,
+            "name": "Country Executioner Samira",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.677,
+            "set": 13,
+            "name": "Watcher Kog'Maw / Scar",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.646,
+            "set": 10,
+            "name": "Emo Annie Spellweaver",
+            "family": "A_LowCost_Reroll"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.238,
+        "sim": 0.874,
+        "board": [
+          "Neeko",
+          "Gragas",
+          "Samira",
+          "Braum",
+          "Draven",
+          "Evelynn",
+          "Kai'Sa"
+        ],
+        "primary_carry": "Draven",
+        "enc": {
+          "vec": [
+            7.0,
+            2.4285714285714284,
+            0.42857142857142855,
+            0.5714285714285714,
+            0.0,
+            5.0,
+            3.0,
+            0.8125,
+            2.0,
+            0.0,
+            0.4,
+            0.6,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "K/DA": {
+              "count": 4,
+              "bp": 3
+            },
+            "Trickshot": {
+              "count": 3,
+              "bp": 3
+            },
+            "Illbeats": {
+              "count": 2,
+              "bp": 2
+            },
+            "Juggernaut": {
+              "count": 2,
+              "bp": 2
+            },
+            "Renegade": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 5,
+          "max_depth": 3,
+          "trait_efficiency": 0.812,
+          "dead_slots": 3,
+          "n_3glue": 2,
+          "mean_cost": 2.43,
+          "costs": [
+            1,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        "unlocks": {
+          "Evelynn": "3 unique K/DA or Renegade",
+          "Samira": "Classical/Renegade/Trickshot w/ 2 items"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.874,
+            "set": 10,
+            "name": "Country Executioner Samira",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.71,
+            "set": 13,
+            "name": "Watcher Kog'Maw / Scar",
+            "family": "B_3Cost_Reroll"
+          },
+          {
+            "sim": 0.642,
+            "set": 10,
+            "name": "Jazz Miss Fortune / Bard",
+            "family": "B_3Cost_Reroll"
+          }
+        ],
+        "live_19_1b_status": "Meta-Validated (Draven n Bass (Illbeats/KDA Trickshot))"
+      }
+    ],
+    "C_Deep_Vertical": [
+      {
+        "obj": 1.277,
+        "sim": 0.804,
+        "board": [
+          "Elise",
+          "Annie",
+          "Samira",
+          "Briar",
+          "Tibbers",
+          "Aurora",
+          "Jinx",
+          "Shyvana"
+        ],
+        "primary_carry": "Aurora",
+        "enc": {
+          "vec": [
+            8.0,
+            2.875,
+            0.375,
+            0.25,
+            0.375,
+            3.0,
+            7.0,
+            0.6111111111111112,
+            2.0,
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "Ionic Spark": {
+              "count": 7,
+              "bp": 7
+            },
+            "Frontman": {
+              "count": 2,
+              "bp": 2
+            },
+            "Renegade": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 3,
+          "max_depth": 7,
+          "trait_efficiency": 0.611,
+          "dead_slots": 7,
+          "n_3glue": 2,
+          "mean_cost": 2.88,
+          "costs": [
+            1,
+            2,
+            2,
+            3,
+            3,
+            4,
+            4,
+            4
+          ]
+        },
+        "unlocks": {
+          "Jinx": "Lv7 + Ionic Spark/Hitmaker w/ 3 items",
+          "Samira": "Classical/Renegade/Trickshot w/ 2 items",
+          "Tibbers": "2* Annie w/ 1 item"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.739,
+            "set": 15,
+            "name": "Star Guardian Prodigy",
+            "family": "C_Deep_Vertical"
+          },
+          {
+            "sim": 0.735,
+            "set": 13,
+            "name": "Rebel Sentinel Zoe / Jinx",
+            "family": "C_Deep_Vertical"
+          },
+          {
+            "sim": 0.687,
+            "set": 14,
+            "name": "Anima Squad Vanguard",
+            "family": "C_Deep_Vertical"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.035,
+        "sim": 0.75,
+        "board": [
+          "Kennen",
+          "Neeko",
+          "Yunara",
+          "Annie",
+          "Tibbers",
+          "Jinx",
+          "Shyvana",
+          "Gwen"
+        ],
+        "primary_carry": "Gwen",
+        "enc": {
+          "vec": [
+            8.0,
+            2.625,
+            0.5,
+            0.125,
+            0.375,
+            2.0,
+            5.0,
+            0.47058823529411764,
+            2.0,
+            0.5,
+            0.5,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "Ionic Spark": {
+              "count": 6,
+              "bp": 5
+            },
+            "Bodyguard": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [
+            "Melodic Heart"
+          ],
+          "n_active_full": 2,
+          "max_depth": 5,
+          "trait_efficiency": 0.471,
+          "dead_slots": 9,
+          "n_3glue": 2,
+          "mean_cost": 2.62,
+          "costs": [
+            1,
+            1,
+            1,
+            2,
+            3,
+            4,
+            4,
+            5
+          ]
+        },
+        "unlocks": {
+          "Gwen": "250 Ionic Spark cheers",
+          "Jinx": "Lv7 + Ionic Spark/Hitmaker w/ 3 items",
+          "Tibbers": "2* Annie w/ 1 item"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.881,
+            "set": 13,
+            "name": "Rebel Sentinel Zoe / Jinx",
+            "family": "C_Deep_Vertical"
+          },
+          {
+            "sim": 0.814,
+            "set": 14,
+            "name": "Anima Squad Vanguard",
+            "family": "C_Deep_Vertical"
+          },
+          {
+            "sim": 0.746,
+            "set": 18,
+            "name": "Blossom Spellweaver Ahri",
+            "family": "C_Deep_Vertical"
+          }
+        ],
+        "live_19_1b_status": "Meta-Validated (Ionic Spark Vertical)"
+      },
+      {
+        "obj": 0.819,
+        "sim": 0.375,
+        "board": [
+          "Olaf",
+          "Taric",
+          "Annie",
+          "Renata Glasc",
+          "Ekko",
+          "Zac",
+          "Vi",
+          "Vladimir"
+        ],
+        "primary_carry": "Vladimir",
+        "enc": {
+          "vec": [
+            8.0,
+            2.875,
+            0.5,
+            0.125,
+            0.375,
+            3.0,
+            6.0,
+            0.5263157894736842,
+            3.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "Juggernaut": {
+              "count": 6,
+              "bp": 6
+            },
+            "Arcanist": {
+              "count": 2,
+              "bp": 2
+            },
+            "Classical": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 3,
+          "max_depth": 6,
+          "trait_efficiency": 0.526,
+          "dead_slots": 9,
+          "n_3glue": 3,
+          "mean_cost": 2.88,
+          "costs": [
+            1,
+            1,
+            2,
+            2,
+            3,
+            4,
+            5,
+            5
+          ]
+        },
+        "unlocks": {
+          "Vladimir": "Lv8 + solo frontline 1 round",
+          "Zac": "Lv7 + 5 unique Beach Pop/Juggernaut"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.82,
+            "set": 16,
+            "name": "Ionia Slayer / Quickstriker",
+            "family": "C_Deep_Vertical"
+          },
+          {
+            "sim": 0.654,
+            "set": 13,
+            "name": "Rebel Sentinel Zoe / Jinx",
+            "family": "C_Deep_Vertical"
+          },
+          {
+            "sim": 0.564,
+            "set": 14,
+            "name": "Anima Squad Vanguard",
+            "family": "C_Deep_Vertical"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 0.782,
+        "sim": 0.248,
+        "board": [
+          "Zoe",
+          "Annie",
+          "Ashe",
+          "Camille",
+          "Lucian",
+          "Renekton",
+          "Zac",
+          "Taliyah"
+        ],
+        "primary_carry": "Taliyah",
+        "enc": {
+          "vec": [
+            8.0,
+            2.5,
+            0.75,
+            0.0,
+            0.25,
+            4.0,
+            5.0,
+            0.6111111111111112,
+            2.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "Beach Pop": {
+              "count": 5,
+              "bp": 5
+            },
+            "Arcanist": {
+              "count": 2,
+              "bp": 2
+            },
+            "Encore": {
+              "count": 2,
+              "bp": 2
+            },
+            "Juggernaut": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 4,
+          "max_depth": 5,
+          "trait_efficiency": 0.611,
+          "dead_slots": 7,
+          "n_3glue": 2,
+          "mean_cost": 2.5,
+          "costs": [
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            4,
+            5
+          ]
+        },
+        "unlocks": {
+          "Ashe": "Beach Pop w/ 2 items",
+          "Taliyah": "1 unit of each cost in Beach Pop hex",
+          "Zac": "Lv7 + 5 unique Beach Pop/Juggernaut"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.708,
+            "set": 16,
+            "name": "Ionia Slayer / Quickstriker",
+            "family": "C_Deep_Vertical"
+          },
+          {
+            "sim": 0.592,
+            "set": 14,
+            "name": "Vayne Slayer Vanguard",
+            "family": "A_LowCost_Reroll"
+          },
+          {
+            "sim": 0.547,
+            "set": 13,
+            "name": "Rebel Sentinel Zoe / Jinx",
+            "family": "C_Deep_Vertical"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      }
+    ],
+    "D_4Cost_Flex": [
+      {
+        "obj": 1.227,
+        "sim": 0.885,
+        "board": [
+          "Lux",
+          "Ekko",
+          "Alune",
+          "Wukong",
+          "Xayah",
+          "Yorick",
+          "Janna",
+          "Miss Fortune"
+        ],
+        "primary_carry": "Xayah",
+        "enc": {
+          "vec": [
+            8.0,
+            3.875,
+            0.125,
+            0.125,
+            0.75,
+            4.0,
+            4.0,
+            0.75,
+            2.0,
+            0.0,
+            0.4,
+            0.4,
+            0.0,
+            0.2
+          ],
+          "active_core": {
+            "Prodigy": {
+              "count": 4,
+              "bp": 4
+            },
+            "Gu Feng": {
+              "count": 3,
+              "bp": 3
+            },
+            "Hitmaker": {
+              "count": 2,
+              "bp": 2
+            },
+            "Juggernaut": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [
+            "8-Bit",
+            "Windblessed"
+          ],
+          "n_active_full": 4,
+          "max_depth": 4,
+          "trait_efficiency": 0.75,
+          "dead_slots": 4,
+          "n_3glue": 2,
+          "mean_cost": 3.88,
+          "costs": [
+            2,
+            3,
+            4,
+            4,
+            4,
+            4,
+            5,
+            5
+          ]
+        },
+        "unlocks": {
+          "Alune": "Lv7 + 4 unique Heartsteel/Prodigy",
+          "Janna": "25 interest w/ Xayah",
+          "Wukong": "25k ally dmg w/ Xayah"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.699,
+            "set": 6,
+            "name": "Socialite Legendary Kai'Sa",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.651,
+            "set": 11,
+            "name": "Dragonlord Sage 5-Cost Cap",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.646,
+            "set": 13,
+            "name": "Black Rose Visionary Heimer",
+            "family": "D_4Cost_Flex"
+          }
+        ],
+        "live_19_1b_status": "Meta-Validated (Gu Feng Xayah / Wukong)"
+      },
+      {
+        "obj": 1.196,
+        "sim": 0.836,
+        "board": [
+          "Sett",
+          "K'Sante",
+          "Alune",
+          "Aurora",
+          "Jinx",
+          "Shyvana",
+          "Dr. Mundo",
+          "Miss Fortune"
+        ],
+        "primary_carry": "Jinx",
+        "enc": {
+          "vec": [
+            8.0,
+            3.75,
+            0.125,
+            0.125,
+            0.75,
+            5.0,
+            3.0,
+            0.8,
+            1.0,
+            0.2,
+            0.2,
+            0.4,
+            0.0,
+            0.2
+          ],
+          "active_core": {
+            "Heartsteel": {
+              "count": 3,
+              "bp": 3
+            },
+            "Ionic Spark": {
+              "count": 3,
+              "bp": 3
+            },
+            "Frontman": {
+              "count": 2,
+              "bp": 2
+            },
+            "Hitmaker": {
+              "count": 2,
+              "bp": 2
+            },
+            "Manager": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [
+            "8-Bit",
+            "Record Mogul"
+          ],
+          "n_active_full": 5,
+          "max_depth": 3,
+          "trait_efficiency": 0.8,
+          "dead_slots": 3,
+          "n_3glue": 1,
+          "mean_cost": 3.75,
+          "costs": [
+            1,
+            3,
+            4,
+            4,
+            4,
+            4,
+            5,
+            5
+          ]
+        },
+        "unlocks": {
+          "Alune": "Lv7 + 4 unique Heartsteel/Prodigy",
+          "Jinx": "Lv7 + Ionic Spark/Hitmaker w/ 3 items"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.789,
+            "set": 14,
+            "name": "Cyberboss / Street Flex Soup",
+            "family": "E_Wide_Splash_Flex"
+          },
+          {
+            "sim": 0.705,
+            "set": 6,
+            "name": "Socialite Legendary Kai'Sa",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.649,
+            "set": 14,
+            "name": "Vanguard Marksman Aphelios/Xayah",
+            "family": "D_4Cost_Flex"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.189,
+        "sim": 0.829,
+        "board": [
+          "Olaf",
+          "Senna",
+          "Viego",
+          "Garen",
+          "Wukong",
+          "Xayah",
+          "Yorick",
+          "Miss Fortune"
+        ],
+        "primary_carry": "Xayah",
+        "enc": {
+          "vec": [
+            8.0,
+            3.5,
+            0.125,
+            0.25,
+            0.625,
+            5.0,
+            3.0,
+            0.8,
+            2.0,
+            0.0,
+            0.4,
+            0.4,
+            0.0,
+            0.2
+          ],
+          "active_core": {
+            "Pentakill": {
+              "count": 3,
+              "bp": 3
+            },
+            "Choreographer": {
+              "count": 2,
+              "bp": 2
+            },
+            "Gu Feng": {
+              "count": 2,
+              "bp": 2
+            },
+            "Hitmaker": {
+              "count": 3,
+              "bp": 2
+            },
+            "Juggernaut": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [
+            "8-Bit",
+            "Synthwave"
+          ],
+          "n_active_full": 5,
+          "max_depth": 3,
+          "trait_efficiency": 0.8,
+          "dead_slots": 3,
+          "n_3glue": 2,
+          "mean_cost": 3.5,
+          "costs": [
+            1,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4,
+            5
+          ]
+        },
+        "unlocks": {
+          "Wukong": "25k ally dmg w/ Xayah"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.699,
+            "set": 13,
+            "name": "Black Rose Visionary Heimer",
+            "family": "D_4Cost_Flex"
+          },
+          {
+            "sim": 0.657,
+            "set": 14,
+            "name": "Vanguard Marksman Aphelios/Xayah",
+            "family": "D_4Cost_Flex"
+          },
+          {
+            "sim": 0.65,
+            "set": 14,
+            "name": "Cyberboss / Street Flex Soup",
+            "family": "E_Wide_Splash_Flex"
+          }
+        ],
+        "live_19_1b_status": "Meta-Validated (Gu Feng Xayah / Wukong)"
+      },
+      {
+        "obj": 1.184,
+        "sim": 0.804,
+        "board": [
+          "Lillia",
+          "K'Sante",
+          "Ahri",
+          "Garen",
+          "Leona",
+          "Yone",
+          "Dr. Mundo",
+          "Nunu & Willump"
+        ],
+        "primary_carry": "Ahri",
+        "enc": {
+          "vec": [
+            8.0,
+            3.75,
+            0.125,
+            0.125,
+            0.75,
+            4.0,
+            3.0,
+            0.8571428571428571,
+            1.0,
+            0.0,
+            0.4,
+            0.4,
+            0.0,
+            0.2
+          ],
+          "active_core": {
+            "K/DA": {
+              "count": 3,
+              "bp": 3
+            },
+            "Bodyguard": {
+              "count": 3,
+              "bp": 2
+            },
+            "Choreographer": {
+              "count": 2,
+              "bp": 2
+            },
+            "Manager": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 2,
+              "bp": 1
+            }
+          },
+          "active_singletons": [
+            "Disco",
+            "Record Mogul",
+            "Synthwave"
+          ],
+          "n_active_full": 4,
+          "max_depth": 3,
+          "trait_efficiency": 0.857,
+          "dead_slots": 2,
+          "n_3glue": 1,
+          "mean_cost": 3.75,
+          "costs": [
+            1,
+            3,
+            4,
+            4,
+            4,
+            4,
+            5,
+            5
+          ]
+        },
+        "unlocks": {},
+        "closest_hist_twins": [
+          {
+            "sim": 0.786,
+            "set": 14,
+            "name": "Cyberboss / Street Flex Soup",
+            "family": "E_Wide_Splash_Flex"
+          },
+          {
+            "sim": 0.621,
+            "set": 11,
+            "name": "Dragonlord Sage 5-Cost Cap",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.618,
+            "set": 14,
+            "name": "Vanguard Marksman Aphelios/Xayah",
+            "family": "D_4Cost_Flex"
+          }
+        ],
+        "live_19_1b_status": "Meta-Validated (Synthwave Choreographer / Jazz Ahri)"
+      }
+    ],
+    "E_Wide_Splash_Flex": [
+      {
+        "obj": 1.954,
+        "sim": 0.936,
+        "board": [
+          "Lucian",
+          "Braum",
+          "Galio",
+          "Swain",
+          "Mel",
+          "Xayah",
+          "Yuumi",
+          "Lee Sin"
+        ],
+        "primary_carry": "Xayah",
+        "enc": {
+          "vec": [
+            8.0,
+            3.5,
+            0.125,
+            0.375,
+            0.5,
+            7.0,
+            2.0,
+            0.8823529411764706,
+            2.0,
+            0.0,
+            0.375,
+            0.375,
+            0.0,
+            0.25
+          ],
+          "active_core": {
+            "Arcanist": {
+              "count": 2,
+              "bp": 2
+            },
+            "Encore": {
+              "count": 2,
+              "bp": 2
+            },
+            "Frontman": {
+              "count": 2,
+              "bp": 2
+            },
+            "Gu Feng": {
+              "count": 2,
+              "bp": 2
+            },
+            "Hitmaker": {
+              "count": 2,
+              "bp": 2
+            },
+            "Illbeats": {
+              "count": 2,
+              "bp": 2
+            },
+            "Jazz": {
+              "count": 2,
+              "bp": 2
+            },
+            "R&B": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 7,
+          "max_depth": 2,
+          "trait_efficiency": 0.882,
+          "dead_slots": 2,
+          "n_3glue": 2,
+          "mean_cost": 3.5,
+          "costs": [
+            2,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            5
+          ]
+        },
+        "unlocks": {
+          "Lee Sin": "40 player dmg w/ Xayah"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.734,
+            "set": 13,
+            "name": "Emissary Corki / Scrap Flex",
+            "family": "E_Wide_Splash_Flex"
+          },
+          {
+            "sim": 0.678,
+            "set": 13,
+            "name": "Black Rose Visionary Heimer",
+            "family": "D_4Cost_Flex"
+          },
+          {
+            "sim": 0.662,
+            "set": 14,
+            "name": "Vanguard Marksman Aphelios/Xayah",
+            "family": "D_4Cost_Flex"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.929,
+        "sim": 0.912,
+        "board": [
+          "Lucian",
+          "Nasus",
+          "Galio",
+          "Jhin",
+          "Leona",
+          "Xayah",
+          "Dr. Mundo",
+          "Lee Sin"
+        ],
+        "primary_carry": "Xayah",
+        "enc": {
+          "vec": [
+            8.0,
+            3.625,
+            0.25,
+            0.125,
+            0.625,
+            7.0,
+            2.0,
+            0.875,
+            2.0,
+            0.0,
+            0.42857142857142855,
+            0.2857142857142857,
+            0.0,
+            0.2857142857142857
+          ],
+          "active_core": {
+            "Bodyguard": {
+              "count": 2,
+              "bp": 2
+            },
+            "Classical": {
+              "count": 2,
+              "bp": 2
+            },
+            "Encore": {
+              "count": 2,
+              "bp": 2
+            },
+            "Gu Feng": {
+              "count": 2,
+              "bp": 2
+            },
+            "Hitmaker": {
+              "count": 2,
+              "bp": 2
+            },
+            "Jazz": {
+              "count": 2,
+              "bp": 2
+            },
+            "Manager": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [
+            "Record Mogul"
+          ],
+          "n_active_full": 7,
+          "max_depth": 2,
+          "trait_efficiency": 0.875,
+          "dead_slots": 2,
+          "n_3glue": 2,
+          "mean_cost": 3.62,
+          "costs": [
+            2,
+            2,
+            3,
+            4,
+            4,
+            4,
+            5,
+            5
+          ]
+        },
+        "unlocks": {
+          "Lee Sin": "40 player dmg w/ Xayah"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.741,
+            "set": 13,
+            "name": "Black Rose Visionary Heimer",
+            "family": "D_4Cost_Flex"
+          },
+          {
+            "sim": 0.68,
+            "set": 13,
+            "name": "Emissary Corki / Scrap Flex",
+            "family": "E_Wide_Splash_Flex"
+          },
+          {
+            "sim": 0.635,
+            "set": 14,
+            "name": "Cyberboss / Street Flex Soup",
+            "family": "E_Wide_Splash_Flex"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.885,
+        "sim": 0.846,
+        "board": [
+          "Nasus",
+          "Samira",
+          "Evelynn",
+          "Kai'Sa",
+          "Jhin",
+          "Leona",
+          "Yuumi",
+          "Dr. Mundo"
+        ],
+        "primary_carry": "Jhin",
+        "enc": {
+          "vec": [
+            8.0,
+            3.375,
+            0.25,
+            0.25,
+            0.5,
+            7.0,
+            3.0,
+            0.9411764705882353,
+            2.0,
+            0.0,
+            0.5714285714285714,
+            0.2857142857142857,
+            0.0,
+            0.14285714285714285
+          ],
+          "active_core": {
+            "K/DA": {
+              "count": 3,
+              "bp": 3
+            },
+            "Bodyguard": {
+              "count": 2,
+              "bp": 2
+            },
+            "Classical": {
+              "count": 3,
+              "bp": 2
+            },
+            "Encore": {
+              "count": 2,
+              "bp": 2
+            },
+            "Manager": {
+              "count": 2,
+              "bp": 2
+            },
+            "Renegade": {
+              "count": 2,
+              "bp": 2
+            },
+            "Trickshot": {
+              "count": 2,
+              "bp": 2
+            }
+          },
+          "active_singletons": [
+            "Record Mogul"
+          ],
+          "n_active_full": 7,
+          "max_depth": 3,
+          "trait_efficiency": 0.941,
+          "dead_slots": 1,
+          "n_3glue": 2,
+          "mean_cost": 3.38,
+          "costs": [
+            2,
+            2,
+            3,
+            3,
+            4,
+            4,
+            4,
+            5
+          ]
+        },
+        "unlocks": {
+          "Evelynn": "3 unique K/DA or Renegade",
+          "Samira": "Classical/Renegade/Trickshot w/ 2 items"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.683,
+            "set": 11,
+            "name": "Fated Dryad Syndra",
+            "family": "D_4Cost_Flex"
+          },
+          {
+            "sim": 0.68,
+            "set": 14,
+            "name": "Vanguard Marksman Aphelios/Xayah",
+            "family": "D_4Cost_Flex"
+          },
+          {
+            "sim": 0.665,
+            "set": 13,
+            "name": "Black Rose Visionary Heimer",
+            "family": "D_4Cost_Flex"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.851,
+        "sim": 0.828,
+        "board": [
+          "Annie",
+          "Gragas",
+          "Briar",
+          "Tibbers",
+          "Viego",
+          "Ahri",
+          "Leona",
+          "Mel"
+        ],
+        "primary_carry": "Ahri",
+        "enc": {
+          "vec": [
+            8.0,
+            3.125,
+            0.25,
+            0.375,
+            0.375,
+            7.0,
+            3.0,
+            0.8947368421052632,
+            3.0,
+            0.125,
+            0.625,
+            0.125,
+            0.0,
+            0.125
+          ],
+          "active_core": {
+            "Ionic Spark": {
+              "count": 3,
+              "bp": 3
+            },
+            "K/DA": {
+              "count": 3,
+              "bp": 3
+            },
+            "Arcanist": {
+              "count": 2,
+              "bp": 2
+            },
+            "Bodyguard": {
+              "count": 2,
+              "bp": 2
+            },
+            "Choreographer": {
+              "count": 2,
+              "bp": 2
+            },
+            "Juggernaut": {
+              "count": 2,
+              "bp": 2
+            },
+            "Slayer": {
+              "count": 2,
+              "bp": 2
+            },
+            "R&B": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [],
+          "n_active_full": 7,
+          "max_depth": 3,
+          "trait_efficiency": 0.895,
+          "dead_slots": 2,
+          "n_3glue": 3,
+          "mean_cost": 3.12,
+          "costs": [
+            2,
+            2,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4
+          ]
+        },
+        "unlocks": {
+          "Tibbers": "2* Annie w/ 1 item"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.701,
+            "set": 11,
+            "name": "Fated Dryad Syndra",
+            "family": "D_4Cost_Flex"
+          },
+          {
+            "sim": 0.692,
+            "set": 13,
+            "name": "Black Rose Visionary Heimer",
+            "family": "D_4Cost_Flex"
+          },
+          {
+            "sim": 0.61,
+            "set": 13,
+            "name": "Emissary Corki / Scrap Flex",
+            "family": "E_Wide_Splash_Flex"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      }
+    ],
+    "F_Fast9_Cap": [
+      {
+        "obj": 1.233,
+        "sim": 0.891,
+        "board": [
+          "Sett",
+          "Ahri",
+          "Alistar",
+          "Xayah",
+          "Janna",
+          "Miss Fortune",
+          "Nidalee",
+          "Nunu & Willump",
+          "Zeri"
+        ],
+        "primary_carry": "Xayah",
+        "enc": {
+          "vec": [
+            9.0,
+            4.222222222222222,
+            0.1111111111111111,
+            0.0,
+            0.8888888888888888,
+            4.0,
+            2.0,
+            0.75,
+            0.0,
+            0.0,
+            0.2,
+            0.6,
+            0.0,
+            0.2
+          ],
+          "active_core": {
+            "Choreographer": {
+              "count": 2,
+              "bp": 2
+            },
+            "Frontman": {
+              "count": 2,
+              "bp": 2
+            },
+            "Gu Feng": {
+              "count": 2,
+              "bp": 2
+            },
+            "Hitmaker": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [
+            "8-Bit",
+            "Country",
+            "Disco",
+            "Goth",
+            "Mariachi",
+            "Windblessed"
+          ],
+          "n_active_full": 4,
+          "max_depth": 2,
+          "trait_efficiency": 0.75,
+          "dead_slots": 3,
+          "n_3glue": 0,
+          "mean_cost": 4.22,
+          "costs": [
+            1,
+            4,
+            4,
+            4,
+            5,
+            5,
+            5,
+            5,
+            5
+          ]
+        },
+        "unlocks": {
+          "Alistar": "Lv7 + Chain Vest on Caster/Marksman",
+          "Janna": "25 interest w/ Xayah"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.858,
+            "set": 11,
+            "name": "Dragonlord Sage 5-Cost Cap",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.826,
+            "set": 14,
+            "name": "Fast-9 Cyberboss / Dynamo Cap",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.801,
+            "set": 14,
+            "name": "Cyberboss / Street Flex Soup",
+            "family": "E_Wide_Splash_Flex"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.229,
+        "sim": 0.944,
+        "board": [
+          "Annie",
+          "Nasus",
+          "Draven",
+          "Aurora",
+          "Jinx",
+          "Yone",
+          "Yorick",
+          "Miss Fortune",
+          "Twisted Fate"
+        ],
+        "primary_carry": "Jinx",
+        "enc": {
+          "vec": [
+            9.0,
+            3.6666666666666665,
+            0.2222222222222222,
+            0.1111111111111111,
+            0.6666666666666666,
+            4.0,
+            3.0,
+            0.5882352941176471,
+            1.0,
+            0.2,
+            0.2,
+            0.6,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "Ionic Spark": {
+              "count": 3,
+              "bp": 3
+            },
+            "Hitmaker": {
+              "count": 2,
+              "bp": 2
+            },
+            "Juggernaut": {
+              "count": 2,
+              "bp": 2
+            },
+            "Trickshot": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [
+            "8-Bit",
+            "Tango"
+          ],
+          "n_active_full": 4,
+          "max_depth": 3,
+          "trait_efficiency": 0.588,
+          "dead_slots": 7,
+          "n_3glue": 1,
+          "mean_cost": 3.67,
+          "costs": [
+            2,
+            2,
+            3,
+            4,
+            4,
+            4,
+            4,
+            5,
+            5
+          ]
+        },
+        "unlocks": {
+          "Jinx": "Lv7 + Ionic Spark/Hitmaker w/ 3 items"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.929,
+            "set": 11,
+            "name": "Dragonlord Sage 5-Cost Cap",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.915,
+            "set": 14,
+            "name": "Fast-9 Cyberboss / Dynamo Cap",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.787,
+            "set": 6,
+            "name": "Socialite Legendary Kai'Sa",
+            "family": "F_Fast9_Cap"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.226,
+        "sim": 0.949,
+        "board": [
+          "Lux",
+          "Swain",
+          "Aurora",
+          "Jinx",
+          "Xayah",
+          "Yone",
+          "Aphelios",
+          "Dr. Mundo",
+          "Nunu & Willump"
+        ],
+        "primary_carry": "Jinx",
+        "enc": {
+          "vec": [
+            9.0,
+            4.0,
+            0.1111111111111111,
+            0.1111111111111111,
+            0.7777777777777778,
+            3.0,
+            3.0,
+            0.5625,
+            1.0,
+            0.25,
+            0.25,
+            0.5,
+            0.0,
+            0.0
+          ],
+          "active_core": {
+            "Ionic Spark": {
+              "count": 3,
+              "bp": 3
+            },
+            "Frontman": {
+              "count": 2,
+              "bp": 2
+            },
+            "Hitmaker": {
+              "count": 2,
+              "bp": 2
+            },
+            "Heartsteel": {
+              "count": 2,
+              "bp": 1
+            }
+          },
+          "active_singletons": [
+            "Disco",
+            "Record Mogul"
+          ],
+          "n_active_full": 3,
+          "max_depth": 3,
+          "trait_efficiency": 0.562,
+          "dead_slots": 7,
+          "n_3glue": 1,
+          "mean_cost": 4.0,
+          "costs": [
+            2,
+            3,
+            4,
+            4,
+            4,
+            4,
+            5,
+            5,
+            5
+          ]
+        },
+        "unlocks": {
+          "Aphelios": "2* Alune or Yone",
+          "Jinx": "Lv7 + Ionic Spark/Hitmaker w/ 3 items"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.91,
+            "set": 14,
+            "name": "Fast-9 Cyberboss / Dynamo Cap",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.907,
+            "set": 11,
+            "name": "Dragonlord Sage 5-Cost Cap",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.838,
+            "set": 11,
+            "name": "Porcelain Warden Ashe",
+            "family": "D_4Cost_Flex"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      },
+      {
+        "obj": 1.222,
+        "sim": 0.923,
+        "board": [
+          "Renekton",
+          "Viego",
+          "Ahri",
+          "Aurora",
+          "Jinx",
+          "Shyvana",
+          "Dr. Mundo",
+          "Miss Fortune",
+          "Rell"
+        ],
+        "primary_carry": "Jinx",
+        "enc": {
+          "vec": [
+            9.0,
+            4.0,
+            0.1111111111111111,
+            0.1111111111111111,
+            0.7777777777777778,
+            4.0,
+            3.0,
+            0.625,
+            1.0,
+            0.2,
+            0.2,
+            0.4,
+            0.0,
+            0.2
+          ],
+          "active_core": {
+            "Ionic Spark": {
+              "count": 3,
+              "bp": 3
+            },
+            "Choreographer": {
+              "count": 2,
+              "bp": 2
+            },
+            "Frontman": {
+              "count": 2,
+              "bp": 2
+            },
+            "Hitmaker": {
+              "count": 2,
+              "bp": 2
+            },
+            "R&B": {
+              "count": 1,
+              "bp": 1
+            }
+          },
+          "active_singletons": [
+            "8-Bit",
+            "Beat Master",
+            "Record Mogul"
+          ],
+          "n_active_full": 4,
+          "max_depth": 3,
+          "trait_efficiency": 0.625,
+          "dead_slots": 6,
+          "n_3glue": 1,
+          "mean_cost": 4.0,
+          "costs": [
+            2,
+            3,
+            4,
+            4,
+            4,
+            4,
+            5,
+            5,
+            5
+          ]
+        },
+        "unlocks": {
+          "Jinx": "Lv7 + Ionic Spark/Hitmaker w/ 3 items"
+        },
+        "closest_hist_twins": [
+          {
+            "sim": 0.935,
+            "set": 6,
+            "name": "Socialite Legendary Kai'Sa",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.826,
+            "set": 11,
+            "name": "Dragonlord Sage 5-Cost Cap",
+            "family": "F_Fast9_Cap"
+          },
+          {
+            "sim": 0.792,
+            "set": 14,
+            "name": "Fast-9 Cyberboss / Dynamo Cap",
+            "family": "F_Fast9_Cap"
+          }
+        ],
+        "live_19_1b_status": "Structural Sleeper (Under-Explored)"
+      }
+    ]
+  }
+}

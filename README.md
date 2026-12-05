@@ -11,40 +11,56 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
   - **All 19 Sets Small Multiples Gallery** with synchronized lenses and sorting by Verticality (`V7+/S5−`), Density, Modularity $Q$, Late-Game Connectivity, or Set Archetype.
   - **Set Archetypes, 2D Structural Maps & 7-Year Timeline** contrasting *Wide Small-Trait Flex* sets (Sets 17–18) vs. *Hyper-Vertical 7+* sets (Sets 10–12) vs. *Mega-Roster Deep-Band* sets (Sets 16 & 19) vs. *Classic Rigid Grids* (Sets 1–3).
   - **Trait Archetypes & Cross-Set Twin Finder** clustering all 448 core traits into 6 pure-structural templates with instant cosine-similarity twin search.
-- **[`docs/trait_web_exploration.md`](docs/trait_web_exploration.md)** — Full written Phase 1 structural exploration report covering all 19 main sets.
-- **[`scripts/analyze.py`](scripts/analyze.py)** — Zero-dependency Python 3 graph, modularity, bipartiteness, PCA, and k-means analysis pipeline.
-- **[`scripts/prepare_web_data.py`](scripts/prepare_web_data.py)** — Packs `data/processed/analysis_results.json` into the lean `data/processed/atlas_data.json` bundle embedded in `index.html`.
+  - **Set 19: Collab Reroll Finder (Separate Tool Tab)** — Interactive Stage 1–2 lobby detector across all 40 preset Set 19 Collab combinations, grouped into **3 Collab (Lv 6 pure 1–3g)** and **5 Collab (Lv 7)** reroll boards with carry-cost variants, MVP 3-trait bridge filters, and Set 19 Unlock badges.
+- **Reports & Guides (`docs/`):**
+  - [`docs/trait_web_exploration.md`](docs/trait_web_exploration.md) — Full written Phase 1 structural exploration report covering all 19 main sets.
+  - [`docs/set19_meta_inference_report.md`](docs/set19_meta_inference_report.md) — Cross-set historical meta blueprint extraction (31 S/A-tier comps across Sets 6–18) projected onto Set 19 to infer validated & sleeper comps.
+  - [`docs/set19_collab_reroll_guide.md`](docs/set19_collab_reroll_guide.md) — Complete 40-combination Set 19 Collab 1/2/3-cost reroll reference grouped by 3 Collab and 5 Collab.
+- **Pipelines (`scripts/`):**
+  - [`scripts/analyze.py`](scripts/analyze.py) — Zero-dependency Python 3 graph, modularity, bipartiteness, PCA, and k-means analysis pipeline.
+  - [`scripts/prepare_web_data.py`](scripts/prepare_web_data.py) — Packs `data/processed/analysis_results.json` into the lean `data/processed/atlas_data.json` bundle embedded in `index.html`.
+  - [`scripts/infer_set19_meta.py`](scripts/infer_set19_meta.py) — Cross-set historical meta blueprint encoder & Set 19 subgraph inference engine.
+  - [`scripts/build_collab_reroll.py`](scripts/build_collab_reroll.py) — Set 19 Collab 1/2/3-cost reroll solver across all 40 preset combinations.
 - **`data/raw/`** — Raw merged 19-set dataset (`all_19_sets_raw_slim.json`).
-- **`data/processed/`** — Cleaned 19-set datasets (`all_19_sets_clean.json`, `all_19_sets_clean_slim.json`) and precomputed analysis outputs (`analysis_results.json`, `atlas_data.json`).
+- **`data/processed/`** — Cleaned 19-set datasets (`all_19_sets_clean.json`, `all_19_sets_clean_slim.json`) and precomputed analysis outputs (`analysis_results.json`, `atlas_data.json`, `set19_inferred_meta.json`, `collab_reroll_comps.json`, `collab_web_data.json`).
 
 ## Project Structure
 
 ```text
 .
-├── index.html                           # Self-contained interactive web app (GitHub Pages root)
+├── index.html                             # Self-contained interactive web app (GitHub Pages root)
 ├── README.md
 ├── data/
 │   ├── raw/
-│   │   └── all_19_sets_raw_slim.json    # Raw merged Sets 1–19 champions & traits
+│   │   └── all_19_sets_raw_slim.json      # Raw merged Sets 1–19 champions & traits
 │   └── processed/
-│       ├── all_19_sets_clean.json       # Cleaned Sets 1–19 dataset (pretty-printed)
-│       ├── all_19_sets_clean_slim.json  # Cleaned Sets 1–19 dataset (minified)
-│       ├── analysis_results.json        # Graph, PCA, similarity & k-means outputs
-│       └── atlas_data.json              # Compact payload embedded in index.html
+│       ├── all_19_sets_clean.json         # Cleaned Sets 1–19 dataset (pretty-printed)
+│       ├── all_19_sets_clean_slim.json    # Cleaned Sets 1–19 dataset (minified)
+│       ├── analysis_results.json          # Graph, PCA, similarity & k-means outputs
+│       ├── atlas_data.json                # Compact Atlas payload embedded in index.html
+│       ├── collab_reroll_comps.json       # Full 40-lobby Set 19 Collab reroll boards
+│       ├── collab_web_data.json           # Compact Collab Finder payload embedded in index.html
+│       └── set19_inferred_meta.json       # Historical meta blueprints & inferred Set 19 comps
 ├── docs/
-│   └── trait_web_exploration.md         # Written Phase 1 structural exploration report
+│   ├── trait_web_exploration.md           # Written Phase 1 structural exploration report
+│   ├── set19_meta_inference_report.md     # Cross-set meta blueprint extraction -> Set 19 report
+│   └── set19_collab_reroll_guide.md       # Complete 40-combination Set 19 Collab reroll guide
 └── scripts/
-    ├── analyze.py                       # Raw -> analysis_results.json pipeline
-    └── prepare_web_data.py              # analysis_results.json -> atlas_data.json packer
+    ├── analyze.py                         # Raw -> analysis_results.json pipeline
+    ├── prepare_web_data.py                # analysis_results.json -> atlas_data.json packer
+    ├── infer_set19_meta.py                # Historical meta blueprint -> Set 19 comp inference
+    └── build_collab_reroll.py             # 40-lobby Set 19 Collab 1/2/3-cost reroll solver
 ```
 
 ## Reproducing the Pipeline
 
-Both scripts require only Python 3 (standard library, zero external dependencies):
+All scripts require only Python 3 (standard library, zero external dependencies):
 
 ```bash
 python3 scripts/analyze.py
 python3 scripts/prepare_web_data.py
+python3 scripts/infer_set19_meta.py
+python3 scripts/build_collab_reroll.py
 ```
 
 ## Publishing on GitHub Pages
@@ -57,4 +73,4 @@ python3 scripts/prepare_web_data.py
 ## Data Sources
 
 - **Sets 1–18:** CommunityDragon (`raw.communitydragon.org`) historical patch archives (`9.21`–`14.22`, `12.2` for Set 6) and live client snapshot (`latest`).
-- **Set 19 (*Prismatic Tour*):** Riot Data Dragon (`16.23.1`) + LoLChess/Blitz validated bundle via [`nkhoit/tftkit`](https://github.com/nkhoit/tftkit).
+- **Set 19 (*Prismatic Tour*):** Riot Data Dragon (`16.23.1`) + LoLChess/Blitz validated bundle via [`nkhoit/tftkit`](https://github.com/nkhoit/tftkit), plus Mobalytics Set 19 Collab combinations & Unlock rules.
