@@ -26,10 +26,10 @@ TRAIT_ARCHETYPES = {
 }
 
 SET_ARCHETYPE_META = {
-    "Tall Verticals":  {"color": "#d97706", "desc": "Built around chasing tall 7- or 9-piece vertical traits, with very few small splash traits. Boards usually commit hard to one main trait and hunt emblems to cap out."},
-    "Late-Game Flex":{"color": "#0d9488", "desc": "Open, low-modularity webs where 4c and 5c champions connect nearly the entire set (79–96%), making late-game pivots and multi-trait splashes flow smoothly."},
-    "Small-Trait Pockets":   {"color": "#2563eb", "desc": "Packed with small 2–5 piece traits grouped into separate neighborhoods, with a less connected 4/5c late game (56–61%). Rewards piecing together compact mini-combos."},
-    "Classic Grid": {"color": "#64748b", "desc": "Early TFT sets built like a clean Origin × Class grid with very few 3-trait glue units and clearly separated comp lines."},
+    "Tall Verticals":      {"color": "#d97706", "desc": "Built around chasing tall 7- or 9-piece vertical traits, with very few small splash traits. Boards usually commit hard to one main trait and hunt emblems to cap out."},
+    "Blended Web":         {"color": "#0d9488", "desc": "Fluid, tightly linked trait webs where traits weave across each other cleanly from early reroll boards to late-game pivots, rather than locking you into one lane or isolated pockets."},
+    "Small-Trait Pockets": {"color": "#2563eb", "desc": "Packed with small 2–5 piece traits grouped into separate neighborhoods, with a less connected 4/5c late game (56–61%). Rewards piecing together compact mini-combos."},
+    "Classic Grid":        {"color": "#64748b", "desc": "Early TFT sets built like a clean Origin × Class grid with very few 3-trait glue units and clearly separated comp lines."},
 }
 
 UNLOCK_ROSTER_SETS = {16, 19}
@@ -42,7 +42,7 @@ def classify_set_archetype(num, m):
         return "Tall Verticals"
     if m["modularity"] >= 0.26 and m["late_lcc_ratio"] < 0.70:
         return "Small-Trait Pockets"
-    return "Late-Game Flex"
+    return "Blended Web"
 
 
 def main():
