@@ -9,7 +9,7 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
 - **`index.html`** — Self-contained interactive web app (zero build step, ready for **GitHub Pages**):
   - **Side-by-Side Web Comparator** with synchronized subgraph lenses (*Full Core Web*, *4/5/7c Late-Game Backbone*, *1–3c Early/Mid*, *Splash Backbone (`min_bp ≤ 2`)*, *Railroaded Pairs (`w ≥ 2`)*, and *Bipartite Shortcuts*), Dual-Ring & Community layouts, 5-tier TFT cost rings, and interactive cross-set **Trait Twin** highlighting.
   - **All 19 Sets Small Multiples Gallery** with synchronized lenses and sorting by Verticality (`V7+/S5−`), Density, Modularity $Q$, Late-Game Connectivity, or Set Archetype.
-  - **Set Archetypes, 2D Structural Maps & 7-Year Timeline** contrasting *Tall Verticals* (Sets 10–12) vs. *Blended Web* (Sets 5, 6, 8, 14–16, 19) vs. *Small-Trait Pockets* (Sets 17–18) vs. *Classic Grid* (Sets 1–4).
+  - **Set Archetypes, 2D Structural Maps & 7-Year Timeline** contrasting *Tall Verticals* (Sets 10–12) vs. *Connected Web* (Sets 5, 6, 8, 14–16, 19) vs. *Small-Trait Pockets* (Sets 17–18) vs. *Classic Grid* (Sets 1–4).
   - **Trait Archetypes & Cross-Set Twin Finder** clustering all 448 core traits into 6 pure-structural templates with instant cosine-similarity twin search.
   - **Set 19: Collab Reroll Finder (Separate Tool Tab)** — Interactive Stage 1–2 lobby detector across all 40 preset Set 19 Collab combinations, grouped into **3 Collab (Lv 6 pure 1–3c)** and **5 Collab (Lv 7)** reroll boards with carry-cost variants, MVP 3-trait bridge filters, and Set 19 Unlock badges.
 - **Reports & Guides (`docs/`):**
