@@ -1,2 +1,27 @@
-# TFT-Trait-Web-Analysis
-TFT Trait Web Analysis
+# TFT Trait Web Atlas (Sets 1–19)
+
+An interactive structural graph atlas and data study comparing the **Trait-to-Trait projections** (`nodes = core multi-unit traits`, `edges = shared champions`) across **all 19 main Teamfight Tactics sets** (Set 1 through Set 19 — 448 core traits, 1,344 shared-champion links), enriched with champion gold costs and trait breakpoints.
+
+## What's Inside
+
+- **`index.html`** — Self-contained interactive web app (zero build step, ready for **GitHub Pages**):
+  - **Side-by-Side Web Comparator** with synchronized subgraph lenses (*Full Core Web*, *4/5/7g Late-Game Backbone*, *1–3g Early/Mid*, *Splash Backbone (`min_bp ≤ 2`)*, *Railroaded Pairs (`w ≥ 2`)*, and *Bipartite Shortcuts*), Dual-Ring & Community layouts, 5-tier TFT cost rings, and interactive cross-set **Trait Twin** highlighting.
+  - **All 19 Sets Small Multiples Gallery** with synchronized lenses and sorting by Verticality (`V7+/S5−`), Density, Modularity $Q$, Late-Game Connectivity, or Set Archetype.
+  - **Set Archetypes, 2D Structural Maps & 7-Year Timeline** contrasting *Wide Small-Trait Flex* sets (Sets 17–18) vs. *Hyper-Vertical 7+* sets (Sets 10–12) vs. *Mega-Roster Deep-Band* sets (Sets 16 & 19) vs. *Classic Rigid Grids* (Sets 1–3).
+  - **Trait Archetypes & Cross-Set Twin Finder** clustering all 448 core traits into 6 pure-structural templates with instant cosine-similarity twin search.
+- **[`docs/trait_web_exploration.md`](docs/trait_web_exploration.md)** — Full written Phase 1 structural exploration report covering all 19 main sets.
+- **`scripts/analyze.py`** — Zero-dependency Python 3 graph, modularity, bipartiteness, PCA, and k-means analysis pipeline.
+- **`scripts/prepare_web_data.py`** — Packs `analysis_results.json` into the lean `data/atlas_data.json` bundle embedded in `index.html`.
+- **`data/`** — Precomputed `analysis_results.json` and `atlas_data.json`.
+
+## Publishing on GitHub Pages
+
+1. Push this repository to GitHub.
+2. Open **Settings → Pages → Build and deployment**.
+3. Set **Source** to **Deploy from a branch**, select **`main`** and **`/ (root)`**, and save.
+4. Your interactive atlas will be live at `https://<your-username>.github.io/<repo-name>/` within a minute.
+
+## Data Sources
+
+- **Sets 1–18:** CommunityDragon (`raw.communitydragon.org`) historical patch archives (`9.21`–`14.22`, `12.2` for Set 6) and live client snapshot (`latest`).
+- **Set 19 (*Prismatic Tour*):** Riot Data Dragon (`16.23.1`) + LoLChess/Blitz validated bundle via [`nkhoit/tftkit`](https://github.com/nkhoit/tftkit).
