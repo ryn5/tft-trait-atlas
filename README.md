@@ -1,4 +1,4 @@
-# TFT Trait Web Atlas (Sets 1–19)
+# TFT Trait Atlas (Sets 1–19)
 
 An interactive structural graph atlas and data study comparing the **Trait-to-Trait projections** (`nodes = core multi-unit traits`, `edges = shared champions`) across **all 19 main Teamfight Tactics sets** (Set 1 through Set 19 — 448 core traits, 1,344 shared-champion links), enriched with champion gold costs and trait breakpoints.
 
@@ -10,9 +10,40 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
   - **Set Archetypes, 2D Structural Maps & 7-Year Timeline** contrasting *Wide Small-Trait Flex* sets (Sets 17–18) vs. *Hyper-Vertical 7+* sets (Sets 10–12) vs. *Mega-Roster Deep-Band* sets (Sets 16 & 19) vs. *Classic Rigid Grids* (Sets 1–3).
   - **Trait Archetypes & Cross-Set Twin Finder** clustering all 448 core traits into 6 pure-structural templates with instant cosine-similarity twin search.
 - **[`docs/trait_web_exploration.md`](docs/trait_web_exploration.md)** — Full written Phase 1 structural exploration report covering all 19 main sets.
-- **`scripts/analyze.py`** — Zero-dependency Python 3 graph, modularity, bipartiteness, PCA, and k-means analysis pipeline.
-- **`scripts/prepare_web_data.py`** — Packs `analysis_results.json` into the lean `data/atlas_data.json` bundle embedded in `index.html`.
-- **`data/`** — Precomputed `analysis_results.json` and `atlas_data.json`.
+- **[`scripts/analyze.py`](scripts/analyze.py)** — Zero-dependency Python 3 graph, modularity, bipartiteness, PCA, and k-means analysis pipeline.
+- **[`scripts/prepare_web_data.py`](scripts/prepare_web_data.py)** — Packs `data/processed/analysis_results.json` into the lean `data/processed/atlas_data.json` bundle embedded in `index.html`.
+- **`data/raw/`** — Raw merged 19-set dataset (`all_19_sets_raw_slim.json`).
+- **`data/processed/`** — Cleaned 19-set datasets (`all_19_sets_clean.json`, `all_19_sets_clean_slim.json`) and precomputed analysis outputs (`analysis_results.json`, `atlas_data.json`).
+
+## Project Structure
+
+```text
+.
+├── index.html                           # Self-contained interactive web app (GitHub Pages root)
+├── README.md
+├── data/
+│   ├── raw/
+│   │   └── all_19_sets_raw_slim.json    # Raw merged Sets 1–19 champions & traits
+│   └── processed/
+│       ├── all_19_sets_clean.json       # Cleaned Sets 1–19 dataset (pretty-printed)
+│       ├── all_19_sets_clean_slim.json  # Cleaned Sets 1–19 dataset (minified)
+│       ├── analysis_results.json        # Graph, PCA, similarity & k-means outputs
+│       └── atlas_data.json              # Compact payload embedded in index.html
+├── docs/
+│   └── trait_web_exploration.md         # Written Phase 1 structural exploration report
+└── scripts/
+    ├── analyze.py                       # Raw -> analysis_results.json pipeline
+    └── prepare_web_data.py              # analysis_results.json -> atlas_data.json packer
+```
+
+## Reproducing the Pipeline
+
+Both scripts require only Python 3 (standard library, zero external dependencies):
+
+```bash
+python3 scripts/analyze.py
+python3 scripts/prepare_web_data.py
+```
 
 ## Publishing on GitHub Pages
 
