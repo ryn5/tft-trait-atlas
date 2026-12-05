@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-TFT Set 19 (Prismatic Tour) Collab 1/2/3-Cost Reroll Comp Builder
+TFT Set 19 (Prismatic Tour) Collab 1/2/3c Reroll Comp Builder
 Uses the 40 preset Set 19 Collab champion combinations and all_19_sets_clean.json
-to solve optimal 1/2/3-cost reroll boards grouped by:
-  - 3 Collab (Level 6 pure 1-3g reroll boards + Level 7 cap)
-  - 5 Collab (Level 7 boards: Pure 1-3g 5-Collab vs. Lv7 4g-Anchor 5-Collab)
+to solve optimal 1/2/3c reroll boards grouped by:
+  - 3 Collab (Level 6 pure 1-3c reroll boards + Level 7 cap)
+  - 5 Collab (Level 7 boards: Pure 1-3c 5-Collab vs. Lv7 4c-Anchor 5-Collab)
 
 Respects Set 19 Unlock conditions, frontline/carry balance, and trait-web bridging.
 """
@@ -14,7 +14,7 @@ import os
 from collections import Counter
 from itertools import combinations
 
-# All 40 preset Set 19 Collab combinations (Sona 7g always has Collab at Lv 10, excluded from 1-3g reroll)
+# All 40 preset Set 19 Collab combinations (Sona 7c always has Collab at Lv 10, excluded from 1-3c reroll)
 COLLAB_GROUPS = [
     (1,  ["Taric", "Camille", "Ezreal", "Senna", "Tibbers", "Dr. Mundo"]),
     (2,  ["Gnar", "Camille", "Nasus", "Yuumi", "Shyvana"]),
@@ -58,7 +58,7 @@ COLLAB_GROUPS = [
     (40, ["Elise", "Karthus", "Qiyana", "K'Sante", "Ahri"]),
 ]
 
-# Set 19 unlock conditions for champions relevant to 1/2/3g reroll (and 4g 5-Collab anchors)
+# Set 19 unlock conditions for champions relevant to 1/2/3c reroll (and 4c 5-Collab anchors)
 UNLOCK_NOTES = {
     "Kobuko":    "2* Ziggs w/ 1 item",
     "Ashe":      "Beach Pop unit w/ 2 items",
@@ -87,15 +87,15 @@ FRONTLINE_UNITS = {
     "Garen", "Leona", "Shyvana", "Thresh", "Wukong", "Yorick", "Zac", "Alistar",
 }
 CARRY_UNITS = {
-    # 1-cost carries
+    # 1c carries
     "Gnar", "Katarina", "Kayn", "Varus", "Yunara", "Ziggs", "Zoe",
-    # 2-cost carries
+    # 2c carries
     "Annie", "Ashe", "Camille", "Ezreal", "Karthus", "Lucian", "Lux", "Qiyana",
     "Renata Glasc", "Samira", "Tristana",
-    # 3-cost carries
+    # 3c carries
     "Bard", "Briar", "Draven", "Evelynn", "Kai'Sa", "Malzahar", "Senna", "Swain",
     "Syndra", "Viego",
-    # 4-cost carries (for 5-Collab Lv7 anchor boards)
+    # 4c carries (for 5-Collab Lv7 anchor boards)
     "Ahri", "Aurora", "Graves", "Jhin", "Jinx", "Mel", "Vayne", "Xayah", "Yone", "Yuumi", "Locke",
 }
 # Dedicated damage traits (buffing carry output)
@@ -235,7 +235,7 @@ def score_board(board, collab_core, collab_set, cmap, tmap, singletons, mode="3c
     primary_carry = None
     for u in collab_carries:
         u_active = [t for t in cmap[u]["traits"] if t in active and not (t in ("Heartsteel", "R&B") and active[t][1] == 1)]
-        # Prefer 2g/3g Collab carries (or 1g with both traits active)
+        # Prefer 2c/3c Collab carries (or 1c with both traits active)
         cb = len(u_active) * 5.0 + (2.0 if cmap[u]["cost"] in (2, 3) else 1.0)
         if len(u_active) == len(cmap[u]["traits"]):
             cb += 3.5
@@ -323,7 +323,7 @@ def unlock_notes_for_board(board):
 
 
 def solve_best_3collab(idx, group, cmap, tmap, singletons, all_low_units):
-    """Find best Level 6 (pure 1-3g) 3-Collab reroll comp, plus best per-tier highlight."""
+    """Find best Level 6 (pure 1-3c) 3-Collab reroll comp, plus best per-tier highlight."""
     collab_set = set(group)
     low_collab = [u for u in group if cmap[u]["cost"] <= 3]
 
@@ -334,7 +334,7 @@ def solve_best_3collab(idx, group, cmap, tmap, singletons, all_low_units):
         core_set = set(core)
         core_traits = {t for u in core for t in cmap[u]["traits"]}
 
-        # Candidate flex units: strictly 1-3g non-Collab units that share >=1 trait with core (or Annie if Tibbers)
+        # Candidate flex units: strictly 1-3c non-Collab units that share >=1 trait with core (or Annie if Tibbers)
         cands = []
         for u in all_low_units:
             if u in collab_set or u == "Seraphine":
@@ -374,10 +374,10 @@ def solve_best_3collab(idx, group, cmap, tmap, singletons, all_low_units):
 
 def solve_best_5collab(idx, group, cmap, tmap, singletons, all_low_units):
     """
-    Build Level 7 (5 Collab + 2 low-cost 1-3g bridge units) reroll comp.
-    - Pure 1-3g 5-Collab if >=5 units in group are <=3g (13 combinations!)
-    - Lv7 4g-Anchor 5-Collab if 4 units are <=3g + a 4g unit (26 combinations)
-    - Lv7/8 Dual-4g 5-Collab if 3 units are <=3g + two 4g units (#02)
+    Build Level 7 (5 Collab + 2 low-cost 1-3c bridge units) reroll comp.
+    - Pure 1-3c 5-Collab if >=5 units in group are <=3c (13 combinations!)
+    - Lv7 4c-Anchor 5-Collab if 4 units are <=3c + a 4c unit (26 combinations)
+    - Lv7/8 Dual-4c 5-Collab if 3 units are <=3c + two 4c units (#02)
     """
     collab_set = set(group)
     low_collab = [u for u in group if cmap[u]["cost"] <= 3]
@@ -398,7 +398,7 @@ def solve_best_5collab(idx, group, cmap, tmap, singletons, all_low_units):
         core_set = set(core)
         core_traits = {t for u in core for t in cmap[u]["traits"]}
 
-        # Candidate flex units: strictly 1-3g non-Collab units sharing >=1 trait with core (or Annie if Tibbers)
+        # Candidate flex units: strictly 1-3c non-Collab units sharing >=1 trait with core (or Annie if Tibbers)
         cands = []
         for u in all_low_units:
             if u in collab_set or u == "Seraphine":
@@ -443,7 +443,7 @@ def fmt_units(units, collab_core, cmap):
     for u in units:
         c = cmap[u]["cost"]
         tag = "*" if u in collab_core else ""
-        out.append(f"{u}{tag} ({c}g)")
+        out.append(f"{u}{tag} ({c}c)")
     return ", ".join(out)
 
 
@@ -486,29 +486,29 @@ def main():
         json.dump(out_data, f, indent=2)
 
     print(f"Saved {out_json}")
-    print("\n=== TOP 10 3-COLLAB REROLL COMPS (Lv 6 Pure 1/2/3-Cost) ===")
+    print("\n=== TOP 10 3-COLLAB REROLL COMPS (Lv 6 Pure 1/2/3c) ===")
     top3 = sorted(out_data["groups"], key=lambda g: g["best_3collab"]["score"], reverse=True)[:10]
     for g in top3:
         r = g["best_3collab"]
-        print(f"#{g['id']:02d} [Score {r['score']:>5.1f} | {r['reroll_tier']}] Carry: {r['primary_carry']}({cmap[r['primary_carry']]['cost']}g)")
+        print(f"#{g['id']:02d} [Score {r['score']:>5.1f} | {r['reroll_tier']}] Carry: {r['primary_carry']}({cmap[r['primary_carry']]['cost']}c)")
         print(f"    Board (6): {fmt_units(r['board'], set(r['collab_core']), cmap)}")
         print(f"    Traits ({r['n_active_non_unique']}): {fmt_traits(r['active_traits'])}  [dead={r['dead_slots']}]")
         if r["unlocks"]:
             print(f"    Unlocks: {r['unlocks']}")
 
-    print("\n=== ALL 13 PURE 1/2/3-COST 5-COLLAB COMPS (Lv 7, Zero 4-Costs) ===")
+    print("\n=== ALL 13 PURE 1/2/3c 5-COLLAB COMPS (Lv 7, Zero 4c) ===")
     for g in sorted(pure5, key=lambda g: g["best_5collab"]["score"], reverse=True):
         r = g["best_5collab"]
-        print(f"#{g['id']:02d} [Score {r['score']:>5.1f}] Carry: {r['primary_carry']}({cmap[r['primary_carry']]['cost']}g)")
+        print(f"#{g['id']:02d} [Score {r['score']:>5.1f}] Carry: {r['primary_carry']}({cmap[r['primary_carry']]['cost']}c)")
         print(f"    Board (7): {fmt_units(r['board'], set(r['collab_core']), cmap)}")
         print(f"    Traits ({r['n_active_non_unique']}): {fmt_traits(r['active_traits'])}  [dead={r['dead_slots']}]")
         if r["unlocks"]:
             print(f"    Unlocks: {r['unlocks']}")
 
-    print("\n=== TOP 10 Lv7 4g-ANCHOR 5-COLLAB COMPS (Lv 7, 4 Low-Cost + 1 4g) ===")
+    print("\n=== TOP 10 Lv7 4c-ANCHOR 5-COLLAB COMPS (Lv 7, 4 Low-Cost + 1 4c) ===")
     for g in sorted(anchor5, key=lambda g: g["best_5collab"]["score"], reverse=True)[:10]:
         r = g["best_5collab"]
-        print(f"#{g['id']:02d} [Score {r['score']:>5.1f}] Carry: {r['primary_carry']}({cmap[r['primary_carry']]['cost']}g)")
+        print(f"#{g['id']:02d} [Score {r['score']:>5.1f}] Carry: {r['primary_carry']}({cmap[r['primary_carry']]['cost']}c)")
         print(f"    Board (7): {fmt_units(r['board'], set(r['collab_core']), cmap)}")
         print(f"    Traits ({r['n_active_non_unique']}): {fmt_traits(r['active_traits'])}  [dead={r['dead_slots']}]")
         if r["unlocks"]:

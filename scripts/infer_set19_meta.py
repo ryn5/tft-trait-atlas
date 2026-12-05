@@ -25,7 +25,7 @@ DATA_DIR = os.path.join(ROOT, "data", "processed")
 #    All champion names verified against all_19_sets_clean.json
 # ---------------------------------------------------------------------------
 HISTORICAL_COMPS = [
-    # Family A: 1/2-Cost Trait-Dense Reroll (Lv 6-7)
+    # Family A: 1/2c Trait-Dense Reroll (Lv 6-7)
     {"family": "A_LowCost_Reroll", "set": 6,  "name": "Yordle Arcanist Reroll",
      "champs": ["Ziggs", "Poppy", "Lulu", "Tristana", "Vex", "Swain", "Malzahar"]},
     {"family": "A_LowCost_Reroll", "set": 10, "name": "Emo Annie Spellweaver",
@@ -37,7 +37,7 @@ HISTORICAL_COMPS = [
     {"family": "A_LowCost_Reroll", "set": 14, "name": "Vayne Slayer Vanguard",
      "champs": ["Skarner", "Rhaast", "Vayne", "Jarvan IV", "Senna", "Leona", "Zed"]},
 
-    # Family B: 3-Cost Mid-Game Engine Reroll (Lv 7)
+    # Family B: 3c Mid-Game Engine Reroll (Lv 7)
     {"family": "B_3Cost_Reroll", "set": 10, "name": "Country Executioner Samira",
      "champs": ["Tahm Kench", "Katarina", "Amumu", "Samira", "Sett", "Urgot", "Vex"]},
     {"family": "B_3Cost_Reroll", "set": 10, "name": "Jazz Miss Fortune / Bard",
@@ -67,7 +67,7 @@ HISTORICAL_COMPS = [
     {"family": "C_Deep_Vertical", "set": 18, "name": "Blossom Spellweaver Ahri",
      "champs": ["Karma", "Yorick", "Yunara", "Master Yi", "Ahri", "Sett", "Alune", "Ashe"]},
 
-    # Family D: 4-Cost Duo-Carry Flex Web (Lv 8)
+    # Family D: 4c Duo-Carry Flex Web (Lv 8)
     {"family": "D_4Cost_Flex", "set": 6,  "name": "Sniper Clockwork Jhin",
      "champs": ["Camille", "Zilean", "Miss Fortune", "Taric", "Braum", "Janna", "Jhin", "Orianna"]},
     {"family": "D_4Cost_Flex", "set": 11, "name": "Fated Dryad Syndra",
@@ -94,7 +94,7 @@ HISTORICAL_COMPS = [
     # Family F: Fast-9 High-Cost Splash / Legendary Cap (Lv 9)
     {"family": "F_Fast9_Cap", "set": 6,  "name": "Socialite Legendary Kai'Sa",
      "champs": ["Taric", "Braum", "Janna", "Orianna", "Seraphine", "Galio", "Jayce", "Kai'Sa", "Yuumi"]},
-    {"family": "F_Fast9_Cap", "set": 11, "name": "Dragonlord Sage 5-Cost Cap",
+    {"family": "F_Fast9_Cap", "set": 11, "name": "Dragonlord Sage 5c Cap",
      "champs": ["Janna", "Diana", "Lee Sin", "Morgana", "Azir", "Irelia", "Rakan", "Udyr", "Wukong"]},
     {"family": "F_Fast9_Cap", "set": 14, "name": "Fast-9 Cyberboss / Dynamo Cap",
      "champs": ["Poppy", "Veigar", "Miss Fortune", "Ziggs", "Aurora", "Garen", "Kobuko", "Viego", "Zac"]},
@@ -102,17 +102,17 @@ HISTORICAL_COMPS = [
 
 FAMILY_META = {
     "A_LowCost_Reroll": {
-        "title": "1/2-Cost Trait-Dense Reroll (Lv 6–7)",
+        "title": "1/2c Trait-Dense Reroll (Lv 6–7)",
         "target_level": 7,
         "allowed_costs": {1, 2, 3},
         "max_4g": 1,
         "max_5g": 0,
         "min_low_12": 3,
         "min_depth": 3,
-        "desc": "Hyper-efficient low-cost reroll shells activating 5–6 synergies around 1g/2g carries & 3-trait glue.",
+        "desc": "Hyper-efficient low-cost reroll shells activating 5–6 synergies around 1c/2c carries & 3-trait glue.",
     },
     "B_3Cost_Reroll": {
-        "title": "3-Cost Mid-Game Engine Reroll (Lv 7)",
+        "title": "3c Mid-Game Engine Reroll (Lv 7)",
         "target_level": 7,
         "allowed_costs": {1, 2, 3, 4},
         "max_4g": 1,
@@ -128,10 +128,10 @@ FAMILY_META = {
         "min_depth": 5,
         "min_4plus": 2,
         "max_5g": 2,
-        "desc": "Classic 5/6/7-piece Band or Class vertical backed by a 2/4 frontline backbone and a 4g/5g capstone.",
+        "desc": "Classic 5/6/7-piece Band or Class vertical backed by a 2/4 frontline backbone and a 4c/5c capstone.",
     },
     "D_4Cost_Flex": {
-        "title": "4-Cost Duo-Carry Flex Web (Lv 8)",
+        "title": "4c Duo-Carry Flex Web (Lv 8)",
         "target_level": 8,
         "allowed_costs": {1, 2, 3, 4, 5},
         "min_4g": 3,
@@ -154,7 +154,7 @@ FAMILY_META = {
         "allowed_costs": {1, 2, 3, 4, 5, 7},
         "min_4plus": 4,
         "min_5plus": 2,
-        "desc": "High-cost Lv 9 cap boards layering 4/5/7-cost splashes (Gu Feng, R&B, Manager, and Smeech 9-trait unlock).",
+        "desc": "High-cost Lv 9 cap boards layering 4/5/7c splashes (Gu Feng, R&B, Manager, and Smeech 9-trait unlock).",
     },
 }
 
@@ -399,7 +399,7 @@ def set19_unlock_feasible(board_set, tc, active_core, level, cmap):
         return False
     if "Evelynn" in board_set and not (tc["K/DA"] >= 3 or tc["Renegade"] >= 3):
         return False
-    # 4-cost unlocks (require Lv7+ & natural board support)
+    # 4c unlocks (require Lv7+ & natural board support)
     if "Alune" in board_set and not (tc["Heartsteel"] >= 3 or tc["Prodigy"] >= 3):
         return False
     if "Jinx" in board_set and not (tc["Ionic Spark"] >= 3 or tc["Hitmaker"] >= 2):
@@ -416,7 +416,7 @@ def set19_unlock_feasible(board_set, tc, active_core, level, cmap):
         return False
     if "Zac" in board_set and not (tc["Beach Pop"] >= 3 or tc["Juggernaut"] >= 4):
         return False
-    # 5-cost unlocks
+    # 5c unlocks
     if "Akali" in board_set and not (tc["K/DA"] >= 4 or tc["True Damage"] >= 3):
         return False
     if "Aphelios" in board_set and not ("Alune" in board_set or "Yone" in board_set):
@@ -553,7 +553,7 @@ def search_set19_for_family(fam_key, target_z, means, stds, sets_by_num, arch_ma
             # Seed with 3-4 three-trait glue units so Bronze-for-Life webs emerge immediately
             board = rng.sample(glue3_pool, min(len(glue3_pool), rng.choice([3, 4])))
         elif fam_key == "F_Fast9_Cap" and seed_idx % 2 == 0:
-            # Seed Smeech 9-trait unlock shells with 3-trait glue + 4/5-cost splashes
+            # Seed Smeech 9-trait unlock shells with 3-trait glue + 4/5c splashes
             board = ["Smeech"] + rng.sample(glue3_pool, min(len(glue3_pool), 3))
         elif fam_key in ("A_LowCost_Reroll", "B_3Cost_Reroll"):
             take = min(len(t_units), rng.choice([2, 3]))
@@ -700,7 +700,7 @@ def main():
         print(f"\n=== {FAMILY_META[fk]['title']} ===")
         for i, c in enumerate(comps, 1):
             t_str = ", ".join(f"{v['bp']} {t}" for t, v in c["enc"]["active_core"].items())
-            b_str = ", ".join(f"{u}({s19_cmap[u]['cost']}g)" for u in c["board"])
+            b_str = ", ".join(f"{u}({s19_cmap[u]['cost']}c)" for u in c["board"])
             tw = c["closest_hist_twins"][0]
             print(f"  {i}. [Sim {c['sim']:.3f} | Eff {c['enc']['trait_efficiency']*100:.0f}%] {c['live_19_1b_status']}")
             print(f"     Carry: {c['primary_carry']} | Twin: Set {tw['set']} {tw['name']} ({tw['sim']:.3f})")

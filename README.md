@@ -7,20 +7,20 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
 ## What's Inside
 
 - **`index.html`** — Self-contained interactive web app (zero build step, ready for **GitHub Pages**):
-  - **Side-by-Side Web Comparator** with synchronized subgraph lenses (*Full Core Web*, *4/5/7g Late-Game Backbone*, *1–3g Early/Mid*, *Splash Backbone (`min_bp ≤ 2`)*, *Railroaded Pairs (`w ≥ 2`)*, and *Bipartite Shortcuts*), Dual-Ring & Community layouts, 5-tier TFT cost rings, and interactive cross-set **Trait Twin** highlighting.
+  - **Side-by-Side Web Comparator** with synchronized subgraph lenses (*Full Core Web*, *4/5/7c Late-Game Backbone*, *1–3c Early/Mid*, *Splash Backbone (`min_bp ≤ 2`)*, *Railroaded Pairs (`w ≥ 2`)*, and *Bipartite Shortcuts*), Dual-Ring & Community layouts, 5-tier TFT cost rings, and interactive cross-set **Trait Twin** highlighting.
   - **All 19 Sets Small Multiples Gallery** with synchronized lenses and sorting by Verticality (`V7+/S5−`), Density, Modularity $Q$, Late-Game Connectivity, or Set Archetype.
-  - **Set Archetypes, 2D Structural Maps & 7-Year Timeline** contrasting *Wide Small-Trait Flex* sets (Sets 17–18) vs. *Hyper-Vertical 7+* sets (Sets 10–12) vs. *Mega-Roster Deep-Band* sets (Sets 16 & 19) vs. *Classic Rigid Grids* (Sets 1–3).
+  - **Set Archetypes, 2D Structural Maps & 7-Year Timeline** contrasting *Tall Verticals* (Sets 10–12) vs. *Blended Web* (Sets 5, 6, 8, 14–16, 19) vs. *Small-Trait Pockets* (Sets 17–18) vs. *Classic Grid* (Sets 1–4).
   - **Trait Archetypes & Cross-Set Twin Finder** clustering all 448 core traits into 6 pure-structural templates with instant cosine-similarity twin search.
-  - **Set 19: Collab Reroll Finder (Separate Tool Tab)** — Interactive Stage 1–2 lobby detector across all 40 preset Set 19 Collab combinations, grouped into **3 Collab (Lv 6 pure 1–3g)** and **5 Collab (Lv 7)** reroll boards with carry-cost variants, MVP 3-trait bridge filters, and Set 19 Unlock badges.
+  - **Set 19: Collab Reroll Finder (Separate Tool Tab)** — Interactive Stage 1–2 lobby detector across all 40 preset Set 19 Collab combinations, grouped into **3 Collab (Lv 6 pure 1–3c)** and **5 Collab (Lv 7)** reroll boards with carry-cost variants, MVP 3-trait bridge filters, and Set 19 Unlock badges.
 - **Reports & Guides (`docs/`):**
   - [`docs/trait_web_exploration.md`](docs/trait_web_exploration.md) — Full written Phase 1 structural exploration report covering all 19 main sets.
   - [`docs/set19_meta_inference_report.md`](docs/set19_meta_inference_report.md) — Cross-set historical meta blueprint extraction (31 S/A-tier comps across Sets 6–18) projected onto Set 19 to infer validated & sleeper comps.
-  - [`docs/set19_collab_reroll_guide.md`](docs/set19_collab_reroll_guide.md) — Complete 40-combination Set 19 Collab 1/2/3-cost reroll reference grouped by 3 Collab and 5 Collab.
+  - [`docs/set19_collab_reroll_guide.md`](docs/set19_collab_reroll_guide.md) — Complete 40-combination Set 19 Collab 1/2/3c reroll reference grouped by 3 Collab and 5 Collab.
 - **Pipelines (`scripts/`):**
   - [`scripts/analyze.py`](scripts/analyze.py) — Zero-dependency Python 3 graph, modularity, bipartiteness, PCA, and k-means analysis pipeline.
   - [`scripts/prepare_web_data.py`](scripts/prepare_web_data.py) — Packs `data/processed/analysis_results.json` into the lean `data/processed/atlas_data.json` bundle embedded in `index.html`.
   - [`scripts/infer_set19_meta.py`](scripts/infer_set19_meta.py) — Cross-set historical meta blueprint encoder & Set 19 subgraph inference engine.
-  - [`scripts/build_collab_reroll.py`](scripts/build_collab_reroll.py) — Set 19 Collab 1/2/3-cost reroll solver across all 40 preset combinations.
+  - [`scripts/build_collab_reroll.py`](scripts/build_collab_reroll.py) — Set 19 Collab 1/2/3c reroll solver across all 40 preset combinations.
 - **`data/raw/`** — Raw merged 19-set dataset (`all_19_sets_raw_slim.json`).
 - **`data/processed/`** — Cleaned 19-set datasets (`all_19_sets_clean.json`, `all_19_sets_clean_slim.json`) and precomputed analysis outputs (`analysis_results.json`, `atlas_data.json`, `set19_inferred_meta.json`, `collab_reroll_comps.json`, `collab_web_data.json`).
 
@@ -49,7 +49,7 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
     ├── analyze.py                         # Raw -> analysis_results.json pipeline
     ├── prepare_web_data.py                # analysis_results.json -> atlas_data.json packer
     ├── infer_set19_meta.py                # Historical meta blueprint -> Set 19 comp inference
-    └── build_collab_reroll.py             # 40-lobby Set 19 Collab 1/2/3-cost reroll solver
+    └── build_collab_reroll.py             # 40-lobby Set 19 Collab 1/2/3c reroll solver
 ```
 
 ## Reproducing the Pipeline
