@@ -1,5 +1,7 @@
 # TFT Trait Atlas (Sets 1–19)
 
+**Live Site:** [https://ryn5.github.io/tft-trait-atlas/](https://ryn5.github.io/tft-trait-atlas/)
+
 An interactive structural graph atlas and data study comparing the **Trait-to-Trait projections** (`nodes = core multi-unit traits`, `edges = shared champions`) across **all 19 main Teamfight Tactics sets** (Set 1 through Set 19 — 448 core traits, 1,344 shared-champion links), enriched with champion gold costs and trait breakpoints.
 
 ## What's Inside
@@ -50,7 +52,7 @@ python3 scripts/prepare_web_data.py
 1. Push this repository to GitHub.
 2. Open **Settings → Pages → Build and deployment**.
 3. Set **Source** to **Deploy from a branch**, select **`main`** and **`/ (root)`**, and save.
-4. Your interactive atlas will be live at `https://<your-username>.github.io/<repo-name>/` within a minute.
+4. Your interactive atlas will be live at `https://<your-username>.github.io/<repo-name>/` within a minute (this repository is deployed at [https://ryn5.github.io/tft-trait-atlas/](https://ryn5.github.io/tft-trait-atlas/)).
 
 ## Data Sources
 
