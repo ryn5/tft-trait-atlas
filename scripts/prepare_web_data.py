@@ -26,23 +26,22 @@ TRAIT_ARCHETYPES = {
 }
 
 SET_ARCHETYPE_META = {
-    "Hyper-Vertical 7+":  {"color": "#d97706", "desc": "Tall 7+/9+ breakpoint focus with few small (<=5) traits (V7+/S5- >= 1.1)."},
-    "Modern Wide Flex":   {"color": "#0d9488", "desc": "Wide small-trait webs (41-52% cap at <=5) wired together by 3-core glue units."},
-    "Mega-Roster":        {"color": "#2563eb", "desc": "94-100 champion rosters with 20+ singletons and 15-18 deep 7+-unit traits."},
-    "Balanced Dense Flex":{"color": "#16a34a", "desc": "Mid-curve verticality with record-high graph density and lowest modularity."},
-    "Classic Rigid Grid": {"color": "#64748b", "desc": "Early Origin x Class bipartite grids with sparse webs, low 3-core glue, and weight-3 pairs."},
+    "Hyper-Vertical 7+":   {"color": "#d97706", "desc": "Sets focused on deep vertical traits (7–10+ breakpoints) with very few small splash traits. Boards usually commit hard to one main trait and chase emblems to hit prismatic caps."},
+    "Balanced Dense Flex": {"color": "#16a34a", "desc": "Balanced mix of tall vertical traits and small splash traits inside an ultra-connected, low-modularity web—supporting both deep verticals and smooth late-game pivots."},
+    "Modern Wide Flex":    {"color": "#0d9488", "desc": "Sets where roughly half the traits cap at 5 or fewer units, wired together by multi-trait glue champions. Easy to mix small 2- and 3-piece synergies instead of locking into one vertical."},
+    "Classic Rigid Grid":  {"color": "#64748b", "desc": "Early TFT sets built like a clean Origin × Class grid with very few 3-trait glue units and occasional 3-unit shared pairs, making comps clearly separated and less splash-heavy."},
 }
+
+UNLOCK_ROSTER_SETS = {16, 19}
 
 
 def classify_set_archetype(num, m):
-    if num in (16, 19):
-        return "Mega-Roster"
     if num in (1, 2, 3, 4):
         return "Classic Rigid Grid"
-    if num == 14:
-        return "Balanced Dense Flex"
     if m["v7_to_s5_ratio"] >= 1.1:
         return "Hyper-Vertical 7+"
+    if m["v7_to_s5_ratio"] >= 0.75:
+        return "Balanced Dense Flex"
     return "Modern Wide Flex"
 
 
@@ -127,6 +126,7 @@ def main():
             "title": s["title"],
             "patch": s["patch"],
             "arch": arch,
+            "unlocks": num in UNLOCK_ROSTER_SETS,
             "pca": [round(pca_pt["x"], 3), round(pca_pt["y"], 3)],
             "singletons": s["singletons"],
             "glue3": [[n, c, ts] for n, c, ts in s["three_core_champs"]],
