@@ -26,23 +26,23 @@ TRAIT_ARCHETYPES = {
 }
 
 SET_ARCHETYPE_META = {
-    "Hyper-Vertical 7+":   {"color": "#d97706", "desc": "Sets focused on deep vertical traits (7–10+ breakpoints) with very few small splash traits. Boards usually commit hard to one main trait and chase emblems to hit prismatic caps."},
-    "Balanced Dense Flex": {"color": "#16a34a", "desc": "Balanced mix of tall vertical traits and small splash traits inside an ultra-connected, low-modularity web—supporting both deep verticals and smooth late-game pivots."},
-    "Modern Wide Flex":    {"color": "#0d9488", "desc": "Sets where roughly half the traits cap at 5 or fewer units, wired together by multi-trait glue champions. Easy to mix small 2- and 3-piece synergies instead of locking into one vertical."},
-    "Classic Rigid Grid":  {"color": "#64748b", "desc": "Early TFT sets built like a clean Origin × Class grid with very few 3-trait glue units and occasional 3-unit shared pairs, making comps clearly separated and less splash-heavy."},
+    "Hyper-Vertical 7+":  {"color": "#d97706", "desc": "Built around chasing tall 7- or 9-piece vertical traits, with very few small splash traits. Boards usually commit hard to one main trait and hunt emblems to cap out."},
+    "Open Late-Game Flex":{"color": "#0d9488", "desc": "Open, low-modularity webs where 4- and 5-cost champions connect nearly the entire set (79–96%), making late-game pivots and multi-trait splashes flow smoothly."},
+    "Pocket Wide Flex":   {"color": "#2563eb", "desc": "Packed with small 2–5 piece traits grouped into separate neighborhoods, with a less connected 4/5-cost late game (56–61%). Rewards piecing together compact mini-combos."},
+    "Classic Rigid Grid": {"color": "#64748b", "desc": "Early TFT sets built like a clean Origin × Class grid with very few 3-trait glue units and clearly separated comp lines."},
 }
 
 UNLOCK_ROSTER_SETS = {16, 19}
 
 
 def classify_set_archetype(num, m):
-    if num in (1, 2, 3, 4):
+    if m["modularity"] >= 0.30 and m["pct_3core_champs"] < 0.10:
         return "Classic Rigid Grid"
     if m["v7_to_s5_ratio"] >= 1.1:
         return "Hyper-Vertical 7+"
-    if m["v7_to_s5_ratio"] >= 0.75:
-        return "Balanced Dense Flex"
-    return "Modern Wide Flex"
+    if m["modularity"] >= 0.26 and m["late_lcc_ratio"] < 0.70:
+        return "Pocket Wide Flex"
+    return "Open Late-Game Flex"
 
 
 def main():
