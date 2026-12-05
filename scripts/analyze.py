@@ -43,7 +43,7 @@ SET_TITLES = {
 # Dual-form 1-champion unique traits (represented as 2 unit objects in client data)
 FORCED_SINGLETON_TRAITS = {
     (10, "Breakout"),  # Akali (K/DA <-> True Damage)
-    (11, "Lovers"),    # Xayah & Rakan (1 shared 5-cost unit)
+    (11, "Lovers"),    # Xayah & Rakan (1 shared 5c unit)
 }
 
 
@@ -93,7 +93,7 @@ def clean_set(raw_set):
         cost = c.get("cost", 0)
         name = (c.get("name") or "").strip()
 
-        # Set 2 Lux (10 elemental 7-cost clones) -> 1 wildcard Lux (Avatar)
+        # Set 2 Lux (10 elemental 7c clones) -> 1 wildcard Lux (Avatar)
         if num == 2 and (name == "Lux" or "Lux" in api):
             if not seen_set2_lux:
                 seen_set2_lux = True
@@ -167,7 +167,7 @@ def clean_set(raw_set):
         tdef = trait_defs[tname]
         bps = tdef["breakpoints"]
         costs = [c["cost"] for c in clist]
-        # Treat 7-cost unlockables as 5-cost gold tier for 5-tier color rings, while preserving true mean_cost
+        # Treat 7c unlockables as 5c gold tier for 5-tier color rings, while preserving true mean_cost
         capped_costs = [min(c, 5) for c in costs]
         is_sing = (len(clist) == 1) or ((num, tname) in FORCED_SINGLETON_TRAITS)
         info = {
@@ -800,7 +800,7 @@ def main():
         means = {f: sum(m["profile"][f] for m in members) / len(members) for f in trait_features}
         exemplars = sorted(idxs, key=lambda i: euclid(t_z[i], centers[ci]))[:7]
         ex_str = ", ".join(
-            f"{trait_rows[i]['set']} {trait_rows[i]['trait']}({trait_rows[i]['profile']['unit_count']}u,{'/'.join(map(str, trait_rows[i]['profile']['breakpoints']))})"
+            f"{trait_rows[i]['set']} {trait_rows[i]['trait']}({trait_rows[i]['profile']['unit_count']} units,{'/'.join(map(str, trait_rows[i]['profile']['breakpoints']))})"
             for i in exemplars
         )
         clusters.append((ci, len(members), means, ex_str))
@@ -837,10 +837,10 @@ def main():
             key=lambda x: -x[0]
         )
         top5 = [
-            f"{trait_rows[j]['set']} {trait_rows[j]['trait']}({sim:.2f}; {trait_rows[j]['profile']['unit_count']}u,{'/'.join(map(str, trait_rows[j]['profile']['breakpoints']))},c={trait_rows[j]['profile']['mean_cost']:.1f})"
+            f"{trait_rows[j]['set']} {trait_rows[j]['trait']}({sim:.2f}; {trait_rows[j]['profile']['unit_count']} units,{'/'.join(map(str, trait_rows[j]['profile']['breakpoints']))},c={trait_rows[j]['profile']['mean_cost']:.1f})"
             for sim, j in sims[:5]
         ]
-        print(f"  {q_set} {q_trait} ({qp['unit_count']}u, {'/'.join(map(str, qp['breakpoints']))}, c={qp['mean_cost']:.1f}):")
+        print(f"  {q_set} {q_trait} ({qp['unit_count']} units, {'/'.join(map(str, qp['breakpoints']))}, c={qp['mean_cost']:.1f}):")
         print("    -> " + " | ".join(top5))
 
     # Save complete export for Phase 2!
