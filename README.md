@@ -1,4 +1,4 @@
-# TFT Trait Web Atlas (Sets 1–19)
+# TFT Trait Atlas (Sets 1–19)
 
 An interactive structural graph atlas and data study comparing the **Trait-to-Trait projections** (`nodes = core multi-unit traits`, `edges = shared champions`) across **all 19 main Teamfight Tactics sets** (Set 1 through Set 19 — 448 core traits, 1,344 shared-champion links), enriched with champion gold costs and trait breakpoints.
 

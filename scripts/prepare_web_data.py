@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pack analysis_results.json into a lean, ultra-fast JSON payload for the TFT Trait Web Atlas web app.
+Pack analysis_results.json into a lean, ultra-fast JSON payload for the TFT Trait Atlas web app.
 Includes all 19 main sets (Sets 1-19), 448 core traits, edges with champion rosters & costs,
 standardized 14-D trait vectors for instant client-side Trait Twin cosine similarity,
 PCA coordinates, Set Archetypes, and Set-to-Set similarity scores.
