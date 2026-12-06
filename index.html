@@ -2929,6 +2929,36 @@
       });
     }
 
+    const S19_CLASSES = new Set([
+      'Arcanist', 'Bodyguard', 'Choreographer', 'Encore', 'Frontman', 'Hitmaker',
+      'Juggernaut', 'Manager', 'Prodigy', 'Renegade', 'Slayer', 'Swiftstriker', 'Trickshot',
+    ]);
+    const S19_FRONTLINE_CLASSES = new Set(['Bodyguard', 'Frontman', 'Juggernaut']);
+
+    function splitS19Traits(items) {
+      const origins = [];
+      const classes = [];
+      for (const item of items) {
+        if (S19_CLASSES.has(item.t)) classes.push(item);
+        else origins.push(item);
+      }
+      origins.sort((a, b) => {
+        if (a.isSing !== b.isSing) return a.isSing - b.isSing;
+        if (b.bp !== a.bp) return b.bp - a.bp;
+        if (b.cnt !== a.cnt) return b.cnt - a.cnt;
+        return a.t.localeCompare(b.t);
+      });
+      classes.sort((a, b) => {
+        const af = S19_FRONTLINE_CLASSES.has(a.t) ? 1 : 0;
+        const bf = S19_FRONTLINE_CLASSES.has(b.t) ? 1 : 0;
+        if (af !== bf) return bf - af;
+        if (b.bp !== a.bp) return b.bp - a.bp;
+        if (b.cnt !== a.cnt) return b.cnt - a.cnt;
+        return a.t.localeCompare(b.t);
+      });
+      return { origins, classes };
+    }
+
     function renderCompBlockHTML(g, comp, kind) {
       const coreSet = new Set(comp.cc);
       const pc = comp.pc;
@@ -2960,7 +2990,7 @@
         }
       }
 
-      const traitPills = comp.tr.map(([t, bp]) => {
+      const renderCollabPill = ([t, bp]) => {
         const isC = t === 'Collab';
         const holders = selTraitHolders.get(t);
         const cls = isC
@@ -2970,7 +3000,13 @@
             : 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]');
         const tipAttr = holders ? ` title="From selected: ${escAttr(holders.join(', '))}"` : '';
         return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${t}</span>`;
-      }).join('');
+      };
+
+      const { origins: originTr, classes: classTr } = splitS19Traits(comp.tr.map(([t, bp]) => ({ t, bp, cnt: bp, isSing: 0 })));
+      const traitRowsHTML = `<div class="space-y-1 pt-1">
+        ${originTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-medium text-[var(--muted-foreground)] w-11 shrink-0">Origins</span>${originTr.map(x => renderCollabPill([x.t, x.bp])).join('')}</div>` : ''}
+        ${classTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-medium text-[var(--muted-foreground)] w-11 shrink-0">Classes</span>${classTr.map(x => renderCollabPill([x.t, x.bp])).join('')}</div>` : ''}
+      </div>`;
 
       const ulEntries = Object.entries(comp.ul || {});
       const ulCls = 'bg-[var(--secondary)] text-[var(--muted-foreground)] border-[var(--border)]';
@@ -3005,9 +3041,7 @@
         <div class="flex flex-wrap gap-2.5 pt-1">
           ${comp.b.map(u => renderChampChipHTML(u, coreSet.has(u), u === pc)).join('')}
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 pt-1">
-          ${traitPills}
-        </div>
+        ${traitRowsHTML}
         <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--border)]/70">
           ${unlockHTML}
         </div>
@@ -4067,7 +4101,7 @@
         }
       }
 
-      const traitPills = comp.tr.map(([t, bp, cnt, isSing, isFront, isSplash1]) => {
+      const renderFcPill = ({ t, bp, isSing, isSplash1 }) => {
         const holders = selTraitHolders.get(t);
         let cls = 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
         if (holders) {
@@ -4081,7 +4115,15 @@
         }
         const tipAttr = holders ? ` title="From selected: ${escAttr(holders.join(', '))}"` : '';
         return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${t}</span>`;
-      }).join('');
+      };
+
+      const { origins: originTr, classes: classTr } = splitS19Traits(
+        comp.tr.map(([t, bp, cnt, isSing, isFront, isSplash1]) => ({ t, bp, cnt, isSing, isSplash1 }))
+      );
+      const traitRowsHTML = `<div class="space-y-1 pt-1">
+        ${originTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-medium text-[var(--muted-foreground)] w-11 shrink-0">Origins</span>${originTr.map(renderFcPill).join('')}</div>` : ''}
+        ${classTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-medium text-[var(--muted-foreground)] w-11 shrink-0">Classes</span>${classTr.map(renderFcPill).join('')}</div>` : ''}
+      </div>`;
 
       const ulEntries = Object.entries(comp.ul || {});
       const ulCls = 'bg-[var(--secondary)] text-[var(--muted-foreground)] border-[var(--border)]';
@@ -4113,7 +4155,7 @@
           </div>
         </div>
         <div class="flex flex-wrap gap-2.5 pt-1">${champsHTML}</div>
-        <div class="flex flex-wrap items-center gap-1.5 pt-1">${traitPills}</div>
+        ${traitRowsHTML}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)]/70">
           <div class="flex flex-wrap items-center gap-1.5">${unlockHTML}</div>
           <span class="text-[11px] text-[var(--muted-foreground)]">${addNote}${shapeNote} · ${comp.avgCost.toFixed(1)}c avg · ${comp.corePct}% core active</span>
