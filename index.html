@@ -2996,7 +2996,7 @@
         const cls = isC
           ? 'font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
           : (holders
-            ? 'font-semibold bg-teal-500/15 border-teal-500/50 text-teal-700 dark:text-teal-300'
+            ? 'font-semibold bg-[var(--secondary)] border-[var(--foreground)]/45 text-[var(--foreground)]'
             : 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]');
         const tipAttr = holders ? ` title="From selected: ${escAttr(holders.join(', '))}"` : '';
         return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${t}</span>`;
@@ -3004,8 +3004,8 @@
 
       const { origins: originTr, classes: classTr } = splitS19Traits(comp.tr.map(([t, bp]) => ({ t, bp, cnt: bp, isSing: 0 })));
       const traitRowsHTML = `<div class="space-y-1 pt-1">
-        ${originTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-medium text-[var(--muted-foreground)] w-11 shrink-0">Origins</span>${originTr.map(x => renderCollabPill([x.t, x.bp])).join('')}</div>` : ''}
-        ${classTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-medium text-[var(--muted-foreground)] w-11 shrink-0">Classes</span>${classTr.map(x => renderCollabPill([x.t, x.bp])).join('')}</div>` : ''}
+        ${originTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-semibold text-[var(--foreground)] w-11 shrink-0">Origins</span>${originTr.map(x => renderCollabPill([x.t, x.bp])).join('')}</div>` : ''}
+        ${classTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-semibold text-[var(--foreground)] w-11 shrink-0">Classes</span>${classTr.map(x => renderCollabPill([x.t, x.bp])).join('')}</div>` : ''}
       </div>`;
 
       const ulEntries = Object.entries(comp.ul || {});
@@ -4111,7 +4111,7 @@
         } else if (isSing) {
           cls = 'bg-[var(--background)] border-[var(--border)]/80 text-[var(--muted-foreground)]';
         } else if (bp >= 4 && !isSplash1) {
-          cls = 'font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]';
+          cls = 'font-semibold bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
         }
         const tipAttr = holders ? ` title="From selected: ${escAttr(holders.join(', '))}"` : '';
         return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${t}</span>`;
@@ -4121,8 +4121,8 @@
         comp.tr.map(([t, bp, cnt, isSing, isFront, isSplash1]) => ({ t, bp, cnt, isSing, isSplash1 }))
       );
       const traitRowsHTML = `<div class="space-y-1 pt-1">
-        ${originTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-medium text-[var(--muted-foreground)] w-11 shrink-0">Origins</span>${originTr.map(renderFcPill).join('')}</div>` : ''}
-        ${classTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-medium text-[var(--muted-foreground)] w-11 shrink-0">Classes</span>${classTr.map(renderFcPill).join('')}</div>` : ''}
+        ${originTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-semibold text-[var(--foreground)] w-11 shrink-0">Origins</span>${originTr.map(renderFcPill).join('')}</div>` : ''}
+        ${classTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-semibold text-[var(--foreground)] w-11 shrink-0">Classes</span>${classTr.map(renderFcPill).join('')}</div>` : ''}
       </div>`;
 
       const ulEntries = Object.entries(comp.ul || {});
