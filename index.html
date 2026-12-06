@@ -181,24 +181,6 @@
       border: 1.5px solid var(--card);
       pointer-events: none;
     }
-    .champ-badge-carry {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      padding: 0 3px;
-      height: 14px;
-      border-radius: 9999px;
-      background: #e11d48;
-      color: #ffffff;
-      font-size: 8px;
-      font-weight: 800;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1.5px solid var(--card);
-      pointer-events: none;
-    }
     .champ-badge-corner {
       position: absolute;
       bottom: -4px;
@@ -599,7 +581,6 @@
         <div id="collabIconLegend" class="pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
           <span><strong class="text-[var(--foreground)]">Icon Guide:</strong> Border color = gold cost (1c–5c)</span>
           <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] bg-[var(--primary)] text-[var(--primary-foreground)] align-middle mr-0.5">★</span> Collab unit</span>
-          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-rose-600 text-white align-middle mr-0.5">C</span> Primary carry</span>
           <span class="ml-auto hidden sm:inline">Hover any icon for name &amp; traits</span>
         </div>
       </div>
@@ -684,7 +665,6 @@
         <div id="fcIconLegend" class="pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
           <span><strong class="text-[var(--foreground)]">Icon Guide:</strong> Border color = gold cost (1c–5c)</span>
           <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] text-white align-middle mr-0.5" style="background:#c94bb3">★</span> Selected 4c core</span>
-          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-rose-600 text-white align-middle mr-0.5">C</span> Primary carry</span>
           <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold text-gray-900 align-middle mr-0.5" style="background:#d99b1e">+9</span> Lv 9 addition</span>
           <span class="ml-auto hidden sm:inline">Hover any icon for name, traits &amp; unlock</span>
         </div>
@@ -890,7 +870,6 @@
         interactive ? 'is-interactive' : '',
         selected ? 'is-selected' : '',
         (!selected && isSynergy) ? 'is-synergy' : '',
-        isCarry ? 'is-carry' : '',
         dimmed ? 'is-dimmed' : '',
         extraClass,
       ].filter(Boolean).join(' ');
@@ -903,7 +882,6 @@
         showCollabStar ? '<span class="champ-badge-collab">★</span>'
           : (showCoreStar ? '<span class="champ-badge-core">★</span>'
             : (isLv9Add ? '<span class="champ-badge-lv9">+9</span>' : '')),
-        isCarry ? '<span class="champ-badge-carry">C</span>' : '',
         badgeText ? `<span class="champ-badge-corner">${escAttr(badgeText)}</span>` : '',
       ].join('');
 
