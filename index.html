@@ -603,7 +603,6 @@
           <span><strong class="text-[var(--foreground)]">Icon Guide:</strong> Border color = gold cost (1c–5c)</span>
           <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] bg-[var(--primary)] text-[var(--primary-foreground)] align-middle mr-0.5">★</span> Collab unit</span>
           <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-amber-500 text-gray-900 align-middle mr-0.5">C</span> Primary carry (gold ring)</span>
-          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded text-[8.5px] font-mono font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] align-middle mr-0.5">3T</span> 3-Trait glue</span>
           <span class="ml-auto hidden sm:inline">Hover any icon for name &amp; traits</span>
         </div>
       </div>
@@ -689,7 +688,6 @@
           <span><strong class="text-[var(--foreground)]">Icon Guide:</strong> Border color = gold cost (1c–5c)</span>
           <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] text-white align-middle mr-0.5" style="background:#c94bb3">★</span> Selected 4c core</span>
           <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-amber-500 text-gray-900 align-middle mr-0.5">C</span> Primary carry (gold ring)</span>
-          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded text-[8.5px] font-mono font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] align-middle mr-0.5">3T</span> 3-Trait glue</span>
           <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold text-gray-900 align-middle mr-0.5" style="background:#d99b1e">+9</span> Lv 9 addition</span>
           <span class="ml-auto hidden sm:inline">Hover any icon for name, traits &amp; unlock</span>
         </div>
@@ -877,7 +875,6 @@
         isSynergy = false,
         isLv9Add = false,
         isCarry = false,
-        is3T = false,
         selected = false,
         dimmed = false,
         interactive = false,
@@ -910,7 +907,7 @@
           : (showCoreStar ? '<span class="champ-badge-core">★</span>'
             : (isLv9Add ? '<span class="champ-badge-lv9">+9</span>' : '')),
         isCarry ? '<span class="champ-badge-carry">C</span>' : '',
-        badgeText ? `<span class="champ-badge-corner">${escAttr(badgeText)}</span>` : (is3T ? '<span class="champ-badge-corner">3T</span>' : ''),
+        badgeText ? `<span class="champ-badge-corner">${escAttr(badgeText)}</span>` : '',
       ].join('');
 
       return `<span class="${cls}" style="--cost-color:${col};border-color:${col};"${tipAttrs} aria-label="${escAttr(name)} (${cost}c)">` +
@@ -2951,7 +2948,6 @@
         isCollab,
         showCollabStar: isCollab,
         isCarry,
-        is3T: info.g3,
         interactive: true,
         tip: true,
         tipRole: 'board',
@@ -3904,7 +3900,6 @@
           showCoreStar: isCore,
           isLv9Add: isAdd9 && !isCore,
           isCarry: u === pc,
-          is3T: !!info.g3,
           interactive: true,
           tip: true,
           tipRole: 'fcboard',
@@ -4106,7 +4101,6 @@
             isCore: isSel,
             showCoreStar: isSel,
             isSynergy: sharedWithSel.length > 0 && matchesQuery,
-            is3T: !!info.g3,
             selected: isSel,
             dimmed: isDimmed,
             interactive: true,
