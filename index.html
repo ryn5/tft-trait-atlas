@@ -622,11 +622,11 @@
               <h2 class="text-sm sm:text-base font-semibold tracking-tight">4-Cost Comp Builder</h2>
             </div>
             <p class="text-xs text-[var(--muted-foreground)] max-w-3xl">
-              Select <strong>1, 2, or 3 four-cost champions</strong> you want to build around, and the live solver generates fitting <strong>Level 8</strong> rolldown and <strong>Level 9</strong> cap boards—balancing frontline, trait bridges, 3-trait glue, and Set 19 Unlock requirements.
+              Select <strong>any four-cost champions</strong> you want to build around, and the live solver generates fitting <strong>Level 8</strong> rolldown and <strong>Level 9</strong> cap boards—balancing frontline, trait bridges, 3-trait glue, and Set 19 Unlock requirements.
             </p>
           </div>
           <div class="flex items-center gap-2">
-            <span id="fcMatchBadge" class="text-xs font-mono px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)]">0 / 3 selected</span>
+            <span id="fcMatchBadge" class="text-xs font-mono px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)]">0 selected</span>
             <button id="fcClearBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:border-[var(--primary)] hidden">Clear Picker</button>
           </div>
         </div>
@@ -637,7 +637,7 @@
         <!-- 4-Cost Picker -->
         <div class="pt-2.5 border-t border-[var(--border)] space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-medium text-[var(--muted-foreground)]">Core Picker — Click 1 to 3 four-cost champions (green ring = direct trait partner):</span>
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Core Picker — Click any four-cost champions to build around (green ring = direct trait partner):</span>
             <input id="fcSearch" type="text" placeholder="Search 4c champ or trait..."
               class="w-full sm:w-64 bg-[var(--background)] border border-[var(--border)] rounded-md px-2.5 py-1 text-xs text-[var(--foreground)]" />
           </div>
@@ -3229,6 +3229,17 @@
       const tIsSplash1 = coreTraitNames.map(t => (data.traits[t].bp[0] === 1 && data.traits[t].bp.length > 1) ? 1 : 0);
       const tMaxBp = coreTraitNames.map(t => data.traits[t].bp[data.traits[t].bp.length - 1]);
 
+      // True teamwide aura traits (still benefit the whole board even without a 4c/5c holder)
+      const TEAMWIDE_SET = new Set(['Jazz', 'Prodigy', 'Manager']);
+      const tIsTeamwide = coreTraitNames.map(t => TEAMWIDE_SET.has(t) ? 1 : 0);
+
+      // Dedicated 3c/4c/5c tanks (separates true frontline tanks from melee carries like Briar/Viego)
+      const TRUE_TANKS = new Set([
+        'Alistar', 'Garen', 'Leona', 'Shyvana', 'Thresh', 'Wukong', 'Yorick', 'Zac',
+        'Dr. Mundo', 'Mordekaiser', 'Nunu & Willump', 'Rell', 'Vi', 'Lee Sin',
+        'Amumu', 'Braum', 'Ekko', 'Galio', "K'Sante", 'Swain', 'Tibbers',
+      ]);
+
       const T_KDA = traitToId.get('K/DA');
       const T_TD = traitToId.get('True Damage');
       const T_FREE = traitToId.get('Freestyle');
@@ -3280,6 +3291,7 @@
 
       const uCost = new Uint8Array(N);
       const uFront = new Uint8Array(N);
+      const uTrueTank = new Uint8Array(N);
       const uCarry = new Uint8Array(N);
       const uGlue3 = new Uint8Array(N);
       const uHasUl = new Uint8Array(N);
@@ -3290,13 +3302,14 @@
       const uMask = new Array(N);
       const uUlCond = new Array(N);
       const traitUnits = Array.from({ length: T }, () => []);
-      const specialSeedUnits = [];
+      const highValueSeedUnits = [];
 
       for (let i = 0; i < N; i++) {
         const name = poolNames[i];
         const info = data.champs[name];
         uCost[i] = info.c;
         uFront[i] = info.f ? 1 : 0;
+        uTrueTank[i] = TRUE_TANKS.has(name) ? 1 : 0;
         uCarry[i] = info.k ? 1 : 0;
         uGlue3[i] = info.g3 ? 1 : 0;
         uHasUl[i] = info.ul ? 1 : 0;
@@ -3324,13 +3337,16 @@
         } else {
           for (const tid of cts) traitUnits[tid].push(i);
         }
-        if (uGlue3[i] || uCost[i] >= 4) specialSeedUnits.push(i);
+        if (uCost[i] >= 3) highValueSeedUnits.push(i);
       }
 
       const tc = new Int8Array(ALL_TRAITS.length);
+      const tcHigh = new Int8Array(T);
+      const tcMid = new Int8Array(T);
       const tBpHit = new Int8Array(T);
       const candSeen = new Uint8Array(N);
-      const COST_BONUS = [0, 0, 0.7, 1.6, 3.1, 4.8, 4.8, 5.5];
+      // Strong unit-quality curve: favors 3c/4c/5c over 1c/2c fillers without forcing 5+ four-costs
+      const COST_BONUS = [0, -5.5, -1.8, 6.0, 9.5, 14.0, 14.0, 16.0];
 
       function checkUnlock(uid, mask, level) {
         if (!uHasUl[uid]) return 2;
@@ -3365,23 +3381,43 @@
         }
       }
 
-      function scoreFast(board, mask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, isPartial) {
+      function scoreFast(board, mask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, isPartial, relaxed = false) {
         const len = board.length;
-        let n5c = 0, n4c = 0, nFront = 0, nCarry = 0, nGlue3 = 0;
+        let n5c = 0, n4c = 0, nLow12 = 0;
+        let nFront = 0, nCarry = 0;
+        let n4cCarry = 0, n4cTank = 0, n3cTank = 0, n3cCarry = 0;
         let hasAkali = false;
         tc.fill(0);
+        tcHigh.fill(0);
+        tcMid.fill(0);
 
         for (let i = 0; i < len; i++) {
           const u = board[i];
           const c = uCost[u];
           if (c >= 5) n5c++;
           else if (c === 4) n4c++;
-          nFront += uFront[u];
-          nCarry += uCarry[u];
-          nGlue3 += uGlue3[u];
+          else if (c <= 2) nLow12++;
+
+          if (uFront[u]) nFront++;
+          if (uCarry[u]) nCarry++;
+          if (c >= 4) {
+            if (uTrueTank[u]) n4cTank++;
+            else if (uCarry[u]) n4cCarry++;
+          } else if (c === 3) {
+            if (uTrueTank[u]) n3cTank++;
+            else if (uCarry[u]) n3cCarry++;
+          }
+
           if (uIsAkali[u]) { hasAkali = true; continue; }
           const ats = uAllTraits[u];
-          for (let j = 0; j < ats.length; j++) tc[ats[j]]++;
+          for (let j = 0; j < ats.length; j++) {
+            const tid = ats[j];
+            tc[tid]++;
+            if (tid < T) {
+              if (c >= 4) tcHigh[tid]++;
+              else if (c === 3) tcMid[tid]++;
+            }
+          }
         }
         if (n5c > max5c) return -1e9;
 
@@ -3389,6 +3425,7 @@
         if (hasAkali) {
           akaliTrait = tc[T_TD] > tc[T_KDA] ? T_TD : T_KDA;
           tc[akaliTrait]++;
+          tcHigh[akaliTrait]++;
           tc[T_FREE]++;
         }
 
@@ -3401,17 +3438,18 @@
           if (!isL) {
             if (noExtraUl) return -1e9;
             if (!isPartial && st === 0) return -1e9;
-            if (st === 1) ulScore -= (u === U_PYKE ? 5.5 : u === U_ALISTAR ? 3.5 : 2.5);
+            if (st === 1) ulScore -= (u === U_PYKE ? 6.5 : u === U_ALISTAR ? 3.5 : 2.5);
           } else {
-            ulScore += (st > 0 ? 6.5 : -4.0);
+            ulScore += (st > 0 ? 7.0 : -4.0);
           }
         }
 
-        let deadSlots = 0, overflowSlots = 0, nActFull = 0, hasFrontTrait = 0, frontBpTotal = 0;
+        // Value traits by who they actually buff (4c/5c carries & tanks > teamwide/3c-frontline >> 1-2c-only!)
+        let deadSlots = 0, overflowSlots = 0, nActHigh = 0, hasFrontTrait = 0, hasHighFrontTrait = 0, frontBpTotal = 0;
         let score = 0;
-        const traitW = styleCode === 2 ? 16.5 : styleCode === 1 ? 9.5 : 12.0;
-        const deadW = styleCode === 2 ? 3.2 : styleCode === 1 ? 1.5 : 2.5;
-        const overW = styleCode === 2 ? 1.8 : 1.1;
+        const traitW = styleCode === 2 ? 15.5 : styleCode === 1 ? 9.5 : 12.0;
+        const deadW = styleCode === 2 ? 2.8 : styleCode === 1 ? 1.4 : 2.2;
+        const overW = 1.0;
 
         for (let t = 0; t < T; t++) {
           const cnt = tc[t];
@@ -3424,53 +3462,90 @@
           tBpHit[t] = bp;
           if (bp > 0) {
             if (bp === 1 && tIsSplash1[t]) {
-              score += 3.2;
+              if (tcHigh[t] > 0) score += 2.5;
             } else {
-              nActFull++;
-              score += traitW;
-              if (tIsFront[t]) { hasFrontTrait = 1; frontBpTotal += bp; score += 3.5; }
-              overflowSlots += (cnt - bp);
-              if (styleCode === 1) {
-                if (bp >= 3) score += 6.0;
-                if (bp >= 4) score += 14.0;
-                if (bp >= 5) score += 26.0;
-                if (bp >= 6) score += 20.0;
-                if (bp >= 7) score += 22.0;
-                score += tier * 8.0;
-              } else if (styleCode === 2) {
+              const highH = tcHigh[t];
+              const midH = tcMid[t];
+              const isTeam = tIsTeamwide[t];
+              const isFr = tIsFront[t];
+              if (isFr) { hasFrontTrait = 1; frontBpTotal += bp; }
+
+              if (highH >= 1) {
+                nActHigh++;
+                if (isFr) hasHighFrontTrait = 1;
+                score += traitW;
+                if (highH >= 2) score += 4.5;
+                if (isFr) score += 4.5;
+                overflowSlots += (cnt - bp);
+                if (styleCode === 1) {
+                  if (bp >= 3) score += 6.5;
+                  if (bp >= 4) score += 15.0;
+                  if (bp >= 5) score += 26.0;
+                  if (bp >= 6) score += 20.0;
+                  if (bp >= 7) score += 22.0;
+                  score += tier * 8.0;
+                } else if (styleCode === 2) {
+                  if (bp >= 3) score += 3.0;
+                  score += tier * 2.5;
+                } else {
+                  if (bp >= 3) score += 4.5;
+                  if (bp >= 4) score += 7.0;
+                  if (bp >= 5) score += 10.0;
+                  score += tier * 4.5;
+                }
+              } else if (isTeam) {
+                score += traitW * 0.65;
                 if (bp >= 3) score += 3.0;
-                score += tier * 2.5;
+                overflowSlots += (cnt - bp);
+              } else if (isFr && midH >= 1) {
+                score += traitW * 0.55;
+                overflowSlots += (cnt - bp);
+              } else if (midH >= 2) {
+                score += traitW * 0.25;
+                overflowSlots += (cnt - bp);
               } else {
-                if (bp >= 3) score += 4.5;
-                if (bp >= 4) score += 6.5;
-                if (bp >= 5) score += 9.0;
-                score += tier * 4.5;
+                // Self-buffing 1c/2c-only trait (e.g., 1c+2c Encore) gives zero value
+                score -= 2.5;
+                deadSlots += 1;
               }
             }
           } else {
             deadSlots += cnt;
           }
         }
-        for (let s = T; s < ALL_TRAITS.length; s++) {
-          if (tc[s] > 0) score += 3.5;
+        for (let i = 0; i < len; i++) {
+          const u = board[i];
+          if (!uHasSing[u]) continue;
+          if (uCost[u] >= 5) score += 5.5;
+          else if (uCost[u] === 4) score += 4.0;
+          else if (uCost[u] === 3) score += 2.0;
         }
 
-        if (!isPartial && (nFront < 3 || nCarry < 1 || !hasFrontTrait)) return -1e9;
-        if (styleCode === 2 && nActFull >= 6) score += (nActFull - 5) * 6.0;
+        if (!isPartial) {
+          if (!relaxed) {
+            if (nFront < 3 || nCarry < 1 || !hasFrontTrait) return -1e9;
+          } else {
+            if (nFront < 3) score -= (3 - nFront) * 18.0;
+            if (nCarry < 1) score -= 20.0;
+            if (!hasFrontTrait) score -= 18.0;
+          }
+        }
+        if (styleCode === 2 && nActHigh >= 5) score += (nActHigh - 4) * 5.0;
 
         if (isPartial) {
           const rem = level - len;
           for (let t = 0; t < T; t++) {
             const cnt = tc[t];
             if (cnt === 0) continue;
+            if (tcHigh[t] === 0 && !tIsTeamwide[t] && !tIsFront[t]) continue;
             if (tBpHit[t] === 0) {
               const need = tBps[t][0] - cnt;
               if (need > 0 && need <= rem) {
-                score += (need === 1 ? 5.5 : 2.5);
-                if (tIsFront[t] && !hasFrontTrait) score += 3.0;
+                score += (need === 1 ? 6.5 : 3.0) * (tcHigh[t] > 0 ? 1.2 : 0.6);
+                if (tIsFront[t] && !hasFrontTrait) score += 3.5;
               }
             }
-            if (styleCode === 1 && tMaxBp[t] >= 5 && cnt >= 2) score += cnt * 3.8;
+            if (styleCode === 1 && tMaxBp[t] >= 5 && tcHigh[t] > 0 && cnt >= 2) score += cnt * 4.0;
           }
         }
 
@@ -3483,13 +3558,13 @@
             const bp = tBpHit[tid];
             if (bp > 0 && !(bp === 1 && tIsSplash1[tid])) {
               hit++;
-              score += 9.5;
+              score += 10.5;
               if (styleCode === 1 && bp >= 4) score += 10.0;
             } else if (bp === 1) {
               score += 2.5;
             }
           }
-          if (cts.length > 0 && hit === cts.length) score += 6.5;
+          if (cts.length > 0 && hit === cts.length) score += 7.0;
         }
 
         let bestCarryScore = -1, pcActBest = 0, pcCostBest = 0;
@@ -3512,24 +3587,55 @@
           const cs = isL * 16 + uCost[u] * 5.5 + actT * 4.5 + (totalCore > 0 && actT === totalCore ? 2.5 : 0);
           if (cs > bestCarryScore) { bestCarryScore = cs; pcActBest = actT; pcCostBest = uCost[u]; }
         }
-        if (bestCarryScore >= 0) score += pcActBest * 4.5 + (pcCostBest >= 4 ? 4.0 : 0);
+        if (bestCarryScore >= 0) score += pcActBest * 5.0 + (pcCostBest >= 4 ? 5.0 : 0);
 
-        if (nFront >= 3 && nFront <= (level === 9 ? 5 : 4)) score += 6.0;
-        else if (nFront === 5 && level === 8) score += 1.5;
-        else if (nFront >= 6) score -= (nFront - 5) * 6.5;
-        if (frontBpTotal >= 4) score += 4.5;
-        if (nCarry >= 2 && nCarry <= 4) score += 3.5;
-        else if (!isPartial && nCarry < 2) score -= 5.0;
+        // Ideal 4c role structure: 2 carries + 2 tanks (or 1x 4c tank + 1x 3c secondary tank)
+        if (!isPartial) {
+          let locked4cCarry = 0, locked4cTank = 0;
+          for (let i = 0; i < lockedArr.length; i++) {
+            const lu = lockedArr[i];
+            if (uCost[lu] >= 4) {
+              if (uTrueTank[lu]) locked4cTank++;
+              else if (uCarry[lu]) locked4cCarry++;
+            }
+          }
+          const idealCarry = Math.max(2, locked4cCarry);
+          const idealTank = Math.max(2, locked4cTank);
 
+          if (n4cTank === idealTank) score += 16.0;
+          else if (n4cTank === 1 && n3cTank >= 1 && locked4cTank <= 1) score += 14.0;
+          else if (n4cTank > idealTank) score += 6.0 - (n4cTank - idealTank) * 6.0;
+          else if (n4cTank === 1) score += 4.5;
+          else if (n3cTank >= 2) score -= 5.0;
+          else score -= 18.0;
+
+          if (n4cCarry === idealCarry) score += 15.5;
+          else if (n4cCarry === 1 && n3cCarry >= 1 && locked4cCarry <= 1) score += 11.5;
+          else if (n4cCarry > idealCarry) score += (level === 9 ? 9.0 : 3.0) - (n4cCarry - idealCarry) * 7.5;
+          else if (n4cCarry === 1) score += 5.5;
+          else if (n4cCarry === 0) score -= 18.0;
+
+          if (nFront >= 3 && nFront <= (level === 9 ? 5 : 4)) score += 6.0;
+          else if (nFront === 5 && level === 8) score += 2.0;
+          else if (nFront >= 6) score -= (nFront - 5) * 6.5;
+          if (hasHighFrontTrait) score += 6.5;
+          if (frontBpTotal >= 4) score += 4.5;
+        } else {
+          score += Math.min(2, n4cTank) * 5.5 + Math.min(2, n4cCarry) * 5.0;
+          if (n4cTank === 1 && n3cTank >= 1) score += 4.0;
+        }
+
+        // Strict anti-parasitic check: 1c/2c units must directly activate a trait on a 4c/5c (or teamwide/3c-frontline)
         if (!isPartial) {
           for (let i = 0; i < len; i++) {
             const u = board[i];
             if ((lockedMask & uMask[u]) !== 0n) continue;
-            let contrib = 0, essential = 0;
+            const c = uCost[u];
+            let contribHigh = 0, essentialHigh = 0, contribAny = 0, essentialAny = 0;
             if (uIsAkali[u]) {
               if (tBpHit[akaliTrait] > 0) {
-                contrib = 1;
-                if (tc[akaliTrait] === tBpHit[akaliTrait]) essential = 1;
+                contribAny = contribHigh = 1;
+                if (tc[akaliTrait] === tBpHit[akaliTrait]) essentialAny = essentialHigh = 1;
               }
             } else {
               const cts = uCoreTraits[u];
@@ -3537,20 +3643,32 @@
                 const tid = cts[j];
                 const bp = tBpHit[tid];
                 if (bp > 0 && !(bp === 1 && tIsSplash1[tid])) {
-                  contrib++;
-                  if (tc[tid] === bp) essential++;
+                  contribAny++;
+                  if (tc[tid] === bp) essentialAny++;
+                  if (tcHigh[tid] >= 1 || tIsTeamwide[tid] || (tIsFront[tid] && tcMid[tid] >= 1)) {
+                    contribHigh++;
+                    if (tc[tid] === bp) essentialHigh++;
+                  }
                 }
               }
             }
-            if (contrib === 0 && !uHasSing[u]) score -= 24.0;
-            else if (essential === 0 && !uHasSing[u] && uCost[u] <= 3) score -= 10.0;
+            if (contribAny === 0 && !uHasSing[u]) {
+              score -= 26.0;
+            } else if (c <= 2) {
+              if (contribHigh === 0) score -= 24.0;
+              else if (essentialHigh === 0) score -= 14.0;
+            } else if (c === 3 && essentialAny === 0 && !uHasSing[u] && !uTrueTank[u]) {
+              score -= 8.0;
+            }
           }
         }
 
         for (let i = 0; i < len; i++) score += COST_BONUS[uCost[board[i]]];
-        if (level === 8 && n4c > 4) score -= (n4c - 4) * 5.0;
-        if (level === 9 && n5c === 0 && max5c > 0) score -= 5.0;
-        if (styleCode === 2) score += nGlue3 * 2.2;
+        const maxLowAllowed = styleCode === 1 ? 3 : 2;
+        if (nLow12 > maxLowAllowed) score -= (nLow12 - maxLowAllowed) * (styleCode === 1 ? 4.0 : 7.5);
+        const maxIdeal4c = Math.max(4, lockedArr.length);
+        if (level === 8 && n4c > maxIdeal4c) score -= (n4c - maxIdeal4c) * 8.0;
+        if (level === 9 && n5c === 0 && max5c > 0) score -= 6.0;
 
         return score + ulScore - deadSlots * deadW - overflowSlots * overW;
       }
@@ -3559,7 +3677,7 @@
         let mask = 0n;
         for (let i = 0; i < board.length; i++) mask |= uMask[board[i]];
 
-        const canonicalScore = scoreFast(board, mask, lockedArr, lockedMask, level, max5c, false, 0, false);
+        const canonicalScore = scoreFast(board, mask, lockedArr, lockedMask, level, max5c, false, 0, false, true);
         const active = [];
         let deadSlots = 0, nActFull = 0, maxBp = 0;
         for (let t = 0; t < T; t++) {
@@ -3585,7 +3703,7 @@
         });
 
         let akaliTrait = tc[T_TD] > tc[T_KDA] ? T_TD : T_KDA;
-        let pc = null, bestCS = -1, nFront = 0, nCarry = 0, n4c = 0, n5c = 0, costSum = 0;
+        let pc = null, bestCS = -1, nFront = 0, nCarry = 0, n4c = 0, n5c = 0, n4cC = 0, n4cT = 0, costSum = 0;
         let coreTraitsTotal = 0, coreTraitsActive = 0;
         const glue3Names = [];
         const ul = {};
@@ -3601,12 +3719,17 @@
 
         for (let i = 0; i < board.length; i++) {
           const u = board[i];
+          const c = uCost[u];
           if (uFront[u]) nFront++;
           if (uCarry[u]) nCarry++;
-          if (uCost[u] === 4) n4c++;
-          else if (uCost[u] >= 5) n5c++;
+          if (c === 4) n4c++;
+          else if (c >= 5) n5c++;
+          if (c >= 4) {
+            if (uTrueTank[u]) n4cT++;
+            else if (uCarry[u]) n4cC++;
+          }
           if (uGlue3[u]) glue3Names.push(poolNames[u]);
-          costSum += uCost[u];
+          costSum += c;
           if (uHasUl[u]) {
             const st = checkUnlock(u, mask, level);
             ul[poolNames[u]] = { cond: uUlCond[u], inBoard: st === 2 };
@@ -3623,7 +3746,7 @@
               }
             }
             const isL = (lockedMask & uMask[u]) !== 0n ? 1 : 0;
-            const cs = isL * 16 + uCost[u] * 5.5 + actT * 4.5 + (totalCore > 0 && actT === totalCore ? 2.5 : 0);
+            const cs = isL * 16 + c * 5.5 + actT * 4.5 + (totalCore > 0 && actT === totalCore ? 2.5 : 0);
             if (cs > bestCS) { bestCS = cs; pc = poolNames[u]; }
           }
         }
@@ -3647,6 +3770,8 @@
           nCarry,
           n4c,
           n5c,
+          n4cC,
+          n4cT,
           avgCost: Math.round((costSum / board.length) * 10) / 10,
           corePct: coreTraitsTotal ? Math.round((coreTraitsActive / coreTraitsTotal) * 100) : 100,
           glue3: glue3Names,
@@ -3681,24 +3806,34 @@
         };
 
         for (let i = 0; i < board.length; i++) {
-          const cts = uCoreTraits[board[i]];
+          const u = board[i];
+          const cts = uCoreTraits[u];
           for (let j = 0; j < cts.length; j++) {
             const us = traitUnits[cts[j]];
-            for (let k = 0; k < us.length; k++) tryAdd(us[k]);
+            for (let k = 0; k < us.length; k++) {
+              // Only pull 1c/2c units if they share a trait with a 3c+ unit
+              if (uCost[us[k]] <= 2 && uCost[u] <= 2) continue;
+              tryAdd(us[k]);
+            }
           }
         }
-        for (let i = 0; i < specialSeedUnits.length; i++) tryAdd(specialSeedUnits[i]);
+        for (let i = 0; i < highValueSeedUnits.length; i++) tryAdd(highValueSeedUnits[i]);
         if (mask & uMask[U_WUKONG]) tryAdd(U_XAYAH);
         if (mask & uMask[U_TIBBERS]) tryAdd(U_ANNIE);
         return out;
       }
 
-      function runSingleStyle(lockedArr, lockedMask, { level, max5c, noExtraUl, styleCode, beamWidth = 16 }) {
+      function runSingleStyle(lockedArr, lockedMask, { level, max5c, noExtraUl, styleCode, beamWidth = 18, relaxed = false }) {
         let initBoard = [...lockedArr];
         let initMask = lockedMask;
         if ((lockedMask & uMask[U_WUKONG]) && !(lockedMask & uMask[U_XAYAH]) && initBoard.length < level) {
           initBoard.push(U_XAYAH);
           initMask |= uMask[U_XAYAH];
+        }
+
+        if (initBoard.length >= level) {
+          const sc = scoreFast(initBoard, initMask, lockedArr, lockedMask, initBoard.length, max5c, noExtraUl, styleCode, false, true);
+          return [{ board: initBoard, mask: initMask, score: sc }];
         }
 
         let beam = [{ board: initBoard, mask: initMask, score: 0 }];
@@ -3713,7 +3848,7 @@
               const nMask = item.mask | uMask[u];
               if (nextMap.has(nMask)) continue;
               const nb = item.board.concat(u);
-              const sc = scoreFast(nb, nMask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, !isLast);
+              const sc = scoreFast(nb, nMask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, !isLast, relaxed);
               if (sc <= -1e8) continue;
               nextMap.set(nMask, { board: nb, mask: nMask, score: sc });
             }
@@ -3736,7 +3871,7 @@
           let curMask = beam[ti].mask;
           let curScore = beam[ti].score;
 
-          for (let pass = 0; pass < 2; pass++) {
+          for (let pass = 0; pass < 3; pass++) {
             let improved = false;
             let bestI = -1, bestAdd = -1, bestSc = curScore + 0.05;
             for (let i = 0; i < curBoard.length; i++) {
@@ -3748,7 +3883,7 @@
                 if ((curMask & uMask[addU]) !== 0n) continue;
                 curBoard[i] = addU;
                 const nMask = baseMask | uMask[addU];
-                const sc = scoreFast(curBoard, nMask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, false);
+                const sc = scoreFast(curBoard, nMask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, false, relaxed);
                 if (sc > bestSc) { bestSc = sc; bestI = i; bestAdd = addU; improved = true; }
               }
               curBoard[i] = remU;
@@ -3776,18 +3911,22 @@
         const baseIds = comp8.ids;
         const baseMask = comp8.mask;
         const styleCode = comp8.tagStyle === 'vertical' ? 1 : comp8.tagStyle === 'wide' ? 2 : 0;
-        let bestBoard = null, bestSc = -1e9, addedUnit = null;
-        for (let u = 0; u < N; u++) {
-          if ((baseMask & uMask[u]) !== 0n) continue;
-          if (noExtraUl && uHasUl[u]) continue;
-          const nb = baseIds.concat(u);
-          const nMask = baseMask | uMask[u];
-          const sc = scoreFast(nb, nMask, lockedArr, lockedMask, 9, 2, noExtraUl, styleCode, false);
-          if (sc > bestSc) { bestSc = sc; bestBoard = nb; addedUnit = poolNames[u]; }
-        }
-        if (!bestBoard) return null;
-        const res = hydrateResult(bestBoard, lockedArr, lockedMask, 9, 2, noExtraUl, comp8.tagStyle);
-        res.addedAt9 = [addedUnit];
+        const tryUpgrade = (relaxed) => {
+          let bestBoard = null, bestSc = -1e9, addedUnit = null;
+          for (let u = 0; u < N; u++) {
+            if ((baseMask & uMask[u]) !== 0n) continue;
+            if (noExtraUl && uHasUl[u]) continue;
+            const nb = baseIds.concat(u);
+            const nMask = baseMask | uMask[u];
+            const sc = scoreFast(nb, nMask, lockedArr, lockedMask, 9, 2, noExtraUl, styleCode, false, relaxed);
+            if (sc > bestSc) { bestSc = sc; bestBoard = nb; addedUnit = poolNames[u]; }
+          }
+          return bestBoard ? { bestBoard, addedUnit } : null;
+        };
+        const hit = tryUpgrade(false) || tryUpgrade(true);
+        if (!hit) return null;
+        const res = hydrateResult(hit.bestBoard, lockedArr, lockedMask, 9, 2, noExtraUl, comp8.tagStyle);
+        res.addedAt9 = [hit.addedUnit];
         return res;
       }
 
@@ -3796,7 +3935,15 @@
         let lockedMask = 0n;
         for (const u of lockedArr) lockedMask |= uMask[u];
 
-        const max5c = level === 9 ? 3 : (allow5cLv8 ? 1 : 0);
+        const effLevel = Math.max(level, lockedArr.length);
+        const max5c = effLevel >= 9 ? 3 : (allow5cLv8 ? 1 : 0);
+
+        if (lockedArr.length >= effLevel) {
+          const exact = hydrateResult(lockedArr, lockedArr, lockedMask, effLevel, max5c, false, 'flex');
+          if (effLevel === 8) exact.lv9Cap = upgradeLv8ToLv9(exact, lockedArr, lockedMask, false);
+          return [exact];
+        }
+
         const styles = quick
           ? [styleFilter === 'all' ? 'flex' : styleFilter]
           : (styleFilter === 'all' ? ['flex', 'vertical', 'wide', 'clean'] : [styleFilter]);
@@ -3806,16 +3953,27 @@
 
         for (const st of styles) {
           const noUl = (st === 'clean');
-          const raw = runSingleStyle(lockedArr, lockedMask, {
-            level,
+          let raw = runSingleStyle(lockedArr, lockedMask, {
+            level: effLevel,
             max5c,
             noExtraUl: noUl,
             styleCode: styleCodeMap[st],
             beamWidth: quick ? 10 : 16,
+            relaxed: false,
           });
+          if (raw.length === 0) {
+            raw = runSingleStyle(lockedArr, lockedMask, {
+              level: effLevel,
+              max5c,
+              noExtraUl: noUl,
+              styleCode: styleCodeMap[st],
+              beamWidth: quick ? 10 : 16,
+              relaxed: true,
+            });
+          }
           const take = quick ? 1 : Math.min(3, raw.length);
           for (let i = 0; i < take; i++) {
-            candidates.push(hydrateResult(raw[i].board, lockedArr, lockedMask, level, max5c, noUl, st));
+            candidates.push(hydrateResult(raw[i].board, lockedArr, lockedMask, effLevel, max5c, noUl, st));
           }
         }
 
@@ -3824,7 +3982,7 @@
         for (const st of styles) {
           const best = candidates.find(c => c.tagStyle === st);
           if (!best || seen.has(best.mask)) continue;
-          if (chosen.some(x => jaccardMask(x.mask, best.mask, level) >= 0.78)) continue;
+          if (chosen.some(x => jaccardMask(x.mask, best.mask, effLevel) >= 0.78)) continue;
           seen.add(best.mask);
           chosen.push(best);
         }
@@ -3834,13 +3992,13 @@
           for (const c of byCanonical) {
             if (chosen.length >= 5) break;
             if (seen.has(c.mask)) continue;
-            if (chosen.some(x => jaccardMask(x.mask, c.mask, level) >= 0.68)) continue;
+            if (chosen.some(x => jaccardMask(x.mask, c.mask, effLevel) >= 0.68)) continue;
             seen.add(c.mask);
             chosen.push(c);
           }
         }
 
-        if (level === 8) {
+        if (effLevel === 8) {
           for (const c of chosen) {
             c.lv9Cap = upgradeLv8ToLv9(c, lockedArr, lockedMask, c.tagStyle === 'clean');
           }
@@ -3882,10 +4040,12 @@
       const { isLv9Upgrade = false, addedSet = null } = opts;
       const pc = comp.pc;
       const pcInfo = SET19_4C_DATA.champs[pc] || { c: 4 };
-      const levelBadge = comp.level === 9
-        ? 'Lv 9 Cap'
-        : (comp.n5c > 0 ? 'Lv 8 · +5c' : 'Lv 8 · 1–4c');
-      const levelBadgeCls = comp.level === 9
+      const levelBadge = comp.level > 9
+        ? `Lv ${comp.level} (${comp.board.length} units)`
+        : (comp.level === 9
+          ? 'Lv 9 Cap'
+          : (comp.n5c > 0 ? 'Lv 8 · +5c' : 'Lv 8 · 1–4c'));
+      const levelBadgeCls = comp.level >= 9
         ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
         : (comp.n5c > 0 ? 'bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/30' : 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)]');
 
@@ -3935,7 +4095,7 @@
         ? `<span class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">Carry: ${renderChampIconHTML(pc, pcInfo.c, { setNum: 19, size: 'xs', isCore: coreSet.has(pc), interactive: true, tip: true, tipExtra: 'Primary Carry' })}</span>`
         : '';
 
-      const glueNote = comp.glue3.length ? ` · 3T Glue: ${comp.glue3.slice(0, 3).join(', ')}` : '';
+      const shapeNote = `${comp.n4cC}C / ${comp.n4cT}T (4c+)`;
       const addNote = (isLv9Upgrade && comp.addedAt9 && comp.addedAt9.length)
         ? `Adds <strong>${comp.addedAt9.join(', ')}</strong> at Lv 9 · `
         : '';
@@ -3954,7 +4114,7 @@
         <div class="flex flex-wrap items-center gap-1.5 pt-1">${traitPills}</div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)]/70">
           <div class="flex flex-wrap items-center gap-1.5">${unlockHTML}</div>
-          <span class="text-[11px] text-[var(--muted-foreground)]">${addNote}${comp.corePct}% core active · ${comp.nFront} frontline · ${comp.avgCost.toFixed(1)}c avg${glueNote}</span>
+          <span class="text-[11px] text-[var(--muted-foreground)]">${addNote}${shapeNote} · ${comp.avgCost.toFixed(1)}c avg · ${comp.corePct}% core active</span>
         </div>
       </div>`;
     }
@@ -4055,7 +4215,7 @@
           noteHTML += ` <span class="text-[11px] px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/30">Wukong unlock: auto-pairs Xayah (2 Gu Feng)</span>`;
         }
 
-        trayEl.innerHTML = `<span class="text-[var(--muted-foreground)] font-medium">Selected Core (${sel.length}/3):</span>${chipsHTML}${noteHTML}`;
+        trayEl.innerHTML = `<span class="text-[var(--muted-foreground)] font-medium">Selected Core (${sel.length}):</span>${chipsHTML}${noteHTML}`;
         trayEl.querySelectorAll('.fc-remove-chip').forEach(btn => {
           btn.addEventListener('click', () => {
             const idx = state.fcSelected.indexOf(btn.dataset.champ);
@@ -4080,20 +4240,18 @@
         { label: 'Carries', sub: `${SET19_4C_DATA.fourCarries.length}`, list: SET19_4C_DATA.fourCarries },
         { label: 'Tanks', sub: `${SET19_4C_DATA.fourTanks.length}`, list: SET19_4C_DATA.fourTanks },
       ];
-      const atMax = sel.length >= 3;
 
       picker.innerHTML = rows.map(row => {
         const tiles = row.list.map(u => {
           const info = SET19_4C_DATA.champs[u];
           const isSel = selSet.has(u);
-          const sharedWithSel = (!isSel && sel.length > 0 && !atMax)
+          const sharedWithSel = (!isSel && sel.length > 0)
             ? info.t.filter(t => !singSet.has(t) && selTraitCounts[t] > 0)
             : [];
           const matchesQuery = !q || u.toLowerCase().includes(q) || info.t.some(t => t.toLowerCase().includes(q));
-          const isDimmed = !isSel && (!matchesQuery || atMax);
+          const isDimmed = !isSel && !matchesQuery;
           let tipExtra = '';
           if (isSel) tipExtra = 'Selected (click to remove)';
-          else if (atMax) tipExtra = 'Max 3 selected — click a picked 4c to swap';
           else if (sharedWithSel.length) tipExtra = `Direct trait partner: ${sharedWithSel.join(', ')}`;
           return `<button type="button" class="fcpick-btn p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}">${renderChampIconHTML(u, 4, {
             setNum: 19,
@@ -4120,13 +4278,8 @@
           hideTip();
           const u = btn.dataset.champ;
           const idx = state.fcSelected.indexOf(u);
-          if (idx >= 0) {
-            state.fcSelected.splice(idx, 1);
-          } else if (state.fcSelected.length < 3) {
-            state.fcSelected.push(u);
-          } else {
-            return;
-          }
+          if (idx >= 0) state.fcSelected.splice(idx, 1);
+          else state.fcSelected.push(u);
           renderFourCostTab();
         });
       });
@@ -4187,12 +4340,12 @@
         }
         solvedPresets.sort((a, b) => sortComps(a.comp, b.comp));
 
-        badge.textContent = `0 / 3 selected · ${solvedPresets.length} showcase duos`;
+        badge.textContent = `0 selected · ${solvedPresets.length} showcase duos`;
         badge.style.borderColor = 'var(--border)';
 
         if (solvedPresets.length === 0) {
           resEl.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">
-            No preset 4-cost duo matches "${escAttr(state.fcQuery)}". Click any 1–3 four-cost champions in the picker above to solve a custom board!
+            No preset 4-cost duo matches "${escAttr(state.fcQuery)}". Click any four-cost champions in the picker above to solve a custom board!
           </div>`;
           return;
         }
@@ -4200,7 +4353,7 @@
         const gridCls = state.fcMode === 'both' ? 'space-y-3' : 'grid grid-cols-1 xl:grid-cols-2 gap-3';
         resEl.innerHTML = `<div class="space-y-2.5">
           <div class="flex flex-wrap items-baseline justify-between gap-2 px-1">
-            <h3 class="text-sm font-semibold text-[var(--foreground)]">Popular Set 19 4-Cost Cores — Click any 1–3 four-costs above to build your own</h3>
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">Popular Set 19 4-Cost Cores — Click any four-costs above to build your own</h3>
             <span class="text-xs text-[var(--muted-foreground)]">${solvedPresets.length} duo templates · ${state.fcMode === 'lv9' ? 'Level 9 Cap' : (state.fcMode === 'both' ? 'Lv 8 → Lv 9 Cap' : 'Level 8 Standard')}</span>
           </div>
           <div class="${gridCls}">
@@ -4217,7 +4370,7 @@
         return;
       }
 
-      // 1, 2, or 3 four-costs selected -> full multi-style solver!
+      // Any number of four-costs selected -> full multi-style solver!
       const comps = getSolvedCompsCached(sel, {
         level: solveLevel,
         allow5cLv8,
@@ -4226,7 +4379,7 @@
       });
       const sortedComps = [...comps].sort(sortComps);
 
-      badge.textContent = `${sel.length} / 3 selected · ${sortedComps.length} fitting ${sortedComps.length === 1 ? 'comp' : 'comps'}`;
+      badge.textContent = `${sel.length} selected · ${sortedComps.length} fitting ${sortedComps.length === 1 ? 'comp' : 'comps'}`;
       badge.style.borderColor = '#c94bb3';
 
       if (sortedComps.length === 0) {
