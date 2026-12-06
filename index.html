@@ -130,9 +130,6 @@
       box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary);
       z-index: 3;
     }
-    .champ-tile.is-carry {
-      box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3.5px #f59e0b;
-    }
     .champ-tile.is-synergy {
       box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px #10b981;
       z-index: 2;
@@ -191,8 +188,8 @@
       padding: 0 3px;
       height: 14px;
       border-radius: 9999px;
-      background: #f59e0b;
-      color: #111827;
+      background: #e11d48;
+      color: #ffffff;
       font-size: 8px;
       font-weight: 800;
       line-height: 1;
@@ -602,7 +599,7 @@
         <div id="collabIconLegend" class="pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
           <span><strong class="text-[var(--foreground)]">Icon Guide:</strong> Border color = gold cost (1c–5c)</span>
           <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] bg-[var(--primary)] text-[var(--primary-foreground)] align-middle mr-0.5">★</span> Collab unit</span>
-          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-amber-500 text-gray-900 align-middle mr-0.5">C</span> Primary carry (gold ring)</span>
+          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-rose-600 text-white align-middle mr-0.5">C</span> Primary carry</span>
           <span class="ml-auto hidden sm:inline">Hover any icon for name &amp; traits</span>
         </div>
       </div>
@@ -687,7 +684,7 @@
         <div id="fcIconLegend" class="pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
           <span><strong class="text-[var(--foreground)]">Icon Guide:</strong> Border color = gold cost (1c–5c)</span>
           <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] text-white align-middle mr-0.5" style="background:#c94bb3">★</span> Selected 4c core</span>
-          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-amber-500 text-gray-900 align-middle mr-0.5">C</span> Primary carry (gold ring)</span>
+          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold bg-rose-600 text-white align-middle mr-0.5">C</span> Primary carry</span>
           <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold text-gray-900 align-middle mr-0.5" style="background:#d99b1e">+9</span> Lv 9 addition</span>
           <span class="ml-auto hidden sm:inline">Hover any icon for name, traits &amp; unlock</span>
         </div>
@@ -1078,7 +1075,7 @@
           sub += `<div class="text-[11px] mt-0.5" style="color:var(--primary)">★ Collab Unit</div>`;
         }
         if (isCarry) {
-          sub += `<div class="text-[11px] mt-0.5 font-medium" style="color:#f59e0b">★ Primary Carry</div>`;
+          sub += `<div class="text-[11px] mt-0.5 font-medium" style="color:#e11d48">★ Primary Carry</div>`;
         }
         if (extra) {
           sub += `<div class="text-[11px] mt-1 text-[var(--muted-foreground)]">${escAttr(extra)}</div>`;
