@@ -13,6 +13,7 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
   - **Trait Archetypes & Cross-Set Twin Finder** clustering all 448 core traits into 6 pure-structural templates with instant cosine-similarity twin search.
   - **Set 19: Collab Reroll Finder (Separate Tool Tab)** — Interactive Stage 1–2 lobby detector across all 40 preset Set 19 Collab combinations, grouped into **3 Collab (Lv 6 pure 1–3c)** and **5 Collab (Lv 7)** reroll boards with carry-cost variants, MVP 3-trait bridge filters, and Set 19 Unlock badges.
   - **Set 19: 4-Cost Comp Builder (Separate Tool Tab)** — Interactive four-cost core picker across all 22 Set 19 four-costs (grouped by Carries & Tanks with direct trait-partner highlighting and quick-pick duos) powered by an in-browser beam + local-search comp solver generating diverse **Level 8** (1–4c or +5c splash) and **Level 9 Cap** boards across Balanced Flex, Deep Vertical, Wide Trait Web, and Zero Extra Unlocks styles.
+  - **Set 18: 4-Cost Comp Builder (Separate Tool Tab)** — Interactive four-cost core picker across all 14 Set 18 (*Enchanted Wilds*) four-costs (9 Carries, 5 Tanks, 12 duo presets) using the same live solver for **Level 8** and **Level 9 Cap** boards across Balanced Flex, Deep Vertical, and Wide Trait Web styles.
 - **Reports & Guides (`docs/`):**
   - [`docs/trait_web_exploration.md`](docs/trait_web_exploration.md) — Full written Phase 1 structural exploration report covering all 19 main sets.
   - [`docs/set19_meta_inference_report.md`](docs/set19_meta_inference_report.md) — Cross-set historical meta blueprint extraction (31 S/A-tier comps across Sets 6–18) projected onto Set 19 to infer validated & sleeper comps.
@@ -23,8 +24,9 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
   - [`scripts/infer_set19_meta.py`](scripts/infer_set19_meta.py) — Cross-set historical meta blueprint encoder & Set 19 subgraph inference engine.
   - [`scripts/build_collab_reroll.py`](scripts/build_collab_reroll.py) — Set 19 Collab 1/2/3c reroll solver across all 40 preset combinations.
   - [`scripts/prepare_set19_4cost_data.py`](scripts/prepare_set19_4cost_data.py) — Packs Set 19 champions, traits, roles, unlock rules, and duo presets into `data/processed/set19_4cost_data.json` embedded in `index.html`.
+  - [`scripts/prepare_set18_4cost_data.py`](scripts/prepare_set18_4cost_data.py) — Packs Set 18 (*Enchanted Wilds*) champions, traits, roles, and duo presets into `data/processed/set18_4cost_data.json` embedded in `index.html`.
 - **`data/raw/`** — Raw merged 19-set dataset (`all_19_sets_raw_slim.json`).
-- **`data/processed/`** — Cleaned 19-set datasets (`all_19_sets_clean.json`, `all_19_sets_clean_slim.json`) and precomputed analysis outputs (`analysis_results.json`, `atlas_data.json`, `set19_inferred_meta.json`, `collab_reroll_comps.json`, `collab_web_data.json`, `set19_4cost_data.json`).
+- **`data/processed/`** — Cleaned 19-set datasets (`all_19_sets_clean.json`, `all_19_sets_clean_slim.json`) and precomputed analysis outputs (`analysis_results.json`, `atlas_data.json`, `set19_inferred_meta.json`, `collab_reroll_comps.json`, `collab_web_data.json`, `set19_4cost_data.json`, `set18_4cost_data.json`).
 
 ## Project Structure
 
@@ -42,6 +44,7 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
 │       ├── atlas_data.json                # Compact Atlas payload embedded in index.html
 │       ├── collab_reroll_comps.json       # Full 40-lobby Set 19 Collab reroll boards
 │       ├── collab_web_data.json           # Compact Collab Finder payload embedded in index.html
+│       ├── set18_4cost_data.json          # Compact Set 18 4-Cost Comp Builder payload embedded in index.html
 │       ├── set19_4cost_data.json          # Compact Set 19 4-Cost Comp Builder payload embedded in index.html
 │       └── set19_inferred_meta.json       # Historical meta blueprints & inferred Set 19 comps
 ├── docs/
@@ -53,6 +56,7 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
     ├── prepare_web_data.py                # analysis_results.json -> atlas_data.json packer
     ├── infer_set19_meta.py                # Historical meta blueprint -> Set 19 comp inference
     ├── build_collab_reroll.py             # 40-lobby Set 19 Collab 1/2/3c reroll solver
+    ├── prepare_set18_4cost_data.py        # Set 18 4-Cost Comp Builder data packer
     └── prepare_set19_4cost_data.py        # Set 19 4-Cost Comp Builder data packer
 ```
 
@@ -65,6 +69,7 @@ python3 scripts/analyze.py
 python3 scripts/prepare_web_data.py
 python3 scripts/infer_set19_meta.py
 python3 scripts/build_collab_reroll.py
+python3 scripts/prepare_set18_4cost_data.py
 python3 scripts/prepare_set19_4cost_data.py
 ```
 
