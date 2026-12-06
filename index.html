@@ -2973,15 +2973,13 @@
       }).join('');
 
       const ulEntries = Object.entries(comp.ul || {});
+      const ulCls = 'bg-[var(--secondary)] text-[var(--muted-foreground)] border-[var(--border)]';
       const unlockHTML = ulEntries.length === 0
-        ? `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">0 Unlocks</span>`
+        ? `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border ${ulCls}">0 Unlocks</span>`
         : ulEntries.map(([u, info]) => {
-            const cls = info.inBoard
-              ? 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/25'
-              : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30';
             const uCost = (COLLAB_DATA.champs[u] || { c: 1 }).c;
             const uDisplay = renderChampIconHTML(u, uCost, { setNum: 19, size: 'xs', interactive: true, tip: true, tipExtra: `Unlock: ${info.cond}` });
-            return `<span class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${cls}">Unlock ${uDisplay}: ${info.cond}</span>`;
+            return `<span class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${ulCls}">Unlock ${uDisplay}: ${info.cond}</span>`;
           }).join(' ');
 
       const badgeLabel = is3
@@ -4086,15 +4084,13 @@
       }).join('');
 
       const ulEntries = Object.entries(comp.ul || {});
+      const ulCls = 'bg-[var(--secondary)] text-[var(--muted-foreground)] border-[var(--border)]';
       const unlockHTML = ulEntries.length === 0
-        ? `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">0 Unlocks</span>`
+        ? `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border ${ulCls}">0 Unlocks</span>`
         : ulEntries.map(([u, info]) => {
-            const cls = info.inBoard
-              ? 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/25'
-              : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30';
             const uCost = (SET19_4C_DATA.champs[u] || { c: 4 }).c;
             const uDisplay = renderChampIconHTML(u, uCost, { setNum: 19, size: 'xs', isCore: coreSet.has(u), interactive: true, tip: true, tipExtra: `Unlock: ${info.cond}` });
-            return `<span class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${cls}">Unlock ${uDisplay}: ${info.cond}</span>`;
+            return `<span class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${ulCls}">Unlock ${uDisplay}: ${info.cond}</span>`;
           }).join(' ');
 
       const carryHTML = pc
