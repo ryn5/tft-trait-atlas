@@ -2950,9 +2950,26 @@
         </div>`;
       }
 
+      const selTraitHolders = new Map();
+      for (const u of state.collabSelected) {
+        const uInfo = COLLAB_DATA.champs[u];
+        if (!uInfo) continue;
+        for (const ut of uInfo.t) {
+          if (!selTraitHolders.has(ut)) selTraitHolders.set(ut, []);
+          selTraitHolders.get(ut).push(u);
+        }
+      }
+
       const traitPills = comp.tr.map(([t, bp]) => {
         const isC = t === 'Collab';
-        return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${isC ? 'font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]'}">${bp} ${t}</span>`;
+        const holders = selTraitHolders.get(t);
+        const cls = isC
+          ? 'font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : (holders
+            ? 'font-semibold bg-teal-500/15 border-teal-500/50 text-teal-700 dark:text-teal-300'
+            : 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]');
+        const tipAttr = holders ? ` title="From selected: ${escAttr(holders.join(', '))}"` : '';
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${t}</span>`;
       }).join('');
 
       const ulEntries = Object.entries(comp.ul || {});
@@ -4042,16 +4059,32 @@
         });
       }).join('');
 
+      const selTraitHolders = new Map();
+      for (const u of state.fcSelected) {
+        const uInfo = SET19_4C_DATA.champs[u];
+        if (!uInfo) continue;
+        for (const ut of uInfo.t) {
+          if (!selTraitHolders.has(ut)) selTraitHolders.set(ut, []);
+          selTraitHolders.get(ut).push(u);
+        }
+      }
+
       const traitPills = comp.tr.map(([t, bp, cnt, isSing, isFront, isSplash1]) => {
+        const holders = selTraitHolders.get(t);
         let cls = 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
-        if (isSing) {
+        if (holders) {
+          cls = (bp >= 4 && !isSplash1 && !isSing)
+            ? 'font-semibold bg-[#c94bb3] text-white border-[#c94bb3]'
+            : 'font-semibold bg-[#c94bb3]/12 border-[#c94bb3]/60 text-[#9c2889] dark:text-[#eba0de]';
+        } else if (isSing) {
           cls = 'bg-[var(--background)] border-[var(--border)]/80 text-[var(--muted-foreground)]';
         } else if (bp >= 4 && !isSplash1) {
           cls = 'font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]';
         } else if (isFront) {
           cls = 'bg-teal-500/10 border-teal-500/30 text-teal-700 dark:text-teal-300';
         }
-        return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}">${bp} ${t}</span>`;
+        const tipAttr = holders ? ` title="From selected: ${escAttr(holders.join(', '))}"` : '';
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${t}</span>`;
       }).join('');
 
       const ulEntries = Object.entries(comp.ul || {});
