@@ -131,7 +131,7 @@
       z-index: 3;
     }
     .champ-tile.is-synergy {
-      box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px #10b981;
+      box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px rgba(201, 75, 179, 0.58), 0 0 8px 1px rgba(201, 75, 179, 0.35);
       z-index: 2;
     }
     .champ-tile.is-dimmed {
@@ -615,7 +615,7 @@
         <!-- 4-Cost Picker -->
         <div class="pt-2.5 border-t border-[var(--border)] space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-medium text-[var(--muted-foreground)]">Core Picker — Click any four-cost champions to build around (green ring = direct trait partner):</span>
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Core Picker — Click any four-cost champions to build around (soft purple glow = direct trait partner):</span>
             <input id="fcSearch" type="text" placeholder="Search 4c champ or trait..."
               class="w-full sm:w-64 bg-[var(--background)] border border-[var(--border)] rounded-md px-2.5 py-1 text-xs text-[var(--foreground)]" />
           </div>
