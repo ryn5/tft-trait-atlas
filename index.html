@@ -4080,8 +4080,6 @@
           cls = 'bg-[var(--background)] border-[var(--border)]/80 text-[var(--muted-foreground)]';
         } else if (bp >= 4 && !isSplash1) {
           cls = 'font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]';
-        } else if (isFront) {
-          cls = 'bg-teal-500/10 border-teal-500/30 text-teal-700 dark:text-teal-300';
         }
         const tipAttr = holders ? ` title="From selected: ${escAttr(holders.join(', '))}"` : '';
         return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${t}</span>`;
