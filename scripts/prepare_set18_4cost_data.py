@@ -15,13 +15,13 @@ FRONTLINE_UNITS = {
     # 1-cost
     "Kobuko", "Leona", "Ornn", "Rakan", "Rek'Sai", "Yorick",
     # 2-cost
-    "Alistar", "Elise", "Gromp", "Scuttlecrab", "Sejuani", "Shen", "Warwick",
+    "Alistar", "Elise", "Scuttlecrab", "Sejuani", "Shen",
     # 3-cost
     "Diana", "Fiddlesticks", "Hecarim", "Krug", "Rammus", "Vi",
     # 4-cost
-    "Amumu", "Brambleback", "Lillia", "Malphite", "Sentinel", "Sett",
+    "Amumu", "Lillia", "Malphite", "Sentinel", "Sett",
     # 5-cost
-    "Elder Dragon", "Gnar", "Ivern", "Maokai", "Taric",
+    "Gnar", "Ivern", "Maokai", "Taric",
 }
 
 TRUE_TANKS = {
