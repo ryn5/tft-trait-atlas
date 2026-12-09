@@ -4027,21 +4027,23 @@
           return [{ board: initBoard, mask: initMask, score: sc }];
         }
 
-        // Seed vertical / 4-frontline branches so 4/5/6/7-piece breakpoints aren't pruned mid-beam
+        // Combinatorial C(n, need) trait seeding (e.g. all 5 choose 4, 6 choose 4, 7 choose 5 subsets)
         let beam = [{ board: initBoard, mask: initMask, score: 0 }];
         const seededMasks = new Set([initMask]);
         const seedMaxCost = max5c > 0 ? 5 : 4;
         if (styleCode === 1 || styleCode === 0) {
+          let init5c = 0;
+          for (let i = 0; i < initBoard.length; i++) if (uCost[initBoard[i]] >= 5) init5c++;
           const traitSet = new Set();
           for (let i = 0; i < initBoard.length; i++) {
             for (const tid of uCoreTraits[initBoard[i]]) traitSet.add(tid);
           }
-          if (styleCode === 1) {
-            for (let t = 0; t < T; t++) if (tIsFront[t] && tMaxBp[t] >= 4) traitSet.add(t);
-          }
+          for (let t = 0; t < T; t++) if (tIsFront[t] && tMaxBp[t] >= 4) traitSet.add(t);
+
+          const perTraitCap = beamWidth <= 10 ? 3 : (styleCode === 1 ? 6 : 4);
           for (const tid of traitSet) {
             const bps = tBps[tid];
-            const targetBps = bps.filter(b => b >= 4 && b <= level - 1);
+            const targetBps = bps.filter(b => b >= 4 && b <= level);
             if (!targetBps.length) continue;
             const avail = traitUnits[tid]
               .filter(u => (initMask & uMask[u]) === 0n && uCost[u] <= seedMaxCost && !(noExtraUl && uHasUl[u]))
@@ -4053,17 +4055,39 @@
               if (styleCode === 0 && targetBp > 4) continue;
               const need = targetBp - curHave;
               if (need <= 0 || need > avail.length || initBoard.length + need > level) continue;
-              let sb = initBoard.slice(), sm = initMask, c5 = 0;
-              for (const u of sb) if (uCost[u] >= 5) c5++;
-              for (let k = 0; k < avail.length && sb.length < initBoard.length + need; k++) {
-                const cand = avail[k];
-                if (uCost[cand] >= 5 && c5 >= max5c) continue;
-                sb.push(cand); sm |= uMask[cand];
-                if (uCost[cand] >= 5) c5++;
-              }
-              if (sb.length === initBoard.length + need && !seededMasks.has(sm)) {
-                seededMasks.add(sm);
-                beam.push({ board: sb, mask: sm, score: 0 });
+              const seedLen = initBoard.length + need;
+              const isFullSeed = (seedLen === level);
+              const comboList = [];
+              const picked = new Array(need);
+              let visited = 0;
+              const rec = (start, depth, c5) => {
+                if (visited >= 300) return;
+                if (depth === need) {
+                  visited++;
+                  let sm = initMask;
+                  for (let p = 0; p < need; p++) sm |= uMask[picked[p]];
+                  if (seededMasks.has(sm)) return;
+                  const sb = initBoard.concat(picked);
+                  const sc = scoreFast(sb, sm, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, !isFullSeed, relaxed);
+                  if (sc > -1e8) comboList.push({ board: sb, mask: sm, score: sc });
+                  return;
+                }
+                const limit = avail.length - (need - depth);
+                for (let idx = start; idx <= limit; idx++) {
+                  const u = avail[idx];
+                  const nc5 = c5 + (uCost[u] >= 5 ? 1 : 0);
+                  if (nc5 > max5c) continue;
+                  picked[depth] = u;
+                  rec(idx + 1, depth + 1, nc5);
+                  if (visited >= 300) return;
+                }
+              };
+              rec(0, 0, init5c);
+              comboList.sort((a, b) => b.score - a.score);
+              const keep = Math.min(perTraitCap, comboList.length);
+              for (let k = 0; k < keep; k++) {
+                seededMasks.add(comboList[k].mask);
+                beam.push(comboList[k]);
               }
             }
           }
@@ -4098,19 +4122,16 @@
           const extraSeeds = seedsByLen.get(nextLen) || [];
           for (const sItem of extraSeeds) {
             if (!nextMap.has(sItem.mask)) {
-              const sc = scoreFast(sItem.board, sItem.mask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, !isLast, relaxed);
-              if (sc > -1e8) nextMap.set(sItem.mask, { board: sItem.board, mask: sItem.mask, score: sc });
+              nextMap.set(sItem.mask, sItem);
             }
           }
           const arr = Array.from(nextMap.values());
           arr.sort((a, b) => b.score - a.score);
           beam = arr.slice(0, beamWidth);
           if (styleCode === 1 && !isLast && extraSeeds.length) {
-            for (const sItem of extraSeeds) {
-              if (!beam.some(x => x.mask === sItem.mask)) {
-                const sc = scoreFast(sItem.board, sItem.mask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, true, relaxed);
-                if (sc > -1e8) beam.push({ board: sItem.board, mask: sItem.mask, score: sc });
-              }
+            const topExtra = [...extraSeeds].sort((a, b) => b.score - a.score).slice(0, 8);
+            for (const sItem of topExtra) {
+              if (!beam.some(x => x.mask === sItem.mask)) beam.push(sItem);
             }
           }
           curLen = nextLen;
