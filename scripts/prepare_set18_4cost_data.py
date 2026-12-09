@@ -21,14 +21,14 @@ FRONTLINE_UNITS = {
     # 4-cost
     "Amumu", "Lillia", "Malphite", "Sentinel", "Sett",
     # 5-cost
-    "Gnar", "Ivern", "Maokai", "Taric",
+    "Gnar", "Maokai", "Taric",
 }
 
 TRUE_TANKS = {
     # Dedicated 3c/4c/5c tanks (separates true frontline tanks from melee carries)
     "Diana", "Fiddlesticks", "Hecarim", "Krug", "Rammus", "Vi",
     "Amumu", "Lillia", "Malphite", "Sentinel", "Sett",
-    "Gnar", "Ivern", "Maokai", "Taric",
+    "Gnar", "Maokai", "Taric",
 }
 
 CARRY_UNITS = {
