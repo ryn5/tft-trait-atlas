@@ -3490,8 +3490,8 @@
       const tcMid = new Int8Array(T);
       const tBpHit = new Int8Array(T);
       const candSeen = new Uint8Array(N);
-      // Strong unit-quality curve: favors 3c/4c/5c over 1c/2c fillers without forcing 5+ four-costs
-      const COST_BONUS = [0, -5.5, -1.8, 6.0, 9.5, 14.0, 14.0, 16.0];
+      // Balanced unit-quality curve: favors 3c/4c/5c over 1c/2c fillers without letting dead-trait 3c beat real tier-2 traits
+      const COST_BONUS = [0, -3.0, -0.5, 3.8, 7.2, 11.5, 11.5, 13.5];
 
       function checkUnlock(uid, mask, level) {
         if (!uHasUl[uid]) return 2;
@@ -3625,20 +3625,21 @@
                 if (isFr) score += 4.5;
                 overflowSlots += (cnt - bp);
                 if (styleCode === 1) {
-                  if (bp >= 3) score += 6.5;
-                  if (bp >= 4) score += 15.0;
-                  if (bp >= 5) score += 26.0;
-                  if (bp >= 6) score += 20.0;
-                  if (bp >= 7) score += 22.0;
-                  score += tier * 8.0;
+                  if (bp >= 3) score += 7.5;
+                  if (bp >= 4) score += (isFr ? 22.0 : 18.0);
+                  if (bp >= 5) score += 28.0;
+                  if (bp >= 6) score += (isFr ? 36.0 : 26.0);
+                  if (bp >= 7) score += 30.0;
+                  score += tier * 10.0;
                 } else if (styleCode === 2) {
-                  if (bp >= 3) score += 3.0;
-                  score += tier * 2.5;
+                  if (bp >= 3) score += 3.5;
+                  score += tier * 3.0;
                 } else {
-                  if (bp >= 3) score += 4.5;
-                  if (bp >= 4) score += 7.0;
-                  if (bp >= 5) score += 10.0;
-                  score += tier * 4.5;
+                  if (bp >= 3) score += 5.5;
+                  if (bp >= 4) score += (isFr ? 12.0 : 10.0);
+                  if (bp >= 5) score += 16.0;
+                  if (bp >= 6) score += (isFr ? 20.0 : 14.0);
+                  score += tier * 6.0;
                 }
               } else if (isTeam) {
                 score += traitW * 0.65;
@@ -3748,25 +3749,28 @@
           }
           const idealCarry = Math.max(2, locked4cCarry);
           const idealTank = Math.max(2, locked4cTank);
+          const maxSweetTank = Math.max(idealTank, level >= 9 ? 4 : 3);
+          const maxSweetCarry = Math.max(idealCarry, level >= 9 ? 4 : 3);
 
-          if (n4cTank === idealTank) score += 16.0;
-          else if (n4cTank === 1 && n3cTank >= 1 && locked4cTank <= 1) score += 14.0;
-          else if (n4cTank > idealTank) score += 6.0 - (n4cTank - idealTank) * 6.0;
+          if (n4cTank >= idealTank && n4cTank <= maxSweetTank) score += 15.0 - (n4cTank > idealTank ? (n4cTank - idealTank) * 1.5 : 0);
+          else if (n4cTank === 1 && n3cTank >= 1 && locked4cTank <= 1) score += 13.5;
+          else if (n4cTank > maxSweetTank) score += 9.0 - (n4cTank - maxSweetTank) * 5.0;
           else if (n4cTank === 1) score += 4.5;
           else if (n3cTank >= 2) score -= 5.0;
           else score -= 18.0;
 
-          if (n4cCarry === idealCarry) score += 15.5;
+          if (n4cCarry >= idealCarry && n4cCarry <= maxSweetCarry) score += 15.0 - (n4cCarry > idealCarry ? (n4cCarry - idealCarry) * 1.5 : 0);
           else if (n4cCarry === 1 && n3cCarry >= 1 && locked4cCarry <= 1) score += 11.5;
-          else if (n4cCarry > idealCarry) score += (level === 9 ? 9.0 : 3.0) - (n4cCarry - idealCarry) * 7.5;
+          else if (n4cCarry > maxSweetCarry) score += 8.0 - (n4cCarry - maxSweetCarry) * 6.0;
           else if (n4cCarry === 1) score += 5.5;
           else if (n4cCarry === 0) score -= 18.0;
 
-          if (nFront >= 3 && nFront <= (level === 9 ? 5 : 4)) score += 6.0;
-          else if (nFront === 5 && level === 8) score += 2.0;
-          else if (nFront >= 6) score -= (nFront - 5) * 6.5;
+          const maxSweetFront = frontBpTotal >= 6 ? 6 : 5;
+          if (nFront >= 3 && nFront <= maxSweetFront) score += 6.0;
+          else if (nFront > maxSweetFront) score -= (nFront - maxSweetFront) * 5.0;
           if (hasHighFrontTrait) score += 6.5;
-          if (frontBpTotal >= 4) score += 4.5;
+          if (frontBpTotal >= 4) score += 5.0;
+          if (frontBpTotal >= 6) score += 6.5;
         } else {
           score += Math.min(2, n4cTank) * 5.5 + Math.min(2, n4cCarry) * 5.0;
           if (n4cTank === 1 && n3cTank >= 1) score += 4.0;
@@ -3811,13 +3815,31 @@
         }
 
         for (let i = 0; i < len; i++) score += COST_BONUS[uCost[board[i]]];
-        const maxLowAllowed = styleCode === 1 ? 3 : 2;
-        if (nLow12 > maxLowAllowed) score -= (nLow12 - maxLowAllowed) * (styleCode === 1 ? 4.0 : 7.5);
-        const maxIdeal4c = Math.max(4, lockedArr.length);
-        if (level === 8 && n4c > maxIdeal4c) score -= (n4c - maxIdeal4c) * 8.0;
+        const maxLowAllowed = styleCode === 1 ? 4 : 3;
+        if (nLow12 > maxLowAllowed) score -= (nLow12 - maxLowAllowed) * (styleCode === 1 ? 3.0 : 5.5);
+        const maxIdeal4c = Math.max(5, lockedArr.length);
+        if (level === 8 && n4c > maxIdeal4c) score -= (n4c - maxIdeal4c) * 6.0;
         if (level === 9 && n5c === 0 && max5c > 0) score -= 6.0;
 
-        return score + ulScore - deadSlots * deadW - overflowSlots * overW;
+        // Forgive dead off-traits on units that are essential for a 4+ vertical breakpoint
+        let forgivenDead = 0;
+        if (!isPartial) {
+          for (let i = 0; i < len; i++) {
+            const u = board[i];
+            if (uIsAkali[u]) continue;
+            const cts = uCoreTraits[u];
+            let hasVert4 = false, ownDead = 0;
+            for (let j = 0; j < cts.length; j++) {
+              const tid = cts[j];
+              const bp = tBpHit[tid];
+              if (bp >= 4 && tc[tid] === bp) hasVert4 = true;
+              else if (bp === 0) ownDead++;
+            }
+            if (hasVert4 && ownDead > 0) forgivenDead += ownDead;
+          }
+        }
+        const effDead = Math.max(0, deadSlots - (styleCode === 1 ? forgivenDead : forgivenDead * 0.6));
+        return score + ulScore - effDead * deadW - overflowSlots * overW;
       }
 
       function hydrateResult(board, lockedArr, lockedMask, level, max5c, noExtraUl, tagStyle) {
@@ -3990,10 +4012,61 @@
           return [{ board: initBoard, mask: initMask, score: sc }];
         }
 
+        // Seed vertical / 4-frontline branches so 4/5/6/7-piece breakpoints aren't pruned mid-beam
         let beam = [{ board: initBoard, mask: initMask, score: 0 }];
-        while (beam.length > 0 && beam[0].board.length < level) {
+        const seededMasks = new Set([initMask]);
+        const seedMaxCost = max5c > 0 ? 5 : 4;
+        if (styleCode === 1 || styleCode === 0) {
+          const traitSet = new Set();
+          for (let i = 0; i < initBoard.length; i++) {
+            for (const tid of uCoreTraits[initBoard[i]]) traitSet.add(tid);
+          }
+          if (styleCode === 1) {
+            for (let t = 0; t < T; t++) if (tIsFront[t] && tMaxBp[t] >= 4) traitSet.add(t);
+          }
+          for (const tid of traitSet) {
+            const bps = tBps[tid];
+            const targetBps = bps.filter(b => b >= 4 && b <= level - 1);
+            if (!targetBps.length) continue;
+            const avail = traitUnits[tid]
+              .filter(u => (initMask & uMask[u]) === 0n && uCost[u] <= seedMaxCost && !(noExtraUl && uHasUl[u]))
+              .filter(u => !isSet19 || (u !== U_KOBUKO && u !== U_LULU && u !== U_TRIST && u !== U_TIBBERS && u !== U_WUKONG && u !== U_JANNA && u !== U_LEESIN && u !== U_APHELIOS))
+              .sort((a, b) => uCost[b] - uCost[a]);
+            let curHave = 0;
+            for (let i = 0; i < initBoard.length; i++) if (uCoreTraits[initBoard[i]].includes(tid)) curHave++;
+            for (const targetBp of targetBps) {
+              if (styleCode === 0 && targetBp > 4) continue;
+              const need = targetBp - curHave;
+              if (need <= 0 || need > avail.length || initBoard.length + need > level) continue;
+              let sb = initBoard.slice(), sm = initMask, c5 = 0;
+              for (const u of sb) if (uCost[u] >= 5) c5++;
+              for (let k = 0; k < avail.length && sb.length < initBoard.length + need; k++) {
+                const cand = avail[k];
+                if (uCost[cand] >= 5 && c5 >= max5c) continue;
+                sb.push(cand); sm |= uMask[cand];
+                if (uCost[cand] >= 5) c5++;
+              }
+              if (sb.length === initBoard.length + need && !seededMasks.has(sm)) {
+                seededMasks.add(sm);
+                beam.push({ board: sb, mask: sm, score: 0 });
+              }
+            }
+          }
+        }
+
+        // Run beam step-by-step from initBoard.length up to level, injecting pre-seeded templates at their length
+        const seedsByLen = new Map();
+        for (const item of beam) {
+          const l = item.board.length;
+          if (!seedsByLen.has(l)) seedsByLen.set(l, []);
+          seedsByLen.get(l).push(item);
+        }
+        let curLen = initBoard.length;
+        beam = seedsByLen.get(curLen) || [];
+        while (curLen < level) {
+          const nextLen = curLen + 1;
           const nextMap = new Map();
-          const isLast = (beam[0].board.length + 1 === level);
+          const isLast = (nextLen === level);
           for (let bi = 0; bi < beam.length; bi++) {
             const item = beam[bi];
             const cands = getCandidates(item.board, item.mask, max5c, noExtraUl);
@@ -4007,9 +4080,26 @@
               nextMap.set(nMask, { board: nb, mask: nMask, score: sc });
             }
           }
+          const extraSeeds = seedsByLen.get(nextLen) || [];
+          for (const sItem of extraSeeds) {
+            if (!nextMap.has(sItem.mask)) {
+              const sc = scoreFast(sItem.board, sItem.mask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, !isLast, relaxed);
+              if (sc > -1e8) nextMap.set(sItem.mask, { board: sItem.board, mask: sItem.mask, score: sc });
+            }
+          }
           const arr = Array.from(nextMap.values());
           arr.sort((a, b) => b.score - a.score);
           beam = arr.slice(0, beamWidth);
+          if (styleCode === 1 && !isLast && extraSeeds.length) {
+            for (const sItem of extraSeeds) {
+              if (!beam.some(x => x.mask === sItem.mask)) {
+                const sc = scoreFast(sItem.board, sItem.mask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, true, relaxed);
+                if (sc > -1e8) beam.push({ board: sItem.board, mask: sItem.mask, score: sc });
+              }
+            }
+          }
+          curLen = nextLen;
+          if (beam.length === 0 && !Array.from(seedsByLen.keys()).some(k => k > curLen)) break;
         }
 
         const maxCost = max5c > 0 ? 5 : 4;
@@ -4090,7 +4180,7 @@
         for (const u of lockedArr) lockedMask |= uMask[u];
 
         const effLevel = Math.max(level, lockedArr.length);
-        const max5c = effLevel >= 9 ? 3 : (allow5cLv8 ? 1 : 0);
+        const max5c = effLevel >= 9 ? 4 : (allow5cLv8 ? 1 : 0);
 
         if (lockedArr.length >= effLevel) {
           const exact = hydrateResult(lockedArr, lockedArr, lockedMask, effLevel, max5c, false, 'flex');
