@@ -646,8 +646,9 @@
               <option value="clean">Zero Extra Unlocks</option>
             </select>
             <select id="fc5cPolicy" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
+              <option value="allow2">Lv 8: Allow 1–2× 5c (Trait Synergy)</option>
+              <option value="allow1">Lv 8: Allow 1× 5c (Trait Synergy)</option>
               <option value="no5c">Lv 8: 1–4c Only (No 5c)</option>
-              <option value="allow1">Lv 8: Allow 1× 5c Splash</option>
             </select>
             <select id="fcSort" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
               <option value="score">Sort: Best Comp Score</option>
@@ -730,8 +731,9 @@
               <option value="wide">Wide Trait Web (Max Synergies)</option>
             </select>
             <select id="fc185cPolicy" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
+              <option value="allow2">Lv 8: Allow 1–2× 5c (Trait Synergy)</option>
+              <option value="allow1">Lv 8: Allow 1× 5c (Trait Synergy)</option>
               <option value="no5c">Lv 8: 1–4c Only (No 5c)</option>
-              <option value="allow1">Lv 8: Allow 1× 5c Splash</option>
             </select>
             <select id="fc18Sort" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
               <option value="score">Sort: Best Comp Score</option>
@@ -1013,14 +1015,14 @@
       fcSelected: [],      // selected 4-cost champion names
       fcMode: 'lv8',       // 'lv8' | 'lv9' | 'both'
       fcStyle: 'all',      // 'all' | 'flex' | 'vertical' | 'wide' | 'clean'
-      fc5cPolicy: 'no5c',  // 'no5c' | 'allow1'
+      fc5cPolicy: 'allow2',  // 'allow2' | 'allow1' | 'no5c'
       fcSort: 'score',     // 'score' | 'dead' | 'traits'
       fcQuery: '',
       // Separate Set 18 4-Cost Comp Builder state
       fc18Selected: [],    // selected 4-cost champion names
       fc18Mode: 'lv8',     // 'lv8' | 'lv9' | 'both'
       fc18Style: 'all',    // 'all' | 'flex' | 'vertical' | 'wide'
-      fc185cPolicy: 'no5c',// 'no5c' | 'allow1'
+      fc185cPolicy: 'allow2',// 'allow2' | 'allow1' | 'no5c'
       fc18Sort: 'score',   // 'score' | 'dead' | 'traits'
       fc18Query: '',
     };
@@ -1111,7 +1113,7 @@
       'Wide Trait Web': 'Maximizes simultaneous active synergies (6–8+ traits) using 3-trait glue units—ideal for Bronze for Life / Jazz.',
       '0 Extra Unlocks': 'Adds zero extra Set 19 Unlock units beyond your picked core for a straightforward Stage 4-2 rolldown.',
       'Lv 8 · 1–4c': 'Pure 1–4c Level 8 rolldown board—no 5-cost hits required to stabilize on Stage 4-2.',
-      'Lv 8 · +5c': 'Level 8 board allowing up to one high-impact 5-cost splash.',
+      'Lv 8 · +5c': 'Level 8 board including 1–2 five-cost units that provide active trait synergies.',
       'Lv 9 Cap': 'Full Level 9 late-game cap layering 5-cost legendaries onto your 4-cost core.',
     };
 
@@ -3803,7 +3805,14 @@
                 }
               }
             }
-            if (contribAny === 0 && !uHasSing[u]) {
+            if (c >= 5 && level === 8) {
+              if (contribAny === 0) {
+                if (!relaxed) return -1e9;
+                score -= 32.0;
+              } else if (essentialAny === 0) {
+                score -= 14.0;
+              }
+            } else if (contribAny === 0 && !uHasSing[u]) {
               score -= 26.0;
             } else if (c <= 2) {
               if (contribHigh === 0) score -= 24.0;
@@ -3953,7 +3962,7 @@
         };
       }
 
-      function getCandidates(board, mask, max5c, noExtraUl) {
+      function getCandidates(board, mask, level, max5c, noExtraUl) {
         candSeen.fill(0);
         let cur5c = 0;
         for (let i = 0; i < board.length; i++) {
@@ -3968,6 +3977,7 @@
           if (candSeen[u]) return;
           candSeen[u] = 1;
           if (uCost[u] > maxCost) return;
+          if (level === 8 && uCost[u] >= 5 && uCoreTraits[u].length === 0 && !uIsAkali[u]) return;
           if (noExtraUl && uHasUl[u]) return;
           if (isSet19) {
             if (u === U_KOBUKO && !(mask & uMask[U_ZIGGS])) return;
@@ -3991,7 +4001,12 @@
             }
           }
         }
-        for (let i = 0; i < highValueSeedUnits.length; i++) tryAdd(highValueSeedUnits[i]);
+        for (let i = 0; i < highValueSeedUnits.length; i++) {
+          const hu = highValueSeedUnits[i];
+          // At Level 8, only pull 5-costs via trait overlap above, never as unrelated splashes
+          if (level === 8 && uCost[hu] >= 5) continue;
+          tryAdd(hu);
+        }
         if (isSet19) {
           if (mask & uMask[U_WUKONG]) tryAdd(U_XAYAH);
           if (mask & uMask[U_TIBBERS]) tryAdd(U_ANNIE);
@@ -4069,7 +4084,7 @@
           const isLast = (nextLen === level);
           for (let bi = 0; bi < beam.length; bi++) {
             const item = beam[bi];
-            const cands = getCandidates(item.board, item.mask, max5c, noExtraUl);
+            const cands = getCandidates(item.board, item.mask, level, max5c, noExtraUl);
             for (let ci = 0; ci < cands.length; ci++) {
               const u = cands[ci];
               const nMask = item.mask | uMask[u];
@@ -4105,7 +4120,9 @@
         const maxCost = max5c > 0 ? 5 : 4;
         const swapPool = [];
         for (let u = 0; u < N; u++) {
-          if (uCost[u] <= maxCost && !(noExtraUl && uHasUl[u])) swapPool.push(u);
+          if (uCost[u] > maxCost || (noExtraUl && uHasUl[u])) continue;
+          if (level === 8 && uCost[u] >= 5 && uCoreTraits[u].length === 0 && !uIsAkali[u]) continue;
+          swapPool.push(u);
         }
 
         const outMap = new Map();
@@ -4162,25 +4179,25 @@
             if (noExtraUl && uHasUl[u]) continue;
             const nb = baseIds.concat(u);
             const nMask = baseMask | uMask[u];
-            const sc = scoreFast(nb, nMask, lockedArr, lockedMask, 9, 2, noExtraUl, styleCode, false, relaxed);
+            const sc = scoreFast(nb, nMask, lockedArr, lockedMask, 9, 4, noExtraUl, styleCode, false, relaxed);
             if (sc > bestSc) { bestSc = sc; bestBoard = nb; addedUnit = poolNames[u]; }
           }
           return bestBoard ? { bestBoard, addedUnit } : null;
         };
         const hit = tryUpgrade(false) || tryUpgrade(true);
         if (!hit) return null;
-        const res = hydrateResult(hit.bestBoard, lockedArr, lockedMask, 9, 2, noExtraUl, comp8.tagStyle);
+        const res = hydrateResult(hit.bestBoard, lockedArr, lockedMask, 9, 4, noExtraUl, comp8.tagStyle);
         res.addedAt9 = [hit.addedUnit];
         return res;
       }
 
-      function solve(lockedNames, { level = 8, allow5cLv8 = false, styleFilter = 'all', quick = false } = {}) {
+      function solve(lockedNames, { level = 8, max5cLv8 = 2, styleFilter = 'all', quick = false } = {}) {
         const lockedArr = lockedNames.map(n => nameToId.get(n)).filter(x => x !== undefined);
         let lockedMask = 0n;
         for (const u of lockedArr) lockedMask |= uMask[u];
 
         const effLevel = Math.max(level, lockedArr.length);
-        const max5c = effLevel >= 9 ? 4 : (allow5cLv8 ? 1 : 0);
+        const max5c = effLevel >= 9 ? 4 : max5cLv8;
 
         if (lockedArr.length >= effLevel) {
           const exact = hydrateResult(lockedArr, lockedArr, lockedMask, effLevel, max5c, false, 'flex');
@@ -4320,7 +4337,7 @@
     };
 
     function getSolvedCompsCached(cfg, lockedNames, opts) {
-      const key = `${[...lockedNames].sort().join(',')}|${opts.level}|${opts.allow5cLv8 ? 1 : 0}|${opts.styleFilter}|${opts.quick ? 1 : 0}`;
+      const key = `${[...lockedNames].sort().join(',')}|${opts.level}|${opts.max5cLv8 ?? 2}|${opts.styleFilter}|${opts.quick ? 1 : 0}`;
       if (cfg.cache.has(key)) return cfg.cache.get(key);
       const res = cfg.solver.solve(lockedNames, opts);
       if (cfg.cache.size > 200) cfg.cache.clear();
@@ -4573,7 +4590,7 @@
       // Clear button visibility
       document.getElementById(cfg.ids.clear).classList.toggle(
         'hidden',
-        sel.length === 0 && !q && st.style === 'all' && st.policy === 'no5c'
+        sel.length === 0 && !q && st.style === 'all' && st.policy === 'allow2'
       );
 
       // Render 4-cost Picker (Carries row + Tanks row)
@@ -4651,7 +4668,7 @@
       const resEl = document.getElementById(cfg.ids.results);
       const badge = document.getElementById(cfg.ids.badge);
       const solveLevel = st.mode === 'lv9' ? 9 : 8;
-      const allow5cLv8 = st.policy === 'allow1';
+      const max5cLv8 = st.policy === 'no5c' ? 0 : (st.policy === 'allow1' ? 1 : 2);
 
       const sortComps = (a, b) => {
         if (st.sort === 'dead') return (a.dead - b.dead) || (b.score - a.score);
@@ -4674,7 +4691,7 @@
         for (const p of matchingPresets) {
           const list = getSolvedCompsCached(cfg, p.champs, {
             level: solveLevel,
-            allow5cLv8,
+            max5cLv8,
             styleFilter: st.style,
             quick: true,
           });
@@ -4715,7 +4732,7 @@
       // Any number of four-costs selected -> full multi-style solver!
       const comps = getSolvedCompsCached(cfg, sel, {
         level: solveLevel,
-        allow5cLv8,
+        max5cLv8,
         styleFilter: st.style,
         quick: false,
       });
@@ -4731,9 +4748,12 @@
         return;
       }
 
+      const lv8Sub = max5cLv8 === 2
+        ? 'Level 8 (up to 2× synergy 5c)'
+        : (max5cLv8 === 1 ? 'Level 8 (up to 1× synergy 5c)' : 'Level 8 Pure 1–4c Rolldown');
       const modeSub = st.mode === 'lv9'
         ? 'Level 9 Cap (+5c legendaries)'
-        : (st.mode === 'both' ? 'Level 8 Rolldown → Level 9 Cap Upgrade' : (allow5cLv8 ? 'Level 8 (+1 optional 5c)' : 'Level 8 Pure 1–4c Rolldown'));
+        : (st.mode === 'both' ? 'Level 8 Rolldown → Level 9 Cap Upgrade' : lv8Sub);
       const gridCls = st.mode === 'both' ? 'space-y-3' : 'grid grid-cols-1 xl:grid-cols-2 gap-3';
 
       resEl.innerHTML = `<div class="space-y-2.5">
@@ -4879,10 +4899,10 @@
       state.fcSelected = [];
       state.fcQuery = '';
       state.fcStyle = 'all';
-      state.fc5cPolicy = 'no5c';
+      state.fc5cPolicy = 'allow2';
       document.getElementById('fcSearch').value = '';
       document.getElementById('fcStyleFilter').value = 'all';
-      document.getElementById('fc5cPolicy').value = 'no5c';
+      document.getElementById('fc5cPolicy').value = 'allow2';
       renderFourCostTab(19);
     });
 
@@ -4902,10 +4922,10 @@
       state.fc18Selected = [];
       state.fc18Query = '';
       state.fc18Style = 'all';
-      state.fc185cPolicy = 'no5c';
+      state.fc185cPolicy = 'allow2';
       document.getElementById('fc18Search').value = '';
       document.getElementById('fc18StyleFilter').value = 'all';
-      document.getElementById('fc185cPolicy').value = 'no5c';
+      document.getElementById('fc185cPolicy').value = 'allow2';
       renderFourCostTab(18);
     });
 
