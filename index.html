@@ -3477,11 +3477,12 @@
 
       const tc = new Int8Array(ALL_TRAITS.length);
       const tcHigh = new Int8Array(T);
+      const tc4c = new Int8Array(T);
       const tcMid = new Int8Array(T);
       const tBpHit = new Int8Array(T);
       const candSeen = new Uint8Array(N);
-      // Balanced unit-quality curve: favors 3c/4c/5c over 1c/2c fillers without letting dead-trait 3c beat real tier-2 traits
-      const COST_BONUS = [0, -3.0, -0.5, 4.0, 7.0, 9.2, 9.2, 11.5];
+      // Balanced unit-quality curve (at Lv 8, 1-star 5-costs use 5.2 in scoreFast so 2-star 4c outranks 1-star 5c)
+      const COST_BONUS = [0, -3.0, -0.5, 4.0, 7.0, 10.5, 10.5, 12.5];
 
       function checkUnlock(uid, mask, level) {
         if (!uHasUl[uid]) return 2;
@@ -3524,6 +3525,7 @@
         let hasAkali = false;
         tc.fill(0);
         tcHigh.fill(0);
+        tc4c.fill(0);
         tcMid.fill(0);
 
         for (let i = 0; i < len; i++) {
@@ -3535,12 +3537,13 @@
 
           if (uFront[u]) nFront++;
           if (uCarry[u]) nCarry++;
-          if (c >= 4) {
+          if (c === 4 || (c >= 5 && level >= 9)) {
             if (uTrueTank[u]) n4cTank++;
             else if (uCarry[u]) n4cCarry++;
-          } else if (c === 3) {
+          } else if (c === 3 || (c >= 5 && level === 8)) {
+            // At Lv 8, 1-star 5-costs act as secondary/synergy units rather than itemized 2-star 4c carries
             if (uTrueTank[u]) n3cTank++;
-            else if (uCarry[u]) n3cCarry++;
+            else if (uCarry[u] && c === 3) n3cCarry++;
           }
 
           if (uIsAkali[u]) { hasAkali = true; continue; }
@@ -3551,6 +3554,7 @@
             if (tid < T) {
               if (c >= 4) tcHigh[tid]++;
               else if (c === 3) tcMid[tid]++;
+              if (c === 4) tc4c[tid]++;
             }
           }
         }
@@ -3654,7 +3658,7 @@
         for (let i = 0; i < len; i++) {
           const u = board[i];
           if (!uHasSing[u]) continue;
-          if (uCost[u] >= 5) score += (level >= 9 ? 5.5 : 2.5);
+          if (uCost[u] >= 5) score += (level >= 9 ? 5.5 : 1.5);
           else if (uCost[u] === 4) score += 4.0;
           else if (uCost[u] === 3) score += 2.0;
         }
@@ -3722,12 +3726,13 @@
             }
           }
           const isL = (lockedMask & uMask[u]) !== 0n ? 1 : 0;
-          const cs = isL * 16 + uCost[u] * 5.5 + actT * 4.5 + (totalCore > 0 && actT === totalCore ? 2.5 : 0);
+          const effC = (level === 8 && uCost[u] >= 5) ? 3.2 : uCost[u];
+          const cs = isL * 16 + effC * 5.5 + actT * 4.5 + (totalCore > 0 && actT === totalCore ? 2.5 : 0);
           if (cs > bestCarryScore) { bestCarryScore = cs; pcActBest = actT; pcCostBest = uCost[u]; }
         }
         if (bestCarryScore >= 0) score += pcActBest * 5.0 + (pcCostBest >= 4 ? 5.0 : 0);
 
-        // Ideal 4c role structure: 2 carries + 2 tanks (or 1x 4c tank + 1x 3c secondary tank)
+        // Ideal 4c role structure: 2 carries (max 3) + 2 tanks at Lv 8 (1-star 5-costs are synergy/utility, not itemized carries)
         if (!isPartial) {
           let locked4cCarry = 0, locked4cTank = 0;
           for (let i = 0; i < lockedArr.length; i++) {
@@ -3755,8 +3760,8 @@
             if (level >= 9) {
               score += (extraC === 1 ? 11.0 : 2.0 - (extraC - 2) * 9.0);
             } else {
-              // At Lv 8, 2 carries is strongly preferred; 3rd carry needs huge synergy, 4+ heavily penalized
-              score += (extraC === 1 ? 2.0 : -12.0 - (extraC - 2) * 12.0);
+              // At Lv 8, focus on 2 (max 3) 4-cost carries; 4+ carries heavily penalized
+              score += (extraC === 1 ? 5.0 : -14.0 - (extraC - 2) * 12.0);
             }
           }
           else if (n4cCarry === 1) score += 5.5;
@@ -3773,17 +3778,21 @@
           if (n4cTank === 1 && n3cTank >= 1) score += 4.0;
         }
 
-        // Strict anti-parasitic check: 1c/2c units must directly activate a trait on a 4c/5c (or teamwide/3c-frontline)
+        // Strict anti-parasitic check: 1c/2c units & Lv 8 5c units must directly buff 4c carries/tanks (or teamwide aura)
         if (!isPartial) {
           for (let i = 0; i < len; i++) {
             const u = board[i];
             if ((lockedMask & uMask[u]) !== 0n) continue;
             const c = uCost[u];
-            let contribHigh = 0, essentialHigh = 0, contribAny = 0, essentialAny = 0;
+            let contribHigh = 0, essentialHigh = 0, contribAny = 0, essentialAny = 0, contrib4c = 0, essential4c = 0;
             if (uIsAkali[u]) {
               if (tBpHit[akaliTrait] > 0) {
                 contribAny = contribHigh = 1;
                 if (tc[akaliTrait] === tBpHit[akaliTrait]) essentialAny = essentialHigh = 1;
+                if (tc4c[akaliTrait] >= 1) {
+                  contrib4c = 1;
+                  if (tc[akaliTrait] === tBpHit[akaliTrait]) essential4c = 1;
+                }
               }
             } else {
               const cts = uCoreTraits[u];
@@ -3797,14 +3806,18 @@
                     contribHigh++;
                     if (tc[tid] === bp) essentialHigh++;
                   }
+                  if (tc4c[tid] >= 1 || tIsTeamwide[tid]) {
+                    contrib4c++;
+                    if (tc[tid] === bp) essential4c++;
+                  }
                 }
               }
             }
             if (c >= 5 && level === 8) {
-              if (contribAny === 0) {
+              if (contrib4c === 0) {
                 if (!relaxed) return -1e9;
                 score -= 32.0;
-              } else if (essentialAny === 0) {
+              } else if (essential4c === 0) {
                 score -= 14.0;
               }
             } else if (contribAny === 0 && !uHasSing[u]) {
@@ -3818,7 +3831,11 @@
           }
         }
 
-        for (let i = 0; i < len; i++) score += COST_BONUS[uCost[board[i]]];
+        for (let i = 0; i < len; i++) {
+          const uc = uCost[board[i]];
+          // At Lv 8, 5-costs are realistically 1-star so they score slightly below 2-star 4-costs (+5.2 vs +7.0)
+          score += (level === 8 && uc >= 5) ? 5.2 : COST_BONUS[uc];
+        }
         const maxLowAllowed = styleCode === 1 ? 4 : 3;
         if (nLow12 > maxLowAllowed) score -= (nLow12 - maxLowAllowed) * (styleCode === 1 ? 3.0 : 5.5);
         const nHighTotal = n4c + n5c;
@@ -3900,7 +3917,7 @@
           if (uCarry[u]) nCarry++;
           if (c === 4) n4c++;
           else if (c >= 5) n5c++;
-          if (c >= 4) {
+          if (c === 4 || (c >= 5 && level >= 9)) {
             if (uTrueTank[u]) n4cT++;
             else if (uCarry[u]) n4cC++;
           }
@@ -3922,7 +3939,8 @@
               }
             }
             const isL = (lockedMask & uMask[u]) !== 0n ? 1 : 0;
-            const cs = isL * 16 + c * 5.5 + actT * 4.5 + (totalCore > 0 && actT === totalCore ? 2.5 : 0);
+            const effC = (level === 8 && c >= 5) ? 3.2 : c;
+            const cs = isL * 16 + effC * 5.5 + actT * 4.5 + (totalCore > 0 && actT === totalCore ? 2.5 : 0);
             if (cs > bestCS) { bestCS = cs; pc = poolNames[u]; }
           }
         }
@@ -4469,7 +4487,7 @@
         ? `<span class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">Carry: ${renderChampIconHTML(pc, pcInfo.c, { setNum: cfg.setNum, size: 'xs', isCore: coreSet.has(pc), interactive: true, tip: true, tipExtra: 'Primary Carry' })}</span>`
         : '';
 
-      const shapeNote = `${comp.n4cC}C / ${comp.n4cT}T (4c+)`;
+      const shapeNote = `${comp.n4cC}C / ${comp.n4cT}T (${comp.level >= 9 ? '4c+' : '4c'})`;
       const addNote = (isLv9Upgrade && comp.addedAt9 && comp.addedAt9.length)
         ? `Adds <strong>${comp.addedAt9.join(', ')}</strong> at Lv 9 · `
         : '';
