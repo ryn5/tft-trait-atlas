@@ -3046,17 +3046,29 @@
         else origins.push(item);
       }
       origins.sort((a, b) => {
+        const ad = a.isDead ? 1 : 0, bd = b.isDead ? 1 : 0;
+        if (ad !== bd) return ad - bd;
         if (a.isSing !== b.isSing) return a.isSing - b.isSing;
         if (b.bp !== a.bp) return b.bp - a.bp;
         if (b.cnt !== a.cnt) return b.cnt - a.cnt;
+        if (ad && bd) {
+          const ag = (a.minBp || 0) - a.cnt, bg = (b.minBp || 0) - b.cnt;
+          if (ag !== bg) return ag - bg;
+        }
         return a.t.localeCompare(b.t);
       });
       classes.sort((a, b) => {
+        const ad = a.isDead ? 1 : 0, bd = b.isDead ? 1 : 0;
+        if (ad !== bd) return ad - bd;
         const af = frontClassesSet.has(a.t) ? 1 : 0;
         const bf = frontClassesSet.has(b.t) ? 1 : 0;
         if (af !== bf) return bf - af;
         if (b.bp !== a.bp) return b.bp - a.bp;
         if (b.cnt !== a.cnt) return b.cnt - a.cnt;
+        if (ad && bd) {
+          const ag = (a.minBp || 0) - a.cnt, bg = (b.minBp || 0) - b.cnt;
+          if (ag !== bg) return ag - bg;
+        }
         return a.t.localeCompare(b.t);
       });
       return { origins, classes };
@@ -3814,6 +3826,7 @@
 
         const canonicalScore = scoreFast(board, mask, lockedArr, lockedMask, level, max5c, false, 0, false, true);
         const active = [];
+        const inactive = [];
         let deadSlots = 0, nActFull = 0, maxBp = 0;
         for (let t = 0; t < T; t++) {
           const cnt = tc[t];
@@ -3825,6 +3838,7 @@
             active.push([ALL_TRAITS[t], bp, cnt, 0, tIsFront[t], splash1]);
           } else {
             deadSlots += cnt;
+            inactive.push([ALL_TRAITS[t], tBps[t][0], cnt]);
           }
         }
         for (let s = T; s < ALL_TRAITS.length; s++) {
@@ -3897,6 +3911,7 @@
           ids: [...board],
           mask,
           tr: active,
+          deadTr: inactive,
           nAct: nActFull,
           maxBp,
           dead: deadSlots,
@@ -4272,8 +4287,18 @@
         }
       }
 
-      const renderFcPill = ({ t, bp, isSing, isSplash1 }) => {
+      const renderFcPill = ({ t, bp, cnt, minBp, isSing, isSplash1, isDead }) => {
         const holders = selTraitHolders.get(t);
+        if (isDead) {
+          const need = Math.max(1, (minBp || 2) - cnt);
+          const cls = holders
+            ? 'border-dashed bg-[#c94bb3]/5 border-[#c94bb3]/45 text-[#9c2889]/80 dark:text-[#eba0de]/80'
+            : 'border-dashed bg-transparent border-[var(--border)] text-[var(--muted-foreground)] opacity-75';
+          const tipText = holders
+            ? `Unactivated (${cnt}/${minBp}, need ${need} more) · From selected: ${holders.join(', ')}`
+            : `Unactivated (${cnt}/${minBp}, need ${need} more)`;
+          return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipText)}">${cnt}/${minBp} ${t}</span>`;
+        }
         let cls = 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
         if (holders) {
           cls = (bp >= 4 && !isSplash1 && !isSing)
@@ -4288,8 +4313,12 @@
         return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${t}</span>`;
       };
 
+      const traitItems = [
+        ...comp.tr.map(([t, bp, cnt, isSing, isFront, isSplash1]) => ({ t, bp, cnt, isSing, isSplash1, isDead: 0 })),
+        ...(comp.deadTr || []).map(([t, minBp, cnt]) => ({ t, bp: 0, cnt, minBp, isSing: 0, isSplash1: 0, isDead: 1 })),
+      ];
       const { origins: originTr, classes: classTr } = splitSetTraits(
-        comp.tr.map(([t, bp, cnt, isSing, isFront, isSplash1]) => ({ t, bp, cnt, isSing, isSplash1 })),
+        traitItems,
         cfg.classes,
         cfg.frontClasses
       );
