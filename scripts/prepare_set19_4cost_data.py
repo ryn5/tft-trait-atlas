@@ -3,38 +3,20 @@
 Generate compact Set 19 (Prismatic Tour) dataset for the interactive
 4-Cost Comp Builder tab in index.html.
 
+Champion roles (`f`, `k`, `trueTanks`, `fourCarries`, `fourTanks`, and official
+Riot role label `r`) are classified systematically from Riot's official client
+role metadata via `scripts/riot_roles.py`.
+
 Outputs data/processed/set19_4cost_data.json from data/processed/all_19_sets_clean.json.
 """
 
 import json
 import os
+import sys
+
+from riot_roles import classify_set
 
 FRONTLINE_TRAITS = {"Bodyguard", "Frontman", "Juggernaut"}
-
-FRONTLINE_UNITS = {
-    "Elise", "Kennen", "Kobuko", "Lillia", "Olaf", "Sett", "Taric", "Neeko",
-    "Annie", "Gragas", "Illaoi", "Jax", "Nasus", "Renekton",
-    "Amumu", "Braum", "Briar", "Ekko", "Galio", "K'Sante", "Swain", "Tibbers", "Viego",
-    "Alistar", "Garen", "Leona", "Shyvana", "Thresh", "Wukong", "Yorick", "Zac",
-    "Dr. Mundo", "Mordekaiser", "Nunu & Willump", "Rell", "Vi", "Lee Sin",
-    "Baron Nashor", "Rakan",
-}
-
-CARRY_UNITS = {
-    "Gnar", "Katarina", "Kayn", "Varus", "Yunara", "Ziggs", "Zoe",
-    "Annie", "Ashe", "Camille", "Ezreal", "Karthus", "Lucian", "Lux", "Qiyana",
-    "Renata Glasc", "Samira", "Tristana",
-    "Bard", "Briar", "Draven", "Evelynn", "Kai'Sa", "Malzahar", "Senna", "Swain",
-    "Syndra", "Viego",
-    "Ahri", "Alune", "Aurora", "Graves", "Jhin", "Jinx", "Kayle", "Locke", "Mel",
-    "Vayne", "Xayah", "Yasuo", "Yone", "Yuumi",
-    "Akali", "Aphelios", "Gwen", "Miss Fortune", "Pyke", "Taliyah", "Teemo",
-    "Twisted Fate", "Vladimir", "Zeri",
-    "Baron Nashor", "Rakan", "Smeech",
-}
-
-# Explicit 4-cost role grouping for the picker UI
-FOUR_COST_TANKS = {"Alistar", "Garen", "Leona", "Shyvana", "Thresh", "Wukong", "Yorick", "Zac"}
 
 UNLOCK_NOTES = {
     "Kobuko": "2* Ziggs w/ 1 item",
@@ -88,6 +70,7 @@ PRESET_CORES = [
 
 
 def main():
+    refresh = "--refresh" in sys.argv
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     in_path = os.path.join(root, "data", "processed", "all_19_sets_clean.json")
     out_path = os.path.join(root, "data", "processed", "set19_4cost_data.json")
@@ -96,34 +79,43 @@ def main():
     s19 = [s for s in data["sets"] if s["number"] == 19][0]
     singletons = set(s19["singletons"])
     all_traits = s19["all_traits"]
+    role_map = classify_set(19, refresh=refresh)
 
     # Deduplicate Akali (Freestyle dynamically switches between K/DA and True Damage)
     champs = {}
+    true_tanks = []
     for c in s19["champions"]:
         name = c["name"]
+        if name in champs:
+            continue
+        rm = role_map.get(name)
+        if not rm:
+            raise KeyError(f"Missing official Riot role metadata for Set 19 champion: {name}")
         if name == "Akali":
             champs[name] = {
                 "c": 5,
                 "t": ["K/DA", "Freestyle"],  # Dynamic K/DA or True Damage handled in solver
                 "dyn": "akali",
-                "f": False,
-                "k": True,
+                "f": rm["f"],
+                "k": rm["k"],
                 "g3": False,
+                "r": rm["role"],
                 "ul": UNLOCK_NOTES.get(name, ""),
             }
-            continue
-        if name in champs:
             continue
         core_ts = [t for t in c["traits"] if t not in singletons]
         champs[name] = {
             "c": c["cost"],
             "t": c["traits"],
-            "f": name in FRONTLINE_UNITS,
-            "k": name in CARRY_UNITS,
+            "f": rm["f"],
+            "k": rm["k"],
             "g3": len(core_ts) >= 3,
+            "r": rm["role"],
         }
         if name in UNLOCK_NOTES:
             champs[name]["ul"] = UNLOCK_NOTES[name]
+        if rm["trueTank"]:
+            true_tanks.append(name)
 
     traits = {}
     for t, info in sorted(all_traits.items()):
@@ -135,8 +127,8 @@ def main():
             "fr": t in FRONTLINE_TRAITS,
         }
 
-    four_carries = sorted([n for n, info in champs.items() if info["c"] == 4 and n not in FOUR_COST_TANKS])
-    four_tanks = sorted([n for n, info in champs.items() if info["c"] == 4 and n in FOUR_COST_TANKS])
+    four_tanks = sorted([n for n, info in champs.items() if info["c"] == 4 and info["f"]])
+    four_carries = sorted([n for n, info in champs.items() if info["c"] == 4 and not info["f"]])
 
     out = {
         "champs": dict(sorted(champs.items())),
@@ -144,6 +136,7 @@ def main():
         "singletons": sorted(singletons),
         "fourCarries": four_carries,
         "fourTanks": four_tanks,
+        "trueTanks": sorted(true_tanks),
         "presets": PRESET_CORES,
     }
 
@@ -151,7 +144,7 @@ def main():
         json.dump(out, f, separators=(",", ":"))
 
     print(f"Saved {out_path} ({os.path.getsize(out_path)} bytes)")
-    print(f"Total champs: {len(champs)}, 4c carries: {len(four_carries)}, 4c tanks: {len(four_tanks)}, core traits: {len(traits)}")
+    print(f"Total champs: {len(champs)}, 4c carries: {len(four_carries)}, 4c tanks: {len(four_tanks)}, trueTanks(3c+): {len(true_tanks)}, core traits: {len(traits)}")
 
 
 if __name__ == "__main__":

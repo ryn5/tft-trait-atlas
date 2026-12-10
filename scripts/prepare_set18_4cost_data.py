@@ -3,49 +3,20 @@
 Generate compact Set 18 (Enchanted Wilds) dataset for the interactive
 Set 18 4-Cost Comp Builder tab in index.html.
 
+Champion roles (`f`, `k`, `trueTanks`, `fourCarries`, `fourTanks`, and official
+Riot role label `r`) are classified systematically from Riot's official client
+role metadata via `scripts/riot_roles.py`.
+
 Outputs data/processed/set18_4cost_data.json from data/processed/all_19_sets_clean.json.
 """
 
 import json
 import os
+import sys
+
+from riot_roles import classify_set
 
 FRONTLINE_TRAITS = {"Brawler", "Defender", "Juggernaut", "Vanguard"}
-
-FRONTLINE_UNITS = {
-    # 1-cost
-    "Kobuko", "Leona", "Ornn", "Rakan", "Rek'Sai", "Yorick",
-    # 2-cost
-    "Alistar", "Elise", "Scuttlecrab", "Sejuani", "Shen",
-    # 3-cost
-    "Diana", "Fiddlesticks", "Hecarim", "Krug", "Rammus", "Vi",
-    # 4-cost
-    "Amumu", "Lillia", "Malphite", "Sentinel", "Sett",
-    # 5-cost
-    "Gnar", "Maokai", "Taric",
-}
-
-TRUE_TANKS = {
-    # Dedicated 3c/4c/5c tanks (separates true frontline tanks from melee carries)
-    "Diana", "Fiddlesticks", "Hecarim", "Krug", "Rammus", "Vi",
-    "Amumu", "Lillia", "Malphite", "Sentinel", "Sett",
-    "Gnar", "Maokai", "Taric",
-}
-
-CARRY_UNITS = {
-    # 1-cost
-    "Akali", "Camille", "Cinderling", "Karma", "Varus", "Veigar", "Xayah",
-    # 2-cost
-    "Caitlyn", "Kayle", "LeBlanc", "Murkwolf", "Teemo", "Warwick", "Yunara",
-    # 3-cost
-    "Azir", "Cassiopeia", "Kha'Zix", "Kog'Maw", "Mama Beak", "Master Yi", "Rengar", "Tristana",
-    # 4-cost
-    "Ahri", "Aphelios", "Brambleback", "Ezreal", "Morgana", "Nidalee", "Sivir", "Soraka", "Zyra",
-    # 5-cost
-    "Alune", "Ashe", "Draven", "Elder Dragon", "Kennen", "Lux",
-}
-
-# Explicit 4-cost role grouping for the picker UI
-FOUR_COST_TANKS = {"Amumu", "Lillia", "Malphite", "Sentinel", "Sett"}
 
 # Popular Set 18 4-cost duo presets for quick one-click selection (covers all 14 four-costs)
 PRESET_CORES = [
@@ -65,6 +36,7 @@ PRESET_CORES = [
 
 
 def main():
+    refresh = "--refresh" in sys.argv
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     in_path = os.path.join(root, "data", "processed", "all_19_sets_clean.json")
     out_path = os.path.join(root, "data", "processed", "set18_4cost_data.json")
@@ -73,20 +45,28 @@ def main():
     s18 = [s for s in data["sets"] if s["number"] == 18][0]
     singletons = set(s18["singletons"])
     all_traits = s18["all_traits"]
+    role_map = classify_set(18, refresh=refresh)
 
     champs = {}
+    true_tanks = []
     for c in s18["champions"]:
         name = c["name"]
         if name in champs:
             continue
+        rm = role_map.get(name)
+        if not rm:
+            raise KeyError(f"Missing official Riot role metadata for Set 18 champion: {name}")
         core_ts = [t for t in c["traits"] if t not in singletons]
         champs[name] = {
             "c": c["cost"],
             "t": c["traits"],
-            "f": name in FRONTLINE_UNITS,
-            "k": name in CARRY_UNITS,
+            "f": rm["f"],
+            "k": rm["k"],
             "g3": len(core_ts) >= 3,
+            "r": rm["role"],
         }
+        if rm["trueTank"]:
+            true_tanks.append(name)
 
     traits = {}
     for t, info in sorted(all_traits.items()):
@@ -97,8 +77,8 @@ def main():
             "fr": t in FRONTLINE_TRAITS,
         }
 
-    four_carries = sorted([n for n, info in champs.items() if info["c"] == 4 and n not in FOUR_COST_TANKS])
-    four_tanks = sorted([n for n, info in champs.items() if info["c"] == 4 and n in FOUR_COST_TANKS])
+    four_tanks = sorted([n for n, info in champs.items() if info["c"] == 4 and info["f"]])
+    four_carries = sorted([n for n, info in champs.items() if info["c"] == 4 and not info["f"]])
 
     out = {
         "champs": dict(sorted(champs.items())),
@@ -106,7 +86,7 @@ def main():
         "singletons": sorted(singletons),
         "fourCarries": four_carries,
         "fourTanks": four_tanks,
-        "trueTanks": sorted(TRUE_TANKS),
+        "trueTanks": sorted(true_tanks),
         "presets": PRESET_CORES,
     }
 
@@ -114,7 +94,7 @@ def main():
         json.dump(out, f, separators=(",", ":"))
 
     print(f"Saved {out_path} ({os.path.getsize(out_path)} bytes)")
-    print(f"Total champs: {len(champs)}, 4c carries: {len(four_carries)}, 4c tanks: {len(four_tanks)}, core traits: {len(traits)}")
+    print(f"Total champs: {len(champs)}, 4c carries: {len(four_carries)}, 4c tanks: {len(four_tanks)}, trueTanks(3c+): {len(true_tanks)}, core traits: {len(traits)}")
 
 
 if __name__ == "__main__":

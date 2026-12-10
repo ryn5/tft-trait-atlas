@@ -23,9 +23,10 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
   - [`scripts/prepare_web_data.py`](scripts/prepare_web_data.py) — Packs `data/processed/analysis_results.json` into the lean `data/processed/atlas_data.json` bundle embedded in `index.html`.
   - [`scripts/infer_set19_meta.py`](scripts/infer_set19_meta.py) — Cross-set historical meta blueprint encoder & Set 19 subgraph inference engine.
   - [`scripts/build_collab_reroll.py`](scripts/build_collab_reroll.py) — Set 19 Collab 1/2/3c reroll solver across all 40 preset combinations.
-  - [`scripts/prepare_set19_4cost_data.py`](scripts/prepare_set19_4cost_data.py) — Packs Set 19 champions, traits, roles, unlock rules, and duo presets into `data/processed/set19_4cost_data.json` embedded in `index.html`.
-  - [`scripts/prepare_set18_4cost_data.py`](scripts/prepare_set18_4cost_data.py) — Packs Set 18 (*Enchanted Wilds*) champions, traits, roles, and duo presets into `data/processed/set18_4cost_data.json` embedded in `index.html`.
-- **`data/raw/`** — Raw merged 19-set dataset (`all_19_sets_raw_slim.json`).
+  - [`scripts/riot_roles.py`](scripts/riot_roles.py) — Official Riot in-game role classifier (`Tank`, `Fighter`, `Marksman`, `Assassin`, `Caster`, `Specialist` disambiguation, and Support detection) cached into `data/raw/riot_roles_set{18,19}.json`.
+  - [`scripts/prepare_set19_4cost_data.py`](scripts/prepare_set19_4cost_data.py) — Packs Set 19 champions, traits, official Riot roles, unlock rules, and duo presets into `data/processed/set19_4cost_data.json` embedded in `index.html`.
+  - [`scripts/prepare_set18_4cost_data.py`](scripts/prepare_set18_4cost_data.py) — Packs Set 18 (*Enchanted Wilds*) champions, traits, official Riot roles, and duo presets into `data/processed/set18_4cost_data.json` embedded in `index.html`.
+- **`data/raw/`** — Raw merged 19-set dataset (`all_19_sets_raw_slim.json`) and cached official Riot role metadata (`riot_roles_set18.json`, `riot_roles_set19.json`).
 - **`data/processed/`** — Cleaned 19-set datasets (`all_19_sets_clean.json`, `all_19_sets_clean_slim.json`) and precomputed analysis outputs (`analysis_results.json`, `atlas_data.json`, `set19_inferred_meta.json`, `collab_reroll_comps.json`, `collab_web_data.json`, `set19_4cost_data.json`, `set18_4cost_data.json`).
 
 ## Project Structure
@@ -36,7 +37,9 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
 ├── README.md
 ├── data/
 │   ├── raw/
-│   │   └── all_19_sets_raw_slim.json      # Raw merged Sets 1–19 champions & traits
+│   │   ├── all_19_sets_raw_slim.json      # Raw merged Sets 1–19 champions & traits
+│   │   ├── riot_roles_set18.json          # Cached official Riot role metadata (Set 18)
+│   │   └── riot_roles_set19.json          # Cached official Riot role metadata (Set 19)
 │   └── processed/
 │       ├── all_19_sets_clean.json         # Cleaned Sets 1–19 dataset (pretty-printed)
 │       ├── all_19_sets_clean_slim.json    # Cleaned Sets 1–19 dataset (minified)
@@ -56,6 +59,7 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
     ├── prepare_web_data.py                # analysis_results.json -> atlas_data.json packer
     ├── infer_set19_meta.py                # Historical meta blueprint -> Set 19 comp inference
     ├── build_collab_reroll.py             # 40-lobby Set 19 Collab 1/2/3c reroll solver
+    ├── riot_roles.py                      # Official Riot role classifier & lookup cache
     ├── prepare_set18_4cost_data.py        # Set 18 4-Cost Comp Builder data packer
     └── prepare_set19_4cost_data.py        # Set 19 4-Cost Comp Builder data packer
 ```
@@ -84,3 +88,4 @@ python3 scripts/prepare_set19_4cost_data.py
 
 - **Sets 1–18:** CommunityDragon (`raw.communitydragon.org`) historical patch archives (`9.21`–`14.22`, `12.2` for Set 6) and live client snapshot (`latest`).
 - **Set 19 (*Prismatic Tour*):** Riot Data Dragon (`16.23.1`) + LoLChess/Blitz validated bundle via [`nkhoit/tftkit`](https://github.com/nkhoit/tftkit), plus Mobalytics Set 19 Collab combinations & Unlock rules.
+- **Official In-Game Champion Roles (Sets 18–19):** Riot `DA_Role_*` metadata (`role`, `roleTags`, `recommendedItems`, `stats.range`, `ability.desc`) cached via MetaTFT's client lookup mirror (`data.metatft.com/lookups/`).
