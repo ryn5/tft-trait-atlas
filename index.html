@@ -856,13 +856,7 @@
 
         <!-- Full Set 19 Available Units Picker (Grouped by Cost) -->
         <div class="pt-2.5 border-t border-[var(--border)] space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-medium text-[var(--muted-foreground)]">Available Units (Board + Bench + Shop) — Click to toggle on hand, or type &amp; press <kbd class="px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[10px] font-mono">Enter</kbd>:</span>
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-              <input id="smeechSearch" type="text" placeholder="Search champ or trait · Enter to toggle..."
-                class="w-full sm:w-72 bg-[var(--background)] border border-[var(--border)] rounded-md px-2.5 py-1 text-xs text-[var(--foreground)]" />
-            </div>
-          </div>
+          <span class="block text-xs font-medium text-[var(--muted-foreground)]">Available Units (Board + Bench + Shop) — Click to toggle on hand:</span>
           <div id="smeechChampPicker" class="space-y-1.5"></div>
         </div>
       </div>
@@ -1201,7 +1195,6 @@
       smeechKdaTwo: false,         // allow 2 K/DA units (if 3+ combined star levels)
       smeechEmblems: {},           // traitName -> bonus count (1 or 2)
       smeechEmblemsOpen: false,
-      smeechQuery: '',             // picker search
       smeechResultFilter: '',      // filter solved boards by champ/trait
       smeechMissingTier: 'all',    // 'all' | number (0, 1, 2, ...)
       smeechLookForUnit: null,     // optional missing unit quick-filter
@@ -5709,7 +5702,6 @@
       const data = SET19_4C_DATA;
       const availSet = new Set(state.smeechAvail);
       const pinSet = new Set(state.smeechPinned);
-      const q = state.smeechQuery.trim().toLowerCase();
 
       // Title icon (once)
       const titleIcon = document.getElementById('smeechTitleIcon');
@@ -5734,7 +5726,7 @@
 
       document.getElementById('smeechClearBtn').classList.toggle(
         'hidden',
-        state.smeechAvail.length === 0 && !q && embTotal === 0 && !state.smeechResultFilter
+        state.smeechAvail.length === 0 && embTotal === 0 && !state.smeechResultFilter
       );
 
       // Selected Units Tray
@@ -5815,8 +5807,6 @@
           const info = data.champs[u];
           const isAv = availSet.has(u);
           const isPin = pinSet.has(u);
-          const matchesQuery = !q || u.toLowerCase().includes(q) || info.t.some(t => t.toLowerCase().includes(q));
-          const isDimmed = !isAv && !matchesQuery;
           const tipExtra = isPin
             ? 'Pinned (must appear on every board · click to remove)'
             : (isAv ? 'Available on hand (click to remove)' : 'Click to mark available (board / bench / shop)');
@@ -5828,7 +5818,6 @@
             isPinned: isPin,
             showPinStar: isPin,
             showUnlockDot: !!info.ul,
-            dimmed: isDimmed,
             interactive: true,
             tip: true,
             tipExtra,
@@ -6330,26 +6319,6 @@
       state.smeechLookForUnit = null;
       renderSmeechTab(true);
     });
-    const smSearchEl = document.getElementById('smeechSearch');
-    smSearchEl.addEventListener('input', e => {
-      state.smeechQuery = e.target.value;
-      renderSmeechPickerAndControls();
-    });
-    smSearchEl.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && smeechSolver && typeof SET19_4C_DATA !== 'undefined') {
-        const q = state.smeechQuery.trim().toLowerCase();
-        if (!q) return;
-        e.preventDefault();
-        const prefix = smeechSolver.champs.find(u => u.toLowerCase().startsWith(q));
-        const sub = prefix || smeechSolver.champs.find(u => u.toLowerCase().includes(q));
-        const byTrait = sub || smeechSolver.champs.find(u => SET19_4C_DATA.champs[u].t.some(t => t.toLowerCase().includes(q)));
-        if (byTrait) {
-          state.smeechQuery = '';
-          smSearchEl.value = '';
-          toggleSmeechAvail(byTrait);
-        }
-      }
-    });
     document.getElementById('smeechResultFilter').addEventListener('input', e => {
       state.smeechResultFilter = e.target.value;
       state.smeechShowLimit = 50;
@@ -6359,12 +6328,10 @@
       state.smeechAvail = [];
       state.smeechPinned = [];
       state.smeechEmblems = {};
-      state.smeechQuery = '';
       state.smeechResultFilter = '';
       state.smeechMissingTier = 'all';
       state.smeechLookForUnit = null;
       state.smeechShowLimit = 50;
-      smSearchEl.value = '';
       document.getElementById('smeechResultFilter').value = '';
       renderSmeechTab(true);
     });
