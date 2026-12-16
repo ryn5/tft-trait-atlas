@@ -201,6 +201,72 @@
       justify-content: center;
       pointer-events: none;
     }
+    .champ-tile.is-available {
+      box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px #10b981;
+      z-index: 3;
+    }
+    .champ-tile.is-pinned {
+      box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px #d99b1e;
+      z-index: 4;
+    }
+    .champ-tile.is-missing-hl {
+      box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px #f59e0b;
+      z-index: 2;
+    }
+    .champ-badge-avail {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #10b981;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--card);
+      pointer-events: none;
+    }
+    .champ-badge-pin {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #d99b1e;
+      color: #111827;
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--card);
+      pointer-events: none;
+    }
+    .champ-badge-lock {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 13px;
+      height: 13px;
+      border-radius: 9999px;
+      background: var(--secondary);
+      color: #d99b1e;
+      border: 1px solid var(--border);
+      font-size: 7.5px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
@@ -224,7 +290,7 @@
           </span>
         </div>
       </div>
-      <nav class="flex items-center gap-5 overflow-x-auto -mb-px text-xs sm:text-sm" role="tablist" aria-label="Atlas Views">
+      <nav class="flex items-center gap-3.5 overflow-x-auto -mb-px text-xs" role="tablist" aria-label="Atlas Views">
         <button id="tab-compare" class="tab-btn py-2.5" data-tab="compare" data-active="true" role="tab">Side-by-Side Comparator</button>
         <button id="tab-gallery" class="tab-btn py-2.5" data-tab="gallery" data-active="false" role="tab">All 19 Sets Gallery</button>
         <button id="tab-archetypes" class="tab-btn py-2.5" data-tab="archetypes" data-active="false" role="tab">Set Archetypes &amp; Timeline</button>
@@ -237,6 +303,10 @@
         <button id="tab-fourcost" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="fourcost" data-active="false" role="tab">
           <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide text-white" style="background:#c94bb3">Set 19</span>
           <span>4-Cost Comp Builder</span>
+        </button>
+        <button id="tab-smeech" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="smeech" data-active="false" role="tab">
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide text-gray-900" style="background:#d99b1e">Set 19</span>
+          <span>Smeech Unlock Solver</span>
         </button>
         <button id="tab-fourcost18" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="fourcost18" data-active="false" role="tab">
           <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide text-white" style="background:#c94bb3">Set 18</span>
@@ -753,6 +823,124 @@
       <!-- Solved Comp Cards -->
       <div id="fc18Results" class="space-y-5"></div>
     </section>
+
+    <!-- ==================== SEPARATE TOOL TAB: SET 19 SMEECH UNLOCK SOLVER ==================== -->
+    <section id="view-smeech" class="hidden space-y-4">
+      <!-- Intro, Level Selector & Full Roster Available Picker -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="smeechTitleIcon" class="inline-flex items-center"></span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold text-gray-900" style="background:#d99b1e">Set 19: Prismatic Tour</span>
+              <h2 class="text-sm sm:text-base font-semibold tracking-tight">Smeech Unlock Solver (9+ Active Traits)</h2>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-xl">
+              Smeech unlocks by activating <strong>9+ non-unique traits</strong> (<code>Heartsteel 1</code> &amp; <code>R&amp;B 1</code> count; unique solo traits do not). Choose your board size (<strong>Lv 8 / 9 / 10</strong>) and mark every unit available across your <strong>board, bench, and shop</strong> to get a ranked list of 9-trait boards ordered by the <strong>fewest unavailable units to look for</strong>.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-1 p-0.5 rounded-full border border-[var(--border)] bg-[var(--background)]">
+              <span class="text-[11px] font-medium text-[var(--muted-foreground)] pl-2 pr-1">Board Size:</span>
+              <button type="button" class="smlevel-btn pill-btn px-2.5 py-1 rounded-full border text-xs font-semibold" data-smlevel="8" data-active="false">Lv 8</button>
+              <button type="button" class="smlevel-btn pill-btn px-2.5 py-1 rounded-full border text-xs font-semibold" data-smlevel="9" data-active="true">Lv 9</button>
+              <button type="button" class="smlevel-btn pill-btn px-2.5 py-1 rounded-full border text-xs font-semibold" data-smlevel="10" data-active="false">Lv 10</button>
+            </div>
+            <span id="smeechAvailBadge" class="text-xs font-mono px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)]">0 available</span>
+            <button type="button" id="smeechClearBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:border-[var(--primary)] hidden">Clear All</button>
+          </div>
+        </div>
+
+        <!-- Selected Available Units Tray -->
+        <div id="smeechSelectedTray" class="hidden pt-2.5 border-t border-[var(--border)] space-y-1.5 text-xs"></div>
+
+        <!-- Full Set 19 Available Units Picker (Grouped by Cost) -->
+        <div class="pt-2.5 border-t border-[var(--border)] space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Available Units (Board + Bench + Shop) — Click to toggle on hand, or type &amp; press <kbd class="px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[10px] font-mono">Enter</kbd>:</span>
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <input id="smeechSearch" type="text" placeholder="Search champ or trait · Enter to toggle..."
+                class="w-full sm:w-72 bg-[var(--background)] border border-[var(--border)] rounded-md px-2.5 py-1 text-xs text-[var(--foreground)]" />
+            </div>
+          </div>
+          <div id="smeechChampPicker" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Solver Controls, Optional Emblems/Rules & Quick Presets -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="smeechUnlockPolicy" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
+              <option value="shop">Missing Pool: Shop-Ready Only (No Locked Unlocks)</option>
+              <option value="all">Missing Pool: Include Locked Unlockables</option>
+            </select>
+            <select id="smeechMaxCost" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
+              <option value="5">Max Missing Cost: Any (1–5c)</option>
+              <option value="4">Max Missing Cost: ≤4c (No 5-Costs)</option>
+              <option value="3">Max Missing Cost: ≤3c (Cheap Only)</option>
+            </select>
+            <select id="smeechTarget" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
+              <option value="9">Target: 9+ Traits (Standard Smeech)</option>
+              <option value="8">Target: 8+ Traits (if +1 from 3 Collab)</option>
+              <option value="7">Target: 7+ Traits (+2 bonus)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer select-none" title="In Set 19, K/DA activates at 3 total star levels (so two K/DA units activate if one is 2-star)">
+              <input id="smeechKdaTwo" type="checkbox" class="rounded border-[var(--border)] accent-[var(--primary)]" />
+              <span>2 K/DA active <span class="opacity-75">(2★+1★)</span></span>
+            </label>
+            <button type="button" id="smeechEmblemToggle" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-xs font-medium text-[var(--foreground)]">
+              + Emblems <span id="smeechEmblemCount" class="hidden ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--primary)] text-[var(--primary-foreground)]">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Emblems Drawer -->
+        <div id="smeechEmblemDrawer" class="hidden pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[var(--muted-foreground)]">Click any non-unique trait to add <strong class="text-[var(--foreground)]">+1 Emblem</strong> (cycles 0 → +1 → +2 → 0):</span>
+            <button type="button" id="smeechEmblemClear" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">Reset Emblems</button>
+          </div>
+          <div id="smeechEmblemGrid" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Example Spots & Icon Legend -->
+        <div class="pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[var(--muted-foreground)] shrink-0">
+            <strong class="text-[var(--foreground)]">Try Example Spot:</strong>
+          </span>
+          <div id="smeechPresetBar" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
+          <span><strong class="text-[var(--foreground)]">Guide:</strong> Border = gold cost</span>
+          <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] font-bold text-white align-middle mr-0.5" style="background:#10b981">✓</span> On hand</span>
+          <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] font-bold text-gray-900 align-middle mr-0.5" style="background:#d99b1e">★</span> Pinned (must keep)</span>
+          <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded text-[8.5px] font-mono font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] align-middle mr-0.5">3T</span> 3-trait glue</span>
+          <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[8px] font-bold border border-[var(--border)] bg-[var(--secondary)] text-amber-500 align-middle mr-0.5">U</span> Unlockable</span>
+          <span class="ml-auto hidden sm:inline">Hover any icon for traits &amp; unlock rule</span>
+        </div>
+      </div>
+
+      <!-- Summary, Missing-Count Filter & "Units to Look For" Strip -->
+      <div id="smeechSummaryCard" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div id="smeechTierPills" class="flex flex-wrap items-center gap-1.5"></div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input id="smeechResultFilter" type="text" placeholder="Filter boards by champ or trait..."
+              class="w-full sm:w-56 bg-[var(--background)] border border-[var(--border)] rounded-md px-2.5 py-1 text-xs text-[var(--foreground)]" />
+          </div>
+        </div>
+        <div id="smeechLookForStrip" class="hidden pt-2 border-t border-[var(--border)]/70 space-y-1.5 text-xs"></div>
+      </div>
+
+      <!-- Long Ordered List of Smeech Unlock Boards -->
+      <div id="smeechResults" class="space-y-2.5"></div>
+      <div id="smeechPager" class="hidden flex flex-wrap items-center justify-center gap-2 pt-1"></div>
+    </section>
   </main>
 
   <script>
@@ -933,6 +1121,12 @@
         isSynergy = false,
         isLv9Add = false,
         isCarry = false,
+        isAvailable = false,
+        showAvailCheck = false,
+        isPinned = false,
+        showPinStar = false,
+        isMissing = false,
+        showUnlockDot = false,
         selected = false,
         dimmed = false,
         interactive = false,
@@ -950,7 +1144,8 @@
         `champ-tile-${size}`,
         interactive ? 'is-interactive' : '',
         selected ? 'is-selected' : '',
-        (!selected && isSynergy) ? 'is-synergy' : '',
+        isPinned ? 'is-pinned' : (isAvailable ? 'is-available' : (isMissing ? 'is-missing-hl' : '')),
+        (!selected && !isAvailable && !isPinned && isSynergy) ? 'is-synergy' : '',
         dimmed ? 'is-dimmed' : '',
         extraClass,
       ].filter(Boolean).join(' ');
@@ -960,9 +1155,12 @@
         : '';
 
       const badges = [
-        showCollabStar ? '<span class="champ-badge-collab">★</span>'
-          : (showCoreStar ? '<span class="champ-badge-core">★</span>'
-            : (isLv9Add ? '<span class="champ-badge-lv9">+9</span>' : '')),
+        showPinStar ? '<span class="champ-badge-pin">★</span>'
+          : (showAvailCheck ? '<span class="champ-badge-avail">✓</span>'
+            : (showCollabStar ? '<span class="champ-badge-collab">★</span>'
+              : (showCoreStar ? '<span class="champ-badge-core">★</span>'
+                : (isLv9Add ? '<span class="champ-badge-lv9">+9</span>' : '')))),
+        showUnlockDot ? '<span class="champ-badge-lock">U</span>' : '',
         badgeText ? `<span class="champ-badge-corner">${escAttr(badgeText)}</span>` : '',
       ].join('');
 
@@ -1013,6 +1211,21 @@
       fc18Style: 'all',    // 'all' | 'flex' | 'vertical' | 'wide'
       fc18Sort: 'score',   // 'score' | 'dead' | 'traits'
       fc18Query: '',
+      // Separate Set 19 Smeech Unlock Solver state
+      smeechLevel: 9,              // 8 | 9 | 10
+      smeechAvail: [],             // champion names on board + bench + shop
+      smeechPinned: [],            // subset of smeechAvail forced onto every board
+      smeechUnlockPolicy: 'shop',  // 'shop' | 'all'
+      smeechMaxCost: 5,            // 5 | 4 | 3
+      smeechTarget: 9,             // 9 | 8 | 7
+      smeechKdaTwo: false,         // allow 2 K/DA units (if 3+ combined star levels)
+      smeechEmblems: {},           // traitName -> bonus count (1 or 2)
+      smeechEmblemsOpen: false,
+      smeechQuery: '',             // picker search
+      smeechResultFilter: '',      // filter solved boards by champ/trait
+      smeechMissingTier: 'all',    // 'all' | number (0, 1, 2, ...)
+      smeechLookForUnit: null,     // optional missing unit quick-filter
+      smeechShowLimit: 50,         // pagination limit for long list
     };
 
     // Tooltip helpers
@@ -4787,12 +5000,1252 @@
       </div>`;
     }
 
+    // ==================== SEPARATE TOOL TAB: SET 19 SMEECH UNLOCK SOLVER ====================
+    function createSmeechSolver(data) {
+      const EXCLUDED = new Set(['Smeech', 'Sona', 'Baron Nashor']);
+      const traitNames = Object.keys(data.traits).sort();
+      const T = traitNames.length;
+      const tId = new Map(traitNames.map((t, i) => [t, i]));
+      const baseMinBp = new Int8Array(traitNames.map(t => data.traits[t].bp[0]));
+      const tBps = traitNames.map(t => data.traits[t].bp);
+      const singSet = new Set(data.singletons || []);
+      const T_KDA = tId.get('K/DA');
+      const T_TD = tId.get('True Damage');
+
+      const champs = Object.keys(data.champs).filter(n => !EXCLUDED.has(n)).sort((a, b) => {
+        const ca = data.champs[a].c, cb = data.champs[b].c;
+        return ca !== cb ? ca - cb : a.localeCompare(b);
+      });
+      const N = champs.length;
+      const nameToId = new Map(champs.map((n, i) => [n, i]));
+
+      const uCost = new Int8Array(N);
+      const uUl = new Uint8Array(N);
+      const uUlCond = new Array(N);
+      const uMask = new Int32Array(N);
+      const uTraits = new Array(N);
+      const uUniques = new Array(N);
+      const uPips = new Int8Array(N);
+      const uIsAkali = new Uint8Array(N);
+
+      champs.forEach((n, i) => {
+        const c = data.champs[n];
+        uCost[i] = c.c;
+        uUl[i] = c.ul ? 1 : 0;
+        uUlCond[i] = c.ul || '';
+        uIsAkali[i] = c.dyn === 'akali' ? 1 : 0;
+        const ts = [];
+        const uniq = [];
+        let mask = 0;
+        for (const t of c.t) {
+          if (tId.has(t)) {
+            const id = tId.get(t);
+            ts.push(id);
+            mask |= (1 << id);
+          } else if (singSet.has(t)) {
+            uniq.push(t);
+          }
+        }
+        uTraits[i] = ts;
+        uUniques[i] = uniq;
+        uMask[i] = mask;
+        uPips[i] = uIsAkali[i] ? 1 : ts.length;
+      });
+
+      function popcount(x) {
+        x = x - ((x >>> 1) & 0x55555555);
+        x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+        return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24;
+      }
+
+      function solve(availNames, opts = {}) {
+        const t0 = performance.now();
+        const L = Math.max(8, Math.min(10, Number(opts.level) || 9));
+        const target = Math.max(1, Number(opts.target) || 9);
+        const allowUnlocks = !!opts.allowUnlocks;
+        const maxMissingCost = Number(opts.maxMissingCost) || 5;
+        const kdaTwo = !!opts.kdaTwo;
+        const emblems = opts.emblems || {};
+        const maxBoards = Number(opts.maxBoards) || 300;
+        const timeBudgetMs = Number(opts.timeBudgetMs) || 180;
+
+        const minBp = new Int8Array(baseMinBp);
+        if (kdaTwo && T_KDA !== undefined) minBp[T_KDA] = 2;
+        let bp1Mask = 0;
+        for (let t = 0; t < T; t++) if (minBp[t] === 1) bp1Mask |= (1 << t);
+
+        const embCounts = new Int8Array(T);
+        for (const [tName, cnt] of Object.entries(emblems)) {
+          const tid = tId.get(tName);
+          if (tid !== undefined && cnt > 0) embCounts[tid] = Math.min(3, cnt | 0);
+        }
+
+        const availSet = new Set();
+        for (const n of availNames || []) {
+          if (nameToId.has(n)) availSet.add(nameToId.get(n));
+        }
+
+        const pinnedArr = [];
+        const pinnedSet = new Set();
+        for (const n of opts.pinned || []) {
+          const id = nameToId.get(n);
+          if (id !== undefined && availSet.has(id) && !pinnedSet.has(id)) {
+            pinnedSet.add(id);
+            pinnedArr.push(id);
+          }
+        }
+        if (pinnedArr.length > L) {
+          return {
+            error: `You pinned ${pinnedArr.length} units, which exceeds Level ${L} board size. Unpin ${pinnedArr.length - L} ${pinnedArr.length - L === 1 ? 'unit' : 'units'} or switch to a higher level.`,
+            results: [],
+            countByM: new Array(L + 1).fill(0),
+            minMissing: null,
+            lookForSummary: [],
+            ms: 0,
+          };
+        }
+
+        const availFree = Array.from(availSet).filter(u => !pinnedSet.has(u));
+        const availTraitFreq = new Int8Array(T);
+        for (let t = 0; t < T; t++) availTraitFreq[t] = embCounts[t];
+        for (const u of availSet) {
+          if (uIsAkali[u]) { availTraitFreq[T_KDA]++; availTraitFreq[T_TD]++; }
+          else for (const t of uTraits[u]) availTraitFreq[t]++;
+        }
+
+        // Order A so high-pip, bp1, and overlapping units are explored first
+        const A = [...availFree].sort((a, b) => {
+          const ovA = uTraits[a].reduce((s, t) => s + (availTraitFreq[t] >= minBp[t] ? 3 : availTraitFreq[t]), 0);
+          const ovB = uTraits[b].reduce((s, t) => s + (availTraitFreq[t] >= minBp[t] ? 3 : availTraitFreq[t]), 0);
+          const sa = uPips[a] * 22 + ((uMask[a] & bp1Mask) ? 18 : 0) + ovA * 3 + uCost[a];
+          const sb = uPips[b] * 22 + ((uMask[b] & bp1Mask) ? 18 : 0) + ovB * 3 + uCost[b];
+          return sb - sa;
+        });
+
+        // Build missing candidate pool M
+        const M = [];
+        for (let i = 0; i < N; i++) {
+          if (availSet.has(i)) continue;
+          if (uPips[i] === 0 && !uIsAkali[i]) continue;
+          if (!allowUnlocks && uUl[i]) continue;
+          if (uCost[i] > maxMissingCost) continue;
+          M.push(i);
+        }
+        M.sort((a, b) => {
+          const ovA = uTraits[a].reduce((s, t) => s + (availTraitFreq[t] > 0 ? 4 : 0), 0);
+          const ovB = uTraits[b].reduce((s, t) => s + (availTraitFreq[t] > 0 ? 4 : 0), 0);
+          const sa = ((uMask[a] & bp1Mask) ? 26 : 0) + uPips[a] * 18 + ovA * 2 - uCost[a] * 2 - uUl[a] * 10;
+          const sb = ((uMask[b] & bp1Mask) ? 26 : 0) + uPips[b] * 18 + ovB * 2 - uCost[b] * 2 - uUl[b] * 10;
+          return sb - sa;
+        });
+
+        // Cheapest-first missing ordering for m=1 and m=2 exact completers
+        const MByCost = [...M].sort((a, b) =>
+          (uUl[a] - uUl[b]) ||
+          (uCost[a] - uCost[b]) ||
+          ((uMask[b] & bp1Mask) ? 1 : 0) - ((uMask[a] & bp1Mask) ? 1 : 0) ||
+          (uPips[b] - uPips[a])
+        );
+
+        const nA = A.length;
+        const nM = M.length;
+        const nPin = pinnedArr.length;
+        const slotsLeft = L - nPin;
+
+        // Suffix tables for tight O(T) pip upper-bound pruning
+        const mPipsSorted = M.map(u => uPips[u]).sort((a, b) => b - a);
+        const maxPipsM = new Int8Array(L + 1);
+        for (let r = 1; r <= L && r <= mPipsSorted.length; r++) maxPipsM[r] = maxPipsM[r - 1] + mPipsSorted[r - 1];
+        const totalTCM = new Int8Array(T);
+        for (const u of M) {
+          if (uIsAkali[u]) { totalTCM[T_KDA]++; totalTCM[T_TD]++; }
+          else for (const t of uTraits[u]) totalTCM[t]++;
+        }
+
+        const sufPipsA = Array.from({ length: nA + 1 }, () => new Int8Array(L + 1));
+        const sufTCA = Array.from({ length: nA + 1 }, () => new Int8Array(T));
+        for (let i = nA - 1; i >= 0; i--) {
+          const u = A[i];
+          for (let t = 0; t < T; t++) sufTCA[i][t] = sufTCA[i + 1][t];
+          if (uIsAkali[u]) { sufTCA[i][T_KDA]++; sufTCA[i][T_TD]++; }
+          else for (const t of uTraits[u]) sufTCA[i][t]++;
+          const arr = [];
+          for (let j = i; j < nA; j++) arr.push(uPips[A[j]]);
+          arr.sort((a, b) => b - a);
+          let s = 0;
+          for (let r = 1; r <= L && r <= arr.length; r++) { s += arr[r - 1]; sufPipsA[i][r] = s; }
+        }
+
+        const sufPipsM = Array.from({ length: nM + 1 }, () => new Int8Array(L + 1));
+        const sufTCM = Array.from({ length: nM + 1 }, () => new Int8Array(T));
+        for (let i = nM - 1; i >= 0; i--) {
+          const u = M[i];
+          for (let t = 0; t < T; t++) sufTCM[i][t] = sufTCM[i + 1][t];
+          if (uIsAkali[u]) { sufTCM[i][T_KDA]++; sufTCM[i][T_TD]++; }
+          else for (const t of uTraits[u]) sufTCM[i][t]++;
+          const arr = [];
+          for (let j = i; j < nM; j++) arr.push(uPips[M[j]]);
+          arr.sort((a, b) => b - a);
+          let s = 0;
+          for (let r = 1; r <= L && r <= arr.length; r++) { s += arr[r - 1]; sufPipsM[i][r] = s; }
+        }
+
+        const seenBoards = new Set();
+        const rawResults = [];
+        const flexBases = []; // { set, act, m } to avoid redundant supersets when nA < L
+        const countByM = new Array(L + 1).fill(0);
+        let minMFound = 99;
+
+        function evaluateAndAdd(boardSlice, mCount, flexSlots) {
+          const sorted = [...boardSlice].sort((a, b) => a - b);
+          const key = sorted.join(',');
+          if (seenBoards.has(key)) return false;
+
+          // Exact trait verification (including emblems, K/DA star rule, Akali dynamic trait)
+          const checkTc = new Int8Array(embCounts);
+          let hasAk = false;
+          for (let i = 0; i < sorted.length; i++) {
+            const u = sorted[i];
+            if (uIsAkali[u]) { hasAk = true; continue; }
+            const ts = uTraits[u];
+            for (let j = 0; j < ts.length; j++) checkTc[ts[j]]++;
+          }
+          let akTrait = -1;
+          if (hasAk) {
+            const kAct = (checkTc[T_KDA] < minBp[T_KDA] && checkTc[T_KDA] + 1 >= minBp[T_KDA]) ? 1 : 0;
+            const tdAct = (checkTc[T_TD] < minBp[T_TD] && checkTc[T_TD] + 1 >= minBp[T_TD]) ? 1 : 0;
+            if (tdAct > kAct) akTrait = T_TD;
+            else if (kAct > tdAct) akTrait = T_KDA;
+            else akTrait = checkTc[T_TD] > checkTc[T_KDA] ? T_TD : T_KDA;
+            checkTc[akTrait]++;
+          }
+          let activeCnt = 0;
+          for (let t = 0; t < T; t++) if (checkTc[t] >= minBp[t]) activeCnt++;
+          if (activeCnt < target) return false;
+
+          // Skip strictly redundant higher-m supersets of an already-valid flex-slot solution
+          if (flexBases.length > 0 && mCount > 0) {
+            const curSet = new Set(sorted);
+            for (let f = 0; f < flexBases.length; f++) {
+              const fb = flexBases[f];
+              if (mCount > fb.m && activeCnt <= fb.act) {
+                let isSup = true;
+                for (const bu of fb.arr) { if (!curSet.has(bu)) { isSup = false; break; } }
+                if (isSup) return false;
+              }
+            }
+          }
+
+          seenBoards.add(key);
+          if (flexSlots > 0) flexBases.push({ arr: sorted, act: activeCnt, m: mCount });
+
+          let mCost = 0, mMaxCost = 0, mUl = 0, availCostSum = 0, deadPips = 0;
+          for (let i = 0; i < sorted.length; i++) {
+            const u = sorted[i];
+            if (!availSet.has(u)) {
+              mCost += uCost[u];
+              if (uCost[u] > mMaxCost) mMaxCost = uCost[u];
+              if (uUl[u]) mUl++;
+            } else {
+              availCostSum += uCost[u];
+            }
+          }
+          for (let t = 0; t < T; t++) {
+            if (checkTc[t] > 0 && checkTc[t] < minBp[t]) deadPips += checkTc[t];
+          }
+
+          rawResults.push({
+            ids: sorted,
+            missing: mCount,
+            flexSlots,
+            active: activeCnt,
+            mCost,
+            mMaxCost,
+            mUl,
+            availCostSum,
+            deadPips,
+            akTrait,
+          });
+          countByM[mCount]++;
+          if (mCount < minMFound) minMFound = mCount;
+          return true;
+        }
+
+        function minPipsForNeed(tc, need, availTC, extraTC) {
+          let n1 = 0, n2 = 0, n3 = 0;
+          for (let t = 0; t < T; t++) {
+            const c = tc[t], mb = minBp[t];
+            if (c < mb) {
+              const nd = mb - c;
+              const sup = (availTC ? availTC[t] : 0) + (extraTC ? extraTC[t] : 0);
+              if (sup >= nd) {
+                if (nd === 1) n1++;
+                else if (nd === 2) n2++;
+                else n3++;
+              }
+            }
+          }
+          if (n1 + n2 + n3 < need) return 999;
+          const u1 = need < n1 ? need : n1;
+          const r1 = need - u1;
+          const u2 = r1 < n2 ? r1 : n2;
+          const u3 = r1 - u2;
+          return u1 + u2 * 2 + u3 * 3;
+        }
+
+        function searchExactM(m, collectCap, nodeLimit, msDeadline) {
+          const kFreeA = Math.min(nA, slotsLeft - m);
+          if (kFreeA < 0 || m > nM) return;
+          const flexSlots = slotsLeft - m - kFreeA;
+          const boardLen = nPin + kFreeA + m;
+          const baseDepth = nPin + kFreeA;
+
+          const tc = new Int8Array(embCounts);
+          let initAct = 0;
+          for (let t = 0; t < T; t++) if (tc[t] >= minBp[t]) initAct++;
+          const chosen = new Int16Array(boardLen);
+          let initHasAkali = false;
+          for (let i = 0; i < nPin; i++) {
+            const u = pinnedArr[i];
+            chosen[i] = u;
+            if (uIsAkali[u]) initHasAkali = true;
+            else {
+              for (const t of uTraits[u]) {
+                tc[t]++;
+                if (tc[t] === minBp[t]) initAct++;
+              }
+            }
+          }
+
+          let nodes = 0;
+          let foundThisM = 0;
+          let hasAkaliA = initHasAkali;
+
+          function completeM2(depth, curAct, mStart, perBaseCap) {
+            const akBonus = hasAkaliA ? (
+              ((tc[T_KDA] + 1 >= minBp[T_KDA] && tc[T_KDA] < minBp[T_KDA]) ||
+               (tc[T_TD] + 1 >= minBp[T_TD] && tc[T_TD] < minBp[T_TD])) ? 1 : 0
+            ) : 0;
+            const effAct = curAct + akBonus;
+            const need = target - effAct;
+            // If we already hit target without these missing units and still have spare A units, skip
+            if (need <= 0 && kFreeA < nA) return;
+            if (need > maxPipsM[2]) return;
+
+            let need1Mask = 0, need2Mask = 0, n1 = 0, n2 = 0;
+            for (let t = 0; t < T; t++) {
+              const diff = minBp[t] - tc[t];
+              if (diff === 1) { need1Mask |= (1 << t); n1++; }
+              else if (diff === 2) { need2Mask |= (1 << t); n2++; }
+            }
+            if (need > 0) {
+              if (n1 + n2 < need) return;
+              const u1n = need < n1 ? need : n1;
+              if (u1n + (need - u1n) * 2 > maxPipsM[2]) return;
+            }
+
+            const activePool = (mStart === 0) ? MByCost : M;
+            const cands = [];
+            for (let i = mStart; i < activePool.length; i++) {
+              const u = activePool[i];
+              if (uIsAkali[u]) continue;
+              const um = uMask[u];
+              const g1 = popcount(um & need1Mask);
+              const p2 = popcount(um & need2Mask);
+              if (need > 0 && g1 + p2 + 3 < need) continue;
+              cands.push(u, um);
+            }
+            const nc = cands.length;
+            for (let i = 0; i < nc && perBaseCap.cnt < perBaseCap.max && foundThisM < collectCap; i += 2) {
+              const u1 = cands[i], m1 = cands[i + 1];
+              for (let j = i + 2; j < nc && perBaseCap.cnt < perBaseCap.max && foundThisM < collectCap; j += 2) {
+                const u2 = cands[j], m2 = cands[j + 1];
+                const g = popcount((m1 | m2) & need1Mask) + popcount((m1 & m2) & need2Mask);
+                if (g >= need) {
+                  chosen[depth] = u1;
+                  chosen[depth + 1] = u2;
+                  if (evaluateAndAdd(chosen, m, flexSlots)) { foundThisM++; perBaseCap.cnt++; }
+                }
+              }
+            }
+          }
+
+          function completeM(depth, curAct, mRem, mIdx, perBaseCap) {
+            nodes++;
+            if (foundThisM >= collectCap || nodes > nodeLimit || perBaseCap.cnt >= perBaseCap.max) return;
+            if ((nodes & 1023) === 0 && performance.now() > msDeadline) { nodes = nodeLimit + 1; return; }
+
+            const akBonus = hasAkaliA ? (
+              ((tc[T_KDA] + 1 >= minBp[T_KDA] && tc[T_KDA] < minBp[T_KDA]) ||
+               (tc[T_TD] + 1 >= minBp[T_TD] && tc[T_TD] < minBp[T_TD])) ? 1 : 0
+            ) : 0;
+            const effAct = curAct + akBonus;
+
+            if (mRem === 0) {
+              if (effAct >= target) {
+                if (evaluateAndAdd(chosen, m, flexSlots)) { foundThisM++; perBaseCap.cnt++; }
+              }
+              return;
+            }
+            if (mRem === 1) {
+              const need = target - effAct;
+              if (need <= 0 && kFreeA < nA) return;
+              if (need > maxPipsM[1]) return;
+              let need1Mask = 0;
+              for (let t = 0; t < T; t++) if (tc[t] === minBp[t] - 1) need1Mask |= (1 << t);
+              if (need > popcount(need1Mask)) return;
+              const limitAdd = need <= 0 ? 3 : perBaseCap.max;
+              let added = 0;
+              for (let i = 0; i < MByCost.length && added < limitAdd && perBaseCap.cnt < perBaseCap.max && foundThisM < collectCap; i++) {
+                const u = MByCost[i];
+                const g = uIsAkali[u]
+                  ? ((((1 << T_KDA) & need1Mask) || ((1 << T_TD) & need1Mask)) ? 1 : 0)
+                  : popcount(uMask[u] & need1Mask);
+                if (g >= need) {
+                  chosen[depth] = u;
+                  if (evaluateAndAdd(chosen, m, flexSlots)) { foundThisM++; perBaseCap.cnt++; added++; }
+                }
+              }
+              return;
+            }
+            if (mRem === 2) {
+              completeM2(depth, curAct, m === 2 ? 0 : mIdx, perBaseCap);
+              return;
+            }
+
+            if (nM - mIdx < mRem) return;
+            const need = target - effAct;
+            if (need <= 0 && kFreeA < nA) return;
+
+            let need1Mask = 0, need2Mask = 0, n1 = 0, n2 = 0, n3 = 0;
+            if (need > 0) {
+              const stc = sufTCM[mIdx];
+              for (let t = 0; t < T; t++) {
+                const c = tc[t], mb = minBp[t];
+                if (c < mb) {
+                  const nd = mb - c;
+                  if (stc[t] >= nd) {
+                    if (nd === 1) { need1Mask |= (1 << t); n1++; }
+                    else if (nd === 2) { need2Mask |= (1 << t); n2++; }
+                    else n3++;
+                  }
+                }
+              }
+              if (n1 + n2 + n3 < need) return;
+              const u1 = need < n1 ? need : n1;
+              const r1 = need - u1;
+              const u2 = r1 < n2 ? r1 : n2;
+              const u3 = r1 - u2;
+              if (u1 + u2 * 2 + u3 * 3 > sufPipsM[mIdx][mRem]) return;
+            }
+
+            const maxI = nM - mRem;
+            const idxList = [];
+            for (let i = mIdx; i <= maxI; i++) {
+              const u = M[i];
+              if (uIsAkali[u]) continue;
+              const um = uMask[u];
+              const g1 = popcount(um & need1Mask);
+              const g2 = popcount(um & need2Mask);
+              if (need > 0) {
+                const needAfter = need - g1;
+                if (needAfter > 0) {
+                  const maxPAfter = sufPipsM[i + 1][mRem - 1];
+                  const n1After = n1 - g1 + g2;
+                  const u1a = needAfter < n1After ? needAfter : n1After;
+                  const r1a = needAfter - u1a;
+                  if (u1a + r1a * 2 > maxPAfter) continue;
+                }
+              }
+              idxList.push([i, g1 * 12 + g2 * 5 + uPips[u] * 3 - uCost[u] - uUl[u] * 6]);
+            }
+            idxList.sort((a, b) => b[1] - a[1]);
+
+            for (let p = 0; p < idxList.length && foundThisM < collectCap && perBaseCap.cnt < perBaseCap.max && nodes <= nodeLimit; p++) {
+              const i = idxList[p][0];
+              const u = M[i];
+              chosen[depth] = u;
+              let newAct = curAct;
+              const ts = uTraits[u];
+              for (let k = 0; k < ts.length; k++) {
+                const t = ts[k];
+                tc[t]++;
+                if (tc[t] === minBp[t]) newAct++;
+              }
+              completeM(depth + 1, newAct, mRem - 1, i + 1, perBaseCap);
+              for (let k = 0; k < ts.length; k++) tc[ts[k]]--;
+            }
+          }
+
+          function dfsA(idx, depth, curAct) {
+            nodes++;
+            if (foundThisM >= collectCap || nodes > nodeLimit) return;
+            if ((nodes & 1023) === 0 && performance.now() > msDeadline) { nodes = nodeLimit + 1; return; }
+
+            if (depth === baseDepth) {
+              const akBonus = hasAkaliA ? 1 : 0;
+              const need = target - curAct - akBonus;
+              if (need > 0 && m > 0) {
+                if (minPipsForNeed(tc, need, totalTCM, null) > maxPipsM[m]) return;
+              }
+              const perMax = (kFreeA === 0 || kFreeA === nA)
+                ? collectCap
+                : (m === 0 ? 1 : (m === 1 ? 8 : (m === 2 ? 5 : 6)));
+              completeM(depth, curAct, m, 0, { cnt: 0, max: perMax });
+              return;
+            }
+
+            const remA = baseDepth - depth;
+            if (nA - idx < remA) return;
+
+            const needAct = target - curAct - (hasAkaliA ? 1 : 0);
+            if (needAct > 0) {
+              const maxP = sufPipsA[idx][remA] + maxPipsM[m];
+              if (minPipsForNeed(tc, needAct, sufTCA[idx], totalTCM) > maxP) return;
+            }
+
+            const u = A[idx];
+            chosen[depth] = u;
+            if (uIsAkali[u]) {
+              hasAkaliA = true;
+              dfsA(idx + 1, depth + 1, curAct);
+              hasAkaliA = false;
+            } else {
+              let newAct = curAct;
+              const ts = uTraits[u];
+              for (let k = 0; k < ts.length; k++) {
+                const t = ts[k];
+                tc[t]++;
+                if (tc[t] === minBp[t]) newAct++;
+              }
+              dfsA(idx + 1, depth + 1, newAct);
+              for (let k = 0; k < ts.length; k++) tc[ts[k]]--;
+            }
+            dfsA(idx + 1, depth, curAct);
+          }
+
+          dfsA(0, nPin, initAct);
+        }
+
+        for (let m = 0; m <= slotsLeft; m++) {
+          const elapsed = performance.now() - t0;
+          if (rawResults.length >= maxBoards && m > minMFound + 1) break;
+          if (elapsed > timeBudgetMs && rawResults.length >= 80) break;
+          const isZeroAvail = (nA === 0 && nPin === 0);
+          const mBudgetMs = isZeroAvail ? 140 : (minMFound === 99 ? 95 : (m === minMFound ? 70 : 45));
+          const cap = (m <= minMFound) ? 450 : 220;
+          const nLim = m <= 2 ? 280000 : 140000;
+          searchExactM(m, cap, nLim, performance.now() + mBudgetMs);
+          if (rawResults.length >= maxBoards && m > minMFound) break;
+        }
+
+        // Strict ordering: fewest unavailable units first, then shop-ready, cheapest missing, most active traits
+        rawResults.sort((a, b) =>
+          (a.missing - b.missing) ||
+          (a.mUl - b.mUl) ||
+          (a.mMaxCost - b.mMaxCost) ||
+          (a.mCost - b.mCost) ||
+          (b.active - a.active) ||
+          (b.flexSlots - a.flexSlots) ||
+          (b.availCostSum - a.availCostSum) ||
+          (a.deadPips - b.deadPips)
+        );
+
+        const topRaw = rawResults.slice(0, maxBoards);
+
+        // Compute missing-unit frequency across the best (minMissing) tier for quick-look-for strip
+        const lookForMap = new Map();
+        if (minMFound >= 1 && minMFound < 99) {
+          for (const r of topRaw) {
+            if (r.missing !== minMFound) break;
+            for (const u of r.ids) {
+              if (!availSet.has(u)) {
+                lookForMap.set(u, (lookForMap.get(u) || 0) + 1);
+              }
+            }
+          }
+        }
+        const lookForSummary = Array.from(lookForMap.entries())
+          .map(([u, count]) => ({ name: champs[u], cost: uCost[u], ul: !!uUl[u], count }))
+          .sort((a, b) => (b.count - a.count) || (a.ul - b.ul) || (a.cost - b.cost) || a.name.localeCompare(b.name))
+          .slice(0, 14);
+
+        // Hydrate board objects for fast rendering
+        const hydrated = topRaw.map(r => {
+          const checkTc = new Int8Array(embCounts);
+          const availUnits = [];
+          const missingUnits = [];
+          const uniqueMap = new Map();
+
+          for (const u of r.ids) {
+            const name = champs[u];
+            if (availSet.has(u)) availUnits.push(name);
+            else missingUnits.push(name);
+            if (uIsAkali[u]) {
+              if (r.akTrait >= 0) checkTc[r.akTrait]++;
+            } else {
+              for (const t of uTraits[u]) checkTc[t]++;
+            }
+            for (const ut of uUniques[u]) uniqueMap.set(ut, (uniqueMap.get(ut) || 0) + 1);
+          }
+
+          availUnits.sort((a, b) => {
+            const pa = pinnedSet.has(nameToId.get(a)) ? 1 : 0;
+            const pb = pinnedSet.has(nameToId.get(b)) ? 1 : 0;
+            if (pa !== pb) return pb - pa;
+            const ca = data.champs[a].c, cb = data.champs[b].c;
+            return ca !== cb ? cb - ca : a.localeCompare(b);
+          });
+          missingUnits.sort((a, b) => {
+            const ua = data.champs[a].ul ? 1 : 0, ub = data.champs[b].ul ? 1 : 0;
+            if (ua !== ub) return ua - ub;
+            const ca = data.champs[a].c, cb = data.champs[b].c;
+            return ca !== cb ? ca - cb : a.localeCompare(b);
+          });
+
+          const activeTraits = [];
+          const inactiveTraits = [];
+          for (let t = 0; t < T; t++) {
+            const cnt = checkTc[t];
+            if (cnt === 0) continue;
+            const mb = minBp[t];
+            if (cnt >= mb) {
+              let bp = mb;
+              const bps = tBps[t];
+              for (let k = 0; k < bps.length; k++) if (cnt >= bps[k]) bp = bps[k];
+              if (kdaTwo && t === T_KDA && cnt === 2) bp = 2;
+              activeTraits.push({
+                t: traitNames[t],
+                bp,
+                cnt,
+                isBp1: baseMinBp[t] === 1,
+                isKdaStar: (kdaTwo && t === T_KDA && cnt === 2),
+                fromEmblem: embCounts[t] > 0,
+              });
+            } else {
+              inactiveTraits.push({ t: traitNames[t], cnt, minBp: mb });
+            }
+          }
+          activeTraits.sort((a, b) => (a.isBp1 - b.isBp1) || (b.bp - a.bp) || a.t.localeCompare(b.t));
+
+          return {
+            availUnits,
+            missingUnits,
+            flexSlots: r.flexSlots,
+            missing: r.missing,
+            active: r.active,
+            mCost: r.mCost,
+            mMaxCost: r.mMaxCost,
+            mUl: r.mUl,
+            deadPips: r.deadPips,
+            activeTraits,
+            inactiveTraits,
+            uniqueTraits: Array.from(uniqueMap.keys()).sort(),
+          };
+        });
+
+        // Recompute countByM on the returned list so tier pills match displayed boards accurately
+        const shownCountByM = new Array(L + 1).fill(0);
+        for (const h of hydrated) shownCountByM[h.missing]++;
+
+        return {
+          error: null,
+          results: hydrated,
+          countByM: shownCountByM,
+          totalFound: rawResults.length,
+          minMissing: minMFound < 99 ? minMFound : null,
+          lookForSummary,
+          ms: Math.round(performance.now() - t0),
+        };
+      }
+
+      return { solve, champs, traitNames };
+    }
+
+    const smeechSolver = (typeof SET19_4C_DATA !== 'undefined') ? createSmeechSolver(SET19_4C_DATA) : null;
+    const smeechCache = new Map();
+    let smeechSolveTimer = null;
+
+    const SMEECH_PRESETS = [
+      {
+        label: 'Jazz Fusion (Lv 8 · Ready)',
+        level: 8,
+        avail: ['Jinx', 'Mel', 'Shyvana', 'Yuumi', 'Braum', 'Galio', 'Annie', 'Lucian', 'Taric', 'Kennen', 'Olaf', 'Gnar'],
+      },
+      {
+        label: 'Blood & Thunder (Lv 9 · 1 Missing)',
+        level: 9,
+        avail: ['Vladimir', 'Mel', 'Bard', 'Galio', "K'Sante", 'Swain', 'Nasus', 'Zeri', 'Elise', 'Lux'],
+      },
+      {
+        label: "Ahri's Groove (Lv 9 · 1–2 Missing)",
+        level: 9,
+        avail: ['Ahri', 'Garen', 'Mel', 'Leona', 'Galio', "K'Sante", 'Swain', 'Viego', 'Lillia', 'Gragas', 'Bard'],
+      },
+      {
+        label: 'Classical Carnage (Lv 9 · 1 Missing)',
+        level: 9,
+        avail: ['Vladimir', 'Jhin', 'Thresh', 'Mel', 'Galio', "K'Sante", 'Lucian', 'Nasus', 'Renata Glasc', 'Varus'],
+      },
+      {
+        label: 'Big Bench + Shop (Lv 9 · 18 Units)',
+        level: 9,
+        avail: ['Neeko', 'Olaf', 'Ziggs', 'Sett', 'Lucian', 'Illaoi', 'Jax', 'Ezreal', 'Bard', 'Galio', "K'Sante", 'Swain', 'Ahri', 'Leona', 'Yuumi', 'Shyvana', 'Xayah', 'Graves'],
+      },
+    ];
+
+    function getSmeechSolvedCached() {
+      if (!smeechSolver) return null;
+      const embKey = Object.entries(state.smeechEmblems)
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([k, v]) => `${k}:${v}`)
+        .join(',');
+      const key = [
+        state.smeechLevel,
+        state.smeechTarget,
+        state.smeechUnlockPolicy,
+        state.smeechMaxCost,
+        state.smeechKdaTwo ? 1 : 0,
+        embKey,
+        [...state.smeechPinned].sort().join(','),
+        [...state.smeechAvail].sort().join(','),
+      ].join('|');
+      if (smeechCache.has(key)) return smeechCache.get(key);
+      const res = smeechSolver.solve(state.smeechAvail, {
+        level: state.smeechLevel,
+        target: state.smeechTarget,
+        allowUnlocks: state.smeechUnlockPolicy === 'all',
+        maxMissingCost: state.smeechMaxCost,
+        pinned: state.smeechPinned,
+        kdaTwo: state.smeechKdaTwo,
+        emblems: state.smeechEmblems,
+        maxBoards: 300,
+      });
+      if (smeechCache.size > 120) smeechCache.clear();
+      smeechCache.set(key, res);
+      return res;
+    }
+
+    function toggleSmeechAvail(name, opts = {}) {
+      const idx = state.smeechAvail.indexOf(name);
+      if (idx >= 0) {
+        state.smeechAvail.splice(idx, 1);
+        const pIdx = state.smeechPinned.indexOf(name);
+        if (pIdx >= 0) state.smeechPinned.splice(pIdx, 1);
+      } else {
+        state.smeechAvail.push(name);
+      }
+      state.smeechMissingTier = 'all';
+      state.smeechLookForUnit = null;
+      state.smeechShowLimit = 50;
+      if (opts.immediate) renderSmeechTab(true);
+      else {
+        renderSmeechPickerAndControls();
+        scheduleSmeechSolve();
+      }
+    }
+
+    function scheduleSmeechSolve() {
+      if (smeechSolveTimer) clearTimeout(smeechSolveTimer);
+      smeechSolveTimer = setTimeout(() => {
+        smeechSolveTimer = null;
+        renderSmeechResults();
+      }, 35);
+    }
+
+    function renderSmeechPickerAndControls() {
+      if (!smeechSolver || typeof SET19_4C_DATA === 'undefined') return;
+      const data = SET19_4C_DATA;
+      const availSet = new Set(state.smeechAvail);
+      const pinSet = new Set(state.smeechPinned);
+      const q = state.smeechQuery.trim().toLowerCase();
+
+      // Title icon (once)
+      const titleIcon = document.getElementById('smeechTitleIcon');
+      if (titleIcon && !titleIcon.innerHTML) {
+        titleIcon.innerHTML = renderChampIconHTML('Smeech', 7, { setNum: 19, size: 'sm', tip: true, tipExtra: 'Lv 9 + 9 active non-unique traits' });
+      }
+
+      // Level pill sync
+      document.querySelectorAll('.smlevel-btn').forEach(b => {
+        b.dataset.active = (Number(b.dataset.smlevel) === state.smeechLevel) ? 'true' : 'false';
+      });
+
+      // Badge & clear button
+      const availBadge = document.getElementById('smeechAvailBadge');
+      availBadge.textContent = `${state.smeechAvail.length} available${state.smeechPinned.length ? ` · ${state.smeechPinned.length} pinned` : ''}`;
+      availBadge.style.borderColor = state.smeechAvail.length > 0 ? '#10b981' : 'var(--border)';
+
+      const embTotal = Object.values(state.smeechEmblems).reduce((s, v) => s + (v || 0), 0);
+      const embBadge = document.getElementById('smeechEmblemCount');
+      embBadge.textContent = String(embTotal);
+      embBadge.classList.toggle('hidden', embTotal === 0);
+
+      document.getElementById('smeechClearBtn').classList.toggle(
+        'hidden',
+        state.smeechAvail.length === 0 && !q && embTotal === 0 && !state.smeechResultFilter
+      );
+
+      // Selected Units Tray
+      const trayEl = document.getElementById('smeechSelectedTray');
+      if (state.smeechAvail.length > 0) {
+        trayEl.classList.remove('hidden');
+        const sortedAvail = [...state.smeechAvail].sort((a, b) => {
+          const pa = pinSet.has(a) ? 1 : 0, pb = pinSet.has(b) ? 1 : 0;
+          if (pa !== pb) return pb - pa;
+          const ca = (data.champs[a] || { c: 1 }).c, cb = (data.champs[b] || { c: 1 }).c;
+          return ca !== cb ? ca - cb : a.localeCompare(b);
+        });
+        const chipsHTML = sortedAvail.map(u => {
+          const info = data.champs[u] || { c: 1, t: [] };
+          const isPin = pinSet.has(u);
+          const chipCls = isPin
+            ? 'border-amber-500/60 bg-amber-500/12 text-[var(--foreground)]'
+            : 'border-emerald-500/40 bg-emerald-500/10 text-[var(--foreground)]';
+          return `<span class="inline-flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-full border ${chipCls}">
+            ${renderChampIconHTML(u, info.c, { setNum: 19, size: 'xs', tip: true })}
+            <span class="font-medium">${escAttr(u)}</span>
+            <button type="button" class="sm-pin-chip px-0.5 text-[11px] leading-none transition-opacity ${isPin ? 'text-amber-500 opacity-100' : 'text-[var(--muted-foreground)] opacity-55 hover:opacity-100'}" data-champ="${escAttr(u)}" title="${isPin ? 'Unpin unit' : 'Pin unit (must appear on every board)'}" aria-label="Pin ${escAttr(u)}">★</button>
+            <button type="button" class="sm-rm-chip text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-bold leading-none pl-0.5" data-champ="${escAttr(u)}" aria-label="Remove ${escAttr(u)}">×</button>
+          </span>`;
+        }).join('');
+        trayEl.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[var(--muted-foreground)] font-medium">On Hand (${state.smeechAvail.length}) — click <span class="text-amber-500 font-bold">★</span> to pin a unit onto every board:</span>
+          ${state.smeechPinned.length ? `<button type="button" id="smeechUnpinAll" class="text-[11px] text-amber-600 dark:text-amber-400 hover:underline">Unpin all (${state.smeechPinned.length})</button>` : ''}
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">${chipsHTML}</div>`;
+
+        trayEl.querySelectorAll('.sm-rm-chip').forEach(btn => {
+          btn.addEventListener('click', () => toggleSmeechAvail(btn.dataset.champ));
+        });
+        trayEl.querySelectorAll('.sm-pin-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const u = btn.dataset.champ;
+            const idx = state.smeechPinned.indexOf(u);
+            if (idx >= 0) state.smeechPinned.splice(idx, 1);
+            else state.smeechPinned.push(u);
+            state.smeechMissingTier = 'all';
+            state.smeechLookForUnit = null;
+            state.smeechShowLimit = 50;
+            renderSmeechPickerAndControls();
+            scheduleSmeechSolve();
+          });
+        });
+        const unpinBtn = document.getElementById('smeechUnpinAll');
+        if (unpinBtn) {
+          unpinBtn.addEventListener('click', () => {
+            state.smeechPinned = [];
+            renderSmeechTab(true);
+          });
+        }
+      } else {
+        trayEl.classList.add('hidden');
+        trayEl.innerHTML = '';
+      }
+
+      // Cost-grouped Full Set 19 Picker
+      const pickerEl = document.getElementById('smeechChampPicker');
+      const costBuckets = [
+        { key: 1, label: '1-Cost', color: COST_COLORS[1], list: [] },
+        { key: 2, label: '2-Cost', color: COST_COLORS[2], list: [] },
+        { key: 3, label: '3-Cost', color: COST_COLORS[3], list: [] },
+        { key: 4, label: '4-Cost', color: COST_COLORS[4], list: [] },
+        { key: 5, label: '5/7-Cost', color: COST_COLORS[5], list: [] },
+      ];
+      for (const u of smeechSolver.champs) {
+        const c = data.champs[u].c;
+        const bIdx = c <= 4 ? c - 1 : 4;
+        costBuckets[bIdx].list.push(u);
+      }
+
+      pickerEl.innerHTML = costBuckets.map(bucket => {
+        const availInRow = bucket.list.filter(u => availSet.has(u)).length;
+        const tiles = bucket.list.map(u => {
+          const info = data.champs[u];
+          const isAv = availSet.has(u);
+          const isPin = pinSet.has(u);
+          const matchesQuery = !q || u.toLowerCase().includes(q) || info.t.some(t => t.toLowerCase().includes(q));
+          const isDimmed = !isAv && !matchesQuery;
+          const tipExtra = isPin
+            ? 'Pinned (must appear on every board · click to remove)'
+            : (isAv ? 'Available on hand (click to remove)' : 'Click to mark available (board / bench / shop)');
+          return `<button type="button" class="smpick-btn p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}">${renderChampIconHTML(u, info.c, {
+            setNum: 19,
+            size: 'md',
+            isAvailable: isAv,
+            showAvailCheck: isAv && !isPin,
+            isPinned: isPin,
+            showPinStar: isPin,
+            showUnlockDot: !!info.ul,
+            badgeText: info.g3 ? '3T' : '',
+            dimmed: isDimmed,
+            interactive: true,
+            tip: true,
+            tipExtra,
+          })}</button>`;
+        }).join('');
+        return `<div class="flex flex-wrap items-center gap-2 py-0.5">
+          <span class="w-20 text-[11px] font-semibold shrink-0 whitespace-nowrap flex items-center gap-1" style="color:${bucket.color}">
+            <span>${bucket.label}</span>
+            ${availInRow > 0 ? `<span class="font-mono text-[10px] px-1 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">${availInRow}</span>` : ''}
+          </span>
+          <div class="flex flex-wrap gap-1.5 flex-1">${tiles}</div>
+        </div>`;
+      }).join('');
+
+      pickerEl.querySelectorAll('.smpick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTipBadge = null;
+          hideTip();
+          toggleSmeechAvail(btn.dataset.champ);
+        });
+      });
+
+      // Emblems Drawer
+      const embDrawer = document.getElementById('smeechEmblemDrawer');
+      embDrawer.classList.toggle('hidden', !state.smeechEmblemsOpen);
+      if (state.smeechEmblemsOpen) {
+        const embGrid = document.getElementById('smeechEmblemGrid');
+        embGrid.innerHTML = smeechSolver.traitNames.map(t => {
+          const cnt = state.smeechEmblems[t] || 0;
+          const cls = cnt > 0
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+            : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--primary)] hover:text-[var(--foreground)]';
+          return `<button type="button" class="sm-emb-btn px-2 py-0.5 rounded-full border text-[11px] transition-colors ${cls}" data-trait="${escAttr(t)}">${escAttr(t)}${cnt > 0 ? ` +${cnt}` : ''}</button>`;
+        }).join('');
+        embGrid.querySelectorAll('.sm-emb-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = btn.dataset.trait;
+            const cur = state.smeechEmblems[t] || 0;
+            if (cur >= 2) delete state.smeechEmblems[t];
+            else state.smeechEmblems[t] = cur + 1;
+            state.smeechMissingTier = 'all';
+            state.smeechLookForUnit = null;
+            renderSmeechTab(true);
+          });
+        });
+      }
+
+      // Example Presets Bar
+      const presetBar = document.getElementById('smeechPresetBar');
+      presetBar.innerHTML = SMEECH_PRESETS.map((p, idx) => {
+        const isAct = state.smeechLevel === p.level &&
+          state.smeechAvail.length === p.avail.length &&
+          p.avail.every(u => availSet.has(u));
+        return `<button type="button" class="smpreset-btn px-2.5 py-0.5 rounded-full border text-[11px] transition-colors ${isAct ? 'bg-amber-500 text-gray-950 border-amber-500 font-semibold' : 'border-[var(--border)] bg-[var(--secondary)]/60 text-[var(--foreground)] hover:border-amber-500'}" data-pidx="${idx}">${escAttr(p.label)}</button>`;
+      }).join('');
+      presetBar.querySelectorAll('.smpreset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = SMEECH_PRESETS[Number(btn.dataset.pidx)];
+          if (!p) return;
+          state.smeechLevel = p.level;
+          state.smeechAvail = [...p.avail];
+          state.smeechPinned = [];
+          state.smeechMissingTier = 'all';
+          state.smeechLookForUnit = null;
+          state.smeechResultFilter = '';
+          state.smeechShowLimit = 50;
+          document.getElementById('smeechResultFilter').value = '';
+          renderSmeechTab(true);
+        });
+      });
+    }
+
+    function renderSmeechBoardCardHTML(comp, rank, pinSet) {
+      const data = SET19_4C_DATA;
+      const m = comp.missing;
+      let missBadgeCls = 'bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-500/30';
+      let missLabel = `${m} Missing`;
+      if (m === 0) {
+        missBadgeCls = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40';
+        missLabel = '0 Missing — Ready Now!';
+      } else if (m === 1) {
+        missBadgeCls = 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/40';
+        missLabel = `1 Missing · ${comp.mCost}g`;
+      } else if (m === 2) {
+        missBadgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40';
+        missLabel = `2 Missing · ${comp.mCost}g`;
+      } else {
+        missLabel = `${m} Missing · ${comp.mCost}g`;
+      }
+
+      const traitBadgeCls = comp.active > state.smeechTarget
+        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35 font-semibold'
+        : 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)] font-semibold';
+
+      const onHandTiles = comp.availUnits.map(u => {
+        const info = data.champs[u] || { c: 1 };
+        const isPin = pinSet.has(u);
+        return renderChampIconHTML(u, info.c, {
+          setNum: 19,
+          size: 'md',
+          isAvailable: !isPin,
+          showAvailCheck: !isPin,
+          isPinned: isPin,
+          showPinStar: isPin,
+          interactive: true,
+          tip: true,
+          tipExtra: isPin ? 'Pinned on-hand unit' : 'On hand (available)',
+        });
+      }).join('');
+
+      const missingBlockHTML = comp.missingUnits.length > 0
+        ? `<div class="inline-flex flex-wrap items-center gap-2 px-2.5 py-1.5 rounded-lg border border-dashed border-amber-500/55 bg-amber-500/[0.07]">
+            <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Look for (${comp.missingUnits.length})</span>
+            ${comp.missingUnits.map(u => {
+              const info = data.champs[u] || { c: 1 };
+              const cCol = COST_COLORS[info.c] || '#8c98a9';
+              return `<span class="inline-flex items-center gap-1.5 pr-1.5 py-0.5 pl-0.5 rounded-md bg-[var(--card)] border border-[var(--border)]">
+                ${renderChampIconHTML(u, info.c, {
+                  setNum: 19,
+                  size: 'sm',
+                  isMissing: true,
+                  showUnlockDot: !!info.ul,
+                  interactive: true,
+                  tip: true,
+                  tipExtra: info.ul ? `Unavailable · Unlock: ${info.ul}` : 'Unavailable — look for in shop',
+                })}
+                <span class="text-[11px] font-medium text-[var(--foreground)] leading-tight">
+                  ${escAttr(u)} <span class="font-mono text-[10px]" style="color:${cCol}">${info.c}c</span>
+                </span>
+                <button type="button" class="sm-got-btn px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500 hover:text-white transition-colors" data-champ="${escAttr(u)}" title="Mark ${escAttr(u)} as available on hand">+ Got</button>
+              </span>`;
+            }).join('')}
+          </div>`
+        : '';
+
+      const flexBlockHTML = comp.flexSlots > 0
+        ? `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-dashed border-emerald-500/45 bg-emerald-500/[0.06] text-[11px] font-medium text-emerald-700 dark:text-emerald-300">+${comp.flexSlots} Any ${comp.flexSlots === 1 ? 'Unit' : 'Units'} (flex)</span>`
+        : '';
+
+      const activePills = comp.activeTraits.map(tr => {
+        let cls = 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
+        if (tr.isBp1) cls = 'bg-teal-500/12 border-teal-500/35 text-teal-700 dark:text-teal-300';
+        else if (tr.isKdaStar) cls = 'bg-purple-500/12 border-purple-500/35 text-purple-700 dark:text-purple-300';
+        else if (tr.fromEmblem) cls = 'bg-amber-500/12 border-amber-500/35 text-amber-700 dark:text-amber-300';
+        const suffix = tr.isKdaStar ? '★' : (tr.fromEmblem ? '+E' : '');
+        const tipTitle = tr.isKdaStar
+          ? '2 K/DA counts as active only if combined K/DA star level is 3+ (e.g. one 2★ + one 1★)'
+          : (tr.isBp1 ? `${tr.t} activates at 1 unit and counts as a non-unique trait for Smeech` : `${tr.cnt} ${tr.t} (breakpoint ${tr.bp})`);
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipTitle)}">${tr.bp} ${escAttr(tr.t)}${suffix}</span>`;
+      }).join('');
+
+      const uniqNote = comp.uniqueTraits.length > 0
+        ? `<span class="text-[10px] text-[var(--muted-foreground)] opacity-75 ml-1" title="Unique solo traits do NOT count toward Smeech's 9 non-unique traits">Unique (ignored): ${escAttr(comp.uniqueTraits.join(', '))}</span>`
+        : '';
+
+      const unlockWarn = comp.mUl > 0
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">${comp.mUl} unlockable missing</span>`
+        : '';
+
+      return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 hover:border-[var(--primary)]/50 transition-colors">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-mono text-[11px] text-[var(--muted-foreground)] w-7">#${rank}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${missBadgeCls}">${missLabel}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] border ${traitBadgeCls}">${comp.active} Non-Unique Traits</span>
+            ${comp.flexSlots > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">${comp.availUnits.length + comp.missingUnits.length}/${state.smeechLevel} slots needed</span>` : ''}
+            ${unlockWarn}
+          </div>
+          <div class="text-[11px] font-mono text-[var(--muted-foreground)]">
+            ${comp.availUnits.length} on hand · ${comp.missing} missing${comp.deadPips > 0 ? ` · ${comp.deadPips} dead` : ' · 0 dead'}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          ${comp.availUnits.length > 0 ? `<div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400 mr-0.5">On Hand (${comp.availUnits.length})</span>
+            ${onHandTiles}
+          </div>` : ''}
+          ${missingBlockHTML}
+          ${flexBlockHTML}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--border)]/60">
+          <span class="text-[10px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mr-0.5">Active (${comp.active}):</span>
+          ${activePills}
+          ${uniqNote}
+        </div>
+      </div>`;
+    }
+
+    function renderSmeechResults() {
+      if (!smeechSolver || typeof SET19_4C_DATA === 'undefined') return;
+      const solved = getSmeechSolvedCached();
+      if (!solved) return;
+
+      const tierPillsEl = document.getElementById('smeechTierPills');
+      const lookForEl = document.getElementById('smeechLookForStrip');
+      const resEl = document.getElementById('smeechResults');
+      const pagerEl = document.getElementById('smeechPager');
+      const pinSet = new Set(state.smeechPinned);
+
+      if (solved.error) {
+        tierPillsEl.innerHTML = `<span class="text-xs font-medium text-amber-600 dark:text-amber-400">${escAttr(solved.error)}</span>`;
+        lookForEl.classList.add('hidden');
+        resEl.innerHTML = `<div class="bg-[var(--card)] border border-amber-500/40 rounded-xl p-6 text-center text-sm text-[var(--foreground)]">${escAttr(solved.error)}</div>`;
+        pagerEl.classList.add('hidden');
+        return;
+      }
+
+      const allBoards = solved.results;
+
+      // Tier breakdown pills (All, 0 Missing, 1 Missing, ...)
+      const tiers = [];
+      for (let m = 0; m < solved.countByM.length; m++) {
+        if (solved.countByM[m] > 0) tiers.push([m, solved.countByM[m]]);
+      }
+
+      const allBtnAct = state.smeechMissingTier === 'all';
+      const tierHTML = [
+        `<button type="button" class="smtier-btn pill-btn px-2.5 py-0.5 rounded-full border text-xs font-medium" data-tier="all" data-active="${allBtnAct ? 'true' : 'false'}">All (${allBoards.length}${solved.totalFound > allBoards.length ? '+' : ''})</button>`,
+        ...tiers.map(([m, cnt]) => {
+          const isAct = String(state.smeechMissingTier) === String(m);
+          const lbl = m === 0 ? `0 Missing (${cnt})` : `${m} Missing (${cnt})`;
+          return `<button type="button" class="smtier-btn pill-btn px-2.5 py-0.5 rounded-full border text-xs font-medium" data-tier="${m}" data-active="${isAct ? 'true' : 'false'}">${lbl}</button>`;
+        }),
+        `<span class="text-[11px] font-mono text-[var(--muted-foreground)] ml-1">Lv ${state.smeechLevel} · ${solved.ms}ms</span>`,
+      ].join('');
+      tierPillsEl.innerHTML = tierHTML;
+
+      tierPillsEl.querySelectorAll('.smtier-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.smeechMissingTier = btn.dataset.tier === 'all' ? 'all' : Number(btn.dataset.tier);
+          state.smeechShowLimit = 50;
+          renderSmeechResults();
+        });
+      });
+
+      // "Best Units to Look For" strip for the fewest-missing tier
+      if (solved.minMissing !== null && solved.minMissing >= 1 && solved.lookForSummary.length > 0 && state.smeechAvail.length > 0) {
+        lookForEl.classList.remove('hidden');
+        const itemsHTML = solved.lookForSummary.map(item => {
+          const isAct = state.smeechLookForUnit === item.name;
+          const cls = isAct
+            ? 'border-amber-500 bg-amber-500/18 text-[var(--foreground)] font-semibold'
+            : 'border-[var(--border)] bg-[var(--secondary)]/60 text-[var(--foreground)] hover:border-amber-500';
+          return `<span class="inline-flex items-center rounded-full border transition-colors ${cls}">
+            <button type="button" class="smlook-btn inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 text-[11px]" data-champ="${escAttr(item.name)}" title="Filter boards looking for ${escAttr(item.name)}">
+              ${renderChampIconHTML(item.name, item.cost, { setNum: 19, size: 'xs', tip: false })}
+              <span>${escAttr(item.name)}</span>
+              <span class="font-mono text-[10px] text-[var(--muted-foreground)]">×${item.count}</span>
+            </button>
+            <button type="button" class="smlook-add pr-2 pl-1 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 border-l border-[var(--border)]/70" data-champ="${escAttr(item.name)}" title="Hit ${escAttr(item.name)} in shop? Add to Available">+Got</button>
+          </span>`;
+        }).join('');
+
+        lookForEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)] shrink-0">
+            <strong class="text-[var(--foreground)]">Top units to look for (${solved.minMissing} missing):</strong>
+          </span>
+          ${itemsHTML}
+          ${state.smeechLookForUnit ? `<button type="button" id="smeechClearLookFor" class="text-[11px] text-amber-600 dark:text-amber-400 hover:underline ml-1">Clear unit filter</button>` : ''}
+        </div>`;
+
+        lookForEl.querySelectorAll('.smlook-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const u = btn.dataset.champ;
+            state.smeechLookForUnit = (state.smeechLookForUnit === u) ? null : u;
+            state.smeechShowLimit = 50;
+            renderSmeechResults();
+          });
+        });
+        lookForEl.querySelectorAll('.smlook-add').forEach(btn => {
+          btn.addEventListener('click', () => toggleSmeechAvail(btn.dataset.champ, { immediate: true }));
+        });
+        const clrLook = document.getElementById('smeechClearLookFor');
+        if (clrLook) {
+          clrLook.addEventListener('click', () => {
+            state.smeechLookForUnit = null;
+            renderSmeechResults();
+          });
+        }
+      } else {
+        lookForEl.classList.add('hidden');
+        lookForEl.innerHTML = '';
+      }
+
+      // Apply tier, lookForUnit, and text filters (preserving strict fewest-missing order!)
+      const rf = state.smeechResultFilter.trim().toLowerCase();
+      const filtered = allBoards.filter(b => {
+        if (state.smeechMissingTier !== 'all' && b.missing !== state.smeechMissingTier) return false;
+        if (state.smeechLookForUnit && !b.missingUnits.includes(state.smeechLookForUnit)) return false;
+        if (rf) {
+          const hitUnit = b.availUnits.some(u => u.toLowerCase().includes(rf)) ||
+            b.missingUnits.some(u => u.toLowerCase().includes(rf));
+          const hitTrait = b.activeTraits.some(tr => tr.t.toLowerCase().includes(rf));
+          if (!hitUnit && !hitTrait) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        const hint = allBoards.length === 0
+          ? (state.smeechLevel === 8
+            ? 'No 9-trait Level 8 board found under current filters. Try raising <strong>Max Missing Cost</strong> to <strong>Any (1–5c)</strong>, switching to <strong>Level 9</strong>, unpinning units, or enabling <strong>Include Locked Unlockables</strong>.'
+            : 'No 9-trait board found under current filters. Try loosening <strong>Max Missing Cost</strong>, unpinning units, or enabling <strong>Include Locked Unlockables</strong>.')
+          : 'No solved boards match your current tier/search filter. Click <strong>All</strong> or clear the board filter box above.';
+        resEl.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">${hint}</div>`;
+        pagerEl.classList.add('hidden');
+        return;
+      }
+
+      const shown = filtered.slice(0, state.smeechShowLimit);
+      const introBanner = state.smeechAvail.length === 0
+        ? `<div class="text-xs text-[var(--muted-foreground)] px-1 flex flex-wrap items-center justify-between gap-2">
+            <span>Showing cheapest shop-ready <strong>Level ${state.smeechLevel}</strong> boards with <strong>${state.smeechTarget}+ non-unique traits</strong> — click your available units above to personalize by fewest missing units.</span>
+            <span class="font-mono">${shown.length} of ${filtered.length} boards</span>
+          </div>`
+        : `<div class="text-xs text-[var(--muted-foreground)] px-1 flex flex-wrap items-center justify-between gap-2">
+            <span>Ordered by <strong class="text-[var(--foreground)]">fewest unavailable units needed</strong> (then cheapest missing cost &amp; most active traits)${state.smeechLookForUnit ? ` · Filtering for <strong class="text-amber-600 dark:text-amber-400">${escAttr(state.smeechLookForUnit)}</strong>` : ''}.</span>
+            <span class="font-mono">Showing ${shown.length} of ${filtered.length} boards</span>
+          </div>`;
+
+      resEl.innerHTML = introBanner + shown.map((c, idx) => renderSmeechBoardCardHTML(c, idx + 1, pinSet)).join('');
+
+      resEl.querySelectorAll('.sm-got-btn').forEach(btn => {
+        btn.addEventListener('click', () => toggleSmeechAvail(btn.dataset.champ, { immediate: true }));
+      });
+
+      // Pagination controls for long list
+      if (filtered.length > shown.length) {
+        const rem = filtered.length - shown.length;
+        const step = Math.min(50, rem);
+        pagerEl.classList.remove('hidden');
+        pagerEl.innerHTML = `
+          <button type="button" id="smeechShowMore" class="px-3.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium text-[var(--foreground)]">Show ${step} More (${rem} remaining)</button>
+          ${rem > step ? `<button type="button" id="smeechShowAll" class="px-3.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-xs font-medium text-[var(--foreground)]">Show All (${filtered.length})</button>` : ''}
+        `;
+        document.getElementById('smeechShowMore').addEventListener('click', () => {
+          state.smeechShowLimit += 50;
+          renderSmeechResults();
+        });
+        const allBtn = document.getElementById('smeechShowAll');
+        if (allBtn) {
+          allBtn.addEventListener('click', () => {
+            state.smeechShowLimit = filtered.length;
+            renderSmeechResults();
+          });
+        }
+      } else {
+        pagerEl.classList.add('hidden');
+        pagerEl.innerHTML = '';
+      }
+    }
+
+    function renderSmeechTab(immediate = true) {
+      renderSmeechPickerAndControls();
+      if (immediate) renderSmeechResults();
+      else scheduleSmeechSolve();
+    }
+
     // ==================== TAB SWITCHING & INIT ====================
     function switchTab(tabName) {
       activeTipBadge = null;
       hideTip();
       state.tab = tabName;
-      ['compare', 'gallery', 'archetypes', 'traits', 'collab', 'fourcost', 'fourcost18'].forEach(t => {
+      ['compare', 'gallery', 'archetypes', 'traits', 'collab', 'fourcost', 'smeech', 'fourcost18'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tabName);
         document.getElementById('tab-' + t).dataset.active = (t === tabName) ? 'true' : 'false';
       });
@@ -4802,6 +6255,7 @@
       if (tabName === 'traits') renderTraitsTab();
       if (tabName === 'collab') renderCollabTab();
       if (tabName === 'fourcost') renderFourCostTab(19);
+      if (tabName === 'smeech') renderSmeechTab(true);
       if (tabName === 'fourcost18') renderFourCostTab(18);
     }
 
@@ -4921,6 +6375,93 @@
       document.getElementById('fcSearch').value = '';
       document.getElementById('fcStyleFilter').value = 'all';
       renderFourCostTab(19);
+    });
+
+    // Set 19 Smeech Unlock Solver event bindings
+    document.querySelectorAll('.smlevel-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.smeechLevel = Number(b.dataset.smlevel);
+        state.smeechMissingTier = 'all';
+        state.smeechLookForUnit = null;
+        state.smeechShowLimit = 50;
+        renderSmeechTab(true);
+      });
+    });
+    document.getElementById('smeechUnlockPolicy').addEventListener('change', e => {
+      state.smeechUnlockPolicy = e.target.value;
+      state.smeechMissingTier = 'all';
+      state.smeechLookForUnit = null;
+      state.smeechShowLimit = 50;
+      renderSmeechTab(true);
+    });
+    document.getElementById('smeechMaxCost').addEventListener('change', e => {
+      state.smeechMaxCost = Number(e.target.value);
+      state.smeechMissingTier = 'all';
+      state.smeechLookForUnit = null;
+      state.smeechShowLimit = 50;
+      renderSmeechTab(true);
+    });
+    document.getElementById('smeechTarget').addEventListener('change', e => {
+      state.smeechTarget = Number(e.target.value);
+      state.smeechMissingTier = 'all';
+      state.smeechLookForUnit = null;
+      state.smeechShowLimit = 50;
+      renderSmeechTab(true);
+    });
+    document.getElementById('smeechKdaTwo').addEventListener('change', e => {
+      state.smeechKdaTwo = !!e.target.checked;
+      state.smeechMissingTier = 'all';
+      state.smeechLookForUnit = null;
+      state.smeechShowLimit = 50;
+      renderSmeechTab(true);
+    });
+    document.getElementById('smeechEmblemToggle').addEventListener('click', () => {
+      state.smeechEmblemsOpen = !state.smeechEmblemsOpen;
+      renderSmeechPickerAndControls();
+    });
+    document.getElementById('smeechEmblemClear').addEventListener('click', () => {
+      state.smeechEmblems = {};
+      state.smeechMissingTier = 'all';
+      state.smeechLookForUnit = null;
+      renderSmeechTab(true);
+    });
+    const smSearchEl = document.getElementById('smeechSearch');
+    smSearchEl.addEventListener('input', e => {
+      state.smeechQuery = e.target.value;
+      renderSmeechPickerAndControls();
+    });
+    smSearchEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && smeechSolver && typeof SET19_4C_DATA !== 'undefined') {
+        const q = state.smeechQuery.trim().toLowerCase();
+        if (!q) return;
+        e.preventDefault();
+        const prefix = smeechSolver.champs.find(u => u.toLowerCase().startsWith(q));
+        const sub = prefix || smeechSolver.champs.find(u => u.toLowerCase().includes(q));
+        const byTrait = sub || smeechSolver.champs.find(u => SET19_4C_DATA.champs[u].t.some(t => t.toLowerCase().includes(q)));
+        if (byTrait) {
+          state.smeechQuery = '';
+          smSearchEl.value = '';
+          toggleSmeechAvail(byTrait);
+        }
+      }
+    });
+    document.getElementById('smeechResultFilter').addEventListener('input', e => {
+      state.smeechResultFilter = e.target.value;
+      state.smeechShowLimit = 50;
+      renderSmeechResults();
+    });
+    document.getElementById('smeechClearBtn').addEventListener('click', () => {
+      state.smeechAvail = [];
+      state.smeechPinned = [];
+      state.smeechEmblems = {};
+      state.smeechQuery = '';
+      state.smeechResultFilter = '';
+      state.smeechMissingTier = 'all';
+      state.smeechLookForUnit = null;
+      state.smeechShowLimit = 50;
+      smSearchEl.value = '';
+      document.getElementById('smeechResultFilter').value = '';
+      renderSmeechTab(true);
     });
 
     // Set 18 4-Cost Comp Builder event bindings
