@@ -898,14 +898,6 @@
           <div id="smeechEmblemGrid" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- Example Spots & Icon Legend -->
-        <div class="pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center gap-1.5 text-xs">
-          <span class="text-[var(--muted-foreground)] shrink-0">
-            <strong class="text-[var(--foreground)]">Try Example Spot:</strong>
-          </span>
-          <div id="smeechPresetBar" class="flex flex-wrap items-center gap-1.5"></div>
-        </div>
-
         <div class="pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
           <span><strong class="text-[var(--foreground)]">Guide:</strong> Border = gold cost</span>
           <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] font-bold text-white align-middle mr-0.5" style="background:#10b981">✓</span> On hand</span>
@@ -5655,34 +5647,6 @@
     const smeechCache = new Map();
     let smeechSolveTimer = null;
 
-    const SMEECH_PRESETS = [
-      {
-        label: 'Jazz Fusion (Lv 8 · Ready)',
-        level: 8,
-        avail: ['Jinx', 'Mel', 'Shyvana', 'Yuumi', 'Braum', 'Galio', 'Annie', 'Lucian', 'Taric', 'Kennen', 'Olaf', 'Gnar'],
-      },
-      {
-        label: 'Blood & Thunder (Lv 9 · 1 Missing)',
-        level: 9,
-        avail: ['Vladimir', 'Mel', 'Bard', 'Galio', "K'Sante", 'Swain', 'Nasus', 'Zeri', 'Elise', 'Lux'],
-      },
-      {
-        label: "Ahri's Groove (Lv 9 · 1–2 Missing)",
-        level: 9,
-        avail: ['Ahri', 'Garen', 'Mel', 'Leona', 'Galio', "K'Sante", 'Swain', 'Viego', 'Lillia', 'Gragas', 'Bard'],
-      },
-      {
-        label: 'Classical Carnage (Lv 9 · 1 Missing)',
-        level: 9,
-        avail: ['Vladimir', 'Jhin', 'Thresh', 'Mel', 'Galio', "K'Sante", 'Lucian', 'Nasus', 'Renata Glasc', 'Varus'],
-      },
-      {
-        label: 'Big Bench + Shop (Lv 9 · 18 Units)',
-        level: 9,
-        avail: ['Neeko', 'Olaf', 'Ziggs', 'Sett', 'Lucian', 'Illaoi', 'Jax', 'Ezreal', 'Bard', 'Galio', "K'Sante", 'Swain', 'Ahri', 'Leona', 'Yuumi', 'Shyvana', 'Xayah', 'Graves'],
-      },
-    ];
-
     function getSmeechSolvedCached() {
       if (!smeechSolver) return null;
       const embKey = Object.entries(state.smeechEmblems)
@@ -5912,30 +5876,6 @@
           });
         });
       }
-
-      // Example Presets Bar
-      const presetBar = document.getElementById('smeechPresetBar');
-      presetBar.innerHTML = SMEECH_PRESETS.map((p, idx) => {
-        const isAct = state.smeechLevel === p.level &&
-          state.smeechAvail.length === p.avail.length &&
-          p.avail.every(u => availSet.has(u));
-        return `<button type="button" class="smpreset-btn px-2.5 py-0.5 rounded-full border text-[11px] transition-colors ${isAct ? 'bg-amber-500 text-gray-950 border-amber-500 font-semibold' : 'border-[var(--border)] bg-[var(--secondary)]/60 text-[var(--foreground)] hover:border-amber-500'}" data-pidx="${idx}">${escAttr(p.label)}</button>`;
-      }).join('');
-      presetBar.querySelectorAll('.smpreset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const p = SMEECH_PRESETS[Number(btn.dataset.pidx)];
-          if (!p) return;
-          state.smeechLevel = p.level;
-          state.smeechAvail = [...p.avail];
-          state.smeechPinned = [];
-          state.smeechMissingTier = 'all';
-          state.smeechLookForUnit = null;
-          state.smeechResultFilter = '';
-          state.smeechShowLimit = 50;
-          document.getElementById('smeechResultFilter').value = '';
-          renderSmeechTab(true);
-        });
-      });
     }
 
     function renderSmeechBoardCardHTML(comp, rank, pinSet) {
