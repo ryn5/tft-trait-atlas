@@ -856,7 +856,7 @@
 
         <!-- Full Set 19 Available Units Picker (Grouped by Cost) -->
         <div class="pt-2.5 border-t border-[var(--border)] space-y-2">
-          <span class="block text-xs font-medium text-[var(--muted-foreground)]">Available Units (Board + Bench + Shop) — Click to toggle on hand:</span>
+          <span class="block text-xs font-medium text-[var(--muted-foreground)]">Available Units (Board + Bench + Shop) — Click to toggle owned:</span>
           <div id="smeechChampPicker" class="space-y-1.5"></div>
         </div>
       </div>
@@ -5745,7 +5745,7 @@
           </span>`;
         }).join('');
         trayEl.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[var(--muted-foreground)] font-medium">On Hand (${state.smeechAvail.length}) — click <span class="text-amber-500 font-bold">★</span> to pin a unit onto every board:</span>
+          <span class="text-[var(--muted-foreground)] font-medium">Owned (${state.smeechAvail.length}) — click <span class="text-amber-500 font-bold">★</span> to pin a unit onto every board:</span>
           ${state.smeechPinned.length ? `<button type="button" id="smeechUnpinAll" class="text-[11px] text-amber-600 dark:text-amber-400 hover:underline">Unpin all (${state.smeechPinned.length})</button>` : ''}
         </div>
         <div class="flex flex-wrap items-center gap-1.5">${chipsHTML}</div>`;
@@ -5801,7 +5801,7 @@
           const isPin = pinSet.has(u);
           const tipExtra = isPin
             ? 'Pinned (must appear on every board · click to remove)'
-            : (isAv ? 'Available on hand (click to remove)' : 'Click to mark available (board / bench / shop)');
+            : (isAv ? 'Owned (click to remove)' : 'Click to mark owned (board / bench / shop)');
           return `<button type="button" class="smpick-btn p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}">${renderChampIconHTML(u, info.c, {
             setNum: 19,
             size: 'md',
@@ -5891,7 +5891,7 @@
           showPinStar: isPin,
           interactive: true,
           tip: true,
-          tipExtra: isPin ? 'Pinned on-hand unit' : 'On hand (available)',
+          tipExtra: isPin ? 'Pinned owned unit' : 'Owned',
         });
       }).join('');
 
@@ -5914,7 +5914,7 @@
                 <span class="text-[11px] font-medium text-[var(--foreground)] leading-tight">
                   ${escAttr(u)} <span class="font-mono text-[10px]" style="color:${cCol}">${info.c}c</span>
                 </span>
-                <button type="button" class="sm-got-btn px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500 hover:text-white transition-colors" data-champ="${escAttr(u)}" title="Mark ${escAttr(u)} as available on hand">+Add</button>
+                <button type="button" class="sm-got-btn px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500 hover:text-white transition-colors" data-champ="${escAttr(u)}" title="Mark ${escAttr(u)} as owned">+Add</button>
               </span>`;
             }).join('')}
           </div>`
@@ -5944,13 +5944,13 @@
             ${comp.flexSlots > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">${comp.availUnits.length + comp.missingUnits.length}/${state.smeechLevel} slots needed</span>` : ''}
           </div>
           <div class="text-[11px] font-mono text-[var(--muted-foreground)]">
-            ${comp.availUnits.length} on hand · ${comp.missing} missing
+            ${comp.availUnits.length} owned · ${comp.missing} missing
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
           ${comp.availUnits.length > 0 ? `<div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400 mr-0.5">On Hand (${comp.availUnits.length})</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400 mr-0.5">Owned (${comp.availUnits.length})</span>
             ${onHandTiles}
           </div>` : ''}
           ${missingBlockHTML}
