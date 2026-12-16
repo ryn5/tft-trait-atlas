@@ -871,10 +871,6 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div class="flex flex-wrap items-center gap-2">
-            <select id="smeechUnlockPolicy" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
-              <option value="shop">Missing Pool: Shop-Ready Only (No Locked Unlocks)</option>
-              <option value="all">Missing Pool: Include Locked Unlockables</option>
-            </select>
             <select id="smeechMaxCost" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
               <option value="5">Max Missing Cost: Any (1–5c)</option>
               <option value="4">Max Missing Cost: ≤4c (No 5-Costs)</option>
@@ -1215,7 +1211,6 @@
       smeechLevel: 9,              // 8 | 9 | 10
       smeechAvail: [],             // champion names on board + bench + shop
       smeechPinned: [],            // subset of smeechAvail forced onto every board
-      smeechUnlockPolicy: 'shop',  // 'shop' | 'all'
       smeechMaxCost: 5,            // 5 | 4 | 3
       smeechTarget: 9,             // 9 | 8 | 7
       smeechKdaTwo: false,         // allow 2 K/DA units (if 3+ combined star levels)
@@ -5704,7 +5699,6 @@
       const key = [
         state.smeechLevel,
         state.smeechTarget,
-        state.smeechUnlockPolicy,
         state.smeechMaxCost,
         state.smeechKdaTwo ? 1 : 0,
         embKey,
@@ -5715,7 +5709,7 @@
       const res = smeechSolver.solve(state.smeechAvail, {
         level: state.smeechLevel,
         target: state.smeechTarget,
-        allowUnlocks: state.smeechUnlockPolicy === 'all',
+        allowUnlocks: false,
         maxMissingCost: state.smeechMaxCost,
         pinned: state.smeechPinned,
         kdaTwo: state.smeechKdaTwo,
@@ -6034,10 +6028,6 @@
         ? `<span class="text-[10px] text-[var(--muted-foreground)] opacity-75 ml-1" title="Unique solo traits do NOT count toward Smeech's 9 non-unique traits">Unique (ignored): ${escAttr(comp.uniqueTraits.join(', '))}</span>`
         : '';
 
-      const unlockWarn = comp.mUl > 0
-        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">${comp.mUl} unlockable missing</span>`
-        : '';
-
       return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 hover:border-[var(--primary)]/50 transition-colors">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
@@ -6045,7 +6035,6 @@
             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${missBadgeCls}">${missLabel}</span>
             <span class="px-2 py-0.5 rounded-full text-[11px] border ${traitBadgeCls}">${comp.active} Non-Unique Traits</span>
             ${comp.flexSlots > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">${comp.availUnits.length + comp.missingUnits.length}/${state.smeechLevel} slots needed</span>` : ''}
-            ${unlockWarn}
           </div>
           <div class="text-[11px] font-mono text-[var(--muted-foreground)]">
             ${comp.availUnits.length} on hand · ${comp.missing} missing${comp.deadPips > 0 ? ` · ${comp.deadPips} dead` : ' · 0 dead'}
@@ -6182,8 +6171,8 @@
       if (filtered.length === 0) {
         const hint = allBoards.length === 0
           ? (state.smeechLevel === 8
-            ? 'No 9-trait Level 8 board found under current filters. Try raising <strong>Max Missing Cost</strong> to <strong>Any (1–5c)</strong>, switching to <strong>Level 9</strong>, unpinning units, or enabling <strong>Include Locked Unlockables</strong>.'
-            : 'No 9-trait board found under current filters. Try loosening <strong>Max Missing Cost</strong>, unpinning units, or enabling <strong>Include Locked Unlockables</strong>.')
+            ? 'No 9-trait Level 8 board found under current filters. Try raising <strong>Max Missing Cost</strong> to <strong>Any (1–5c)</strong>, switching to <strong>Level 9</strong>, or unpinning units.'
+            : 'No 9-trait board found under current filters. Try loosening <strong>Max Missing Cost</strong> or unpinning units.')
           : 'No solved boards match your current tier/search filter. Click <strong>All</strong> or clear the board filter box above.';
         resEl.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">${hint}</div>`;
         pagerEl.classList.add('hidden');
@@ -6385,13 +6374,6 @@
         state.smeechShowLimit = 50;
         renderSmeechTab(true);
       });
-    });
-    document.getElementById('smeechUnlockPolicy').addEventListener('change', e => {
-      state.smeechUnlockPolicy = e.target.value;
-      state.smeechMissingTier = 'all';
-      state.smeechLookForUnit = null;
-      state.smeechShowLimit = 50;
-      renderSmeechTab(true);
     });
     document.getElementById('smeechMaxCost').addEventListener('change', e => {
       state.smeechMaxCost = Number(e.target.value);
