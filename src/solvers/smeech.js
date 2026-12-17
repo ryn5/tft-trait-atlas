@@ -548,18 +548,33 @@ export function createSmeechSolver(data) {
     // Hydrate board objects for fast rendering
     const hydrated = topRaw.map(r => {
       const checkTc = new Int8Array(embCounts);
+      const ownedTc = new Int8Array(embCounts);
       const availUnits = [];
       const missingUnits = [];
+      let ownedHasAkali = false;
 
       for (const u of r.ids) {
         const name = champs[u];
-        if (availSet.has(u)) availUnits.push(name);
+        const isOwned = availSet.has(u);
+        if (isOwned) availUnits.push(name);
         else missingUnits.push(name);
         if (uIsAkali[u]) {
           if (r.akTrait >= 0) checkTc[r.akTrait]++;
+          if (isOwned) ownedHasAkali = true;
         } else {
-          for (const t of uTraits[u]) checkTc[t]++;
+          for (const t of uTraits[u]) {
+            checkTc[t]++;
+            if (isOwned) ownedTc[t]++;
+          }
         }
+      }
+      if (ownedHasAkali) {
+        const ownedAkTrait = resolveAkaliTraitId(T_KDA, T_TD, ownedTc[T_KDA], ownedTc[T_TD], minBp[T_KDA], minBp[T_TD]);
+        ownedTc[ownedAkTrait]++;
+      }
+      let ownedActive = 0;
+      for (let t = 0; t < T; t++) {
+        if (ownedTc[t] >= minBp[t]) ownedActive++;
       }
 
       availUnits.sort((a, b) => {
@@ -600,6 +615,7 @@ export function createSmeechSolver(data) {
         flexSlots: r.flexSlots,
         missing: r.missing,
         active: r.active,
+        ownedActive,
         mCost: r.mCost,
         mMaxCost: r.mMaxCost,
         deadPips: r.deadPips,

@@ -354,21 +354,17 @@ export function createSmeechTab(container) {
   }
 
   function renderBoardCardHTML(comp, rank, pinSet) {
-    const m = comp.missing;
+    const mt = Math.max(0, st.target - comp.ownedActive);
     let missBadgeCls = 'bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-500/30';
-    let missLabel = `${m} Missing · ${comp.mCost}g`;
-    if (m === 0) {
+    if (mt === 0) {
       missBadgeCls = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40';
-      missLabel = '0 Missing — Ready Now!';
-    } else if (m === 1) {
+    } else if (mt === 1) {
       missBadgeCls = 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/40';
-    } else if (m === 2) {
+    } else if (mt === 2) {
       missBadgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40';
     }
-
-    const traitBadgeCls = comp.active > st.target
-      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35 font-semibold'
-      : 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)] font-semibold';
+    const missLabel = `${comp.ownedActive}/${st.target} Traits`;
+    const missTitle = `${comp.ownedActive}/${st.target} non-unique traits active from owned units on this board${comp.active > st.target ? ` (${comp.active} total once complete)` : ''}`;
 
     const ownedTiles = comp.availUnits.map((u) => {
       const info = data.champs[u] || { c: 1 };
@@ -424,8 +420,7 @@ export function createSmeechTab(container) {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="font-mono text-[11px] text-[var(--muted-foreground)] w-7">#${rank}</span>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${missBadgeCls}">${missLabel}</span>
-          <span class="px-2 py-0.5 rounded-full text-[11px] border ${traitBadgeCls}">${comp.active} Non-Unique Traits</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${missBadgeCls}" title="${escAttr(missTitle)}">${missLabel}</span>
           ${comp.flexSlots > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">${comp.availUnits.length + comp.missingUnits.length}/${st.level} slots needed</span>` : ''}
         </div>
         <div class="text-[11px] font-mono text-[var(--muted-foreground)]">

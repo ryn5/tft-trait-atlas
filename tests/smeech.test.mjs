@@ -80,6 +80,9 @@ function assertValidSolution(res, { avail, pinned = [], level, target = 9, kdaTw
     assert.equal(b.activeTraits.length, active, 'activeTraits length mismatch');
     assert.ok(active >= target, `Expected >= ${target} active traits, got ${active}`);
 
+    const ownedActive = countActiveIndependent(b.availUnits, { kdaTwo, emblems });
+    assert.equal(b.ownedActive, ownedActive, 'Owned active trait count mismatch');
+
     if (i > 0) {
       const prev = res.results[i - 1];
       assert.ok(prev.missing <= b.missing, 'Boards must be sorted by fewest missing units');
