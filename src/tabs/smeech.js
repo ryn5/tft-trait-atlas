@@ -354,13 +354,10 @@ export function createSmeechTab(container) {
   }
 
   function renderBoardCardHTML(comp, rank, pinSet) {
-    const mt = Math.max(0, st.target - comp.ownedActive);
-    let missBadgeCls = 'bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-500/30';
-    if (mt === 0) {
+    let missBadgeCls = 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40';
+    if (comp.ownedActive >= st.target) {
       missBadgeCls = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40';
-    } else if (mt === 1) {
-      missBadgeCls = 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/40';
-    } else if (mt === 2) {
+    } else if (comp.ownedActive >= 5) {
       missBadgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40';
     }
     const missLabel = `${comp.ownedActive}/${st.target} Traits`;
