@@ -390,17 +390,16 @@ export function createSmeechTab(container) {
           <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Look for (${comp.missingUnits.length})</span>
           ${comp.missingUnits.map((u) => {
             const info = data.champs[u] || { c: 1 };
-            return `<span class="inline-flex items-center gap-1.5 pr-1.5 py-0.5 pl-0.5 rounded-md bg-[var(--card)] border border-[var(--border)]">
+            return `<button type="button" class="sm-got-btn group inline-flex items-center gap-1.5 pr-1.5 py-0.5 pl-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-emerald-500/60 transition-colors cursor-pointer" data-champ="${escAttr(u)}" title="Mark ${escAttr(u)} as owned">
               ${renderChampIconHTML(u, info.c, {
                 setNum: 19,
                 size: 'sm',
-                interactive: true,
                 tip: true,
                 tipExtra: 'Unavailable — look for in shop',
               })}
               <span class="text-[11px] font-medium text-[var(--foreground)] leading-tight">${escAttr(u)}</span>
-              <button type="button" class="sm-got-btn px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500 hover:text-white transition-colors" data-champ="${escAttr(u)}" title="Mark ${escAttr(u)} as owned">+Add</button>
-            </span>`;
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 group-hover:bg-emerald-500 group-hover:text-white transition-colors">+Add</span>
+            </button>`;
           }).join('')}
         </div>`
       : '';
@@ -577,7 +576,10 @@ export function createSmeechTab(container) {
     resEl.innerHTML = introBanner + shown.map((c, idx) => renderBoardCardHTML(c, idx + 1, pinSet)).join('');
 
     resEl.querySelectorAll('.sm-got-btn').forEach((btn) => {
-      btn.addEventListener('click', () => toggleAvail(btn.dataset.champ, { immediate: true }));
+      btn.addEventListener('click', () => {
+        hideTip();
+        toggleAvail(btn.dataset.champ, { immediate: true });
+      });
     });
 
     if (filtered.length > shown.length) {
