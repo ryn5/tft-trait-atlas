@@ -208,7 +208,7 @@ export function createSmeechTab(container) {
           ? 'border-amber-500/60 bg-amber-500/12 text-[var(--foreground)]'
           : 'border-emerald-500/40 bg-emerald-500/10 text-[var(--foreground)]';
         return `<span class="inline-flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-full border ${chipCls}">
-          ${renderChampIconHTML(u, info.c, { setNum: 19, size: 'xs', tip: true })}
+          <button type="button" class="sm-rm-chip inline-flex items-center p-0 bg-transparent border-0 rounded focus:outline-none" data-champ="${escAttr(u)}" aria-label="Remove ${escAttr(u)}">${renderChampIconHTML(u, info.c, { setNum: 19, size: 'xs', interactive: true, tip: true, tipExtra: isPin ? 'Pinned owned unit (click to remove)' : 'Owned (click to remove)' })}</button>
           <span class="font-medium">${escAttr(u)}</span>
           <button type="button" class="sm-pin-chip px-0.5 text-[11px] leading-none transition-opacity ${isPin ? 'text-amber-500 opacity-100' : 'text-[var(--muted-foreground)] opacity-55 hover:opacity-100'}" data-champ="${escAttr(u)}" title="${isPin ? 'Unpin unit' : 'Pin unit (must appear on every board)'}" aria-label="Pin ${escAttr(u)}">★</button>
           <button type="button" class="sm-rm-chip text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-bold leading-none pl-0.5" data-champ="${escAttr(u)}" aria-label="Remove ${escAttr(u)}">×</button>
@@ -221,7 +221,10 @@ export function createSmeechTab(container) {
       <div class="flex flex-wrap items-center gap-1.5">${chipsHTML}</div>`;
 
       trayEl.querySelectorAll('.sm-rm-chip').forEach((btn) => {
-        btn.addEventListener('click', () => toggleAvail(btn.dataset.champ));
+        btn.addEventListener('click', () => {
+          hideTip();
+          toggleAvail(btn.dataset.champ);
+        });
       });
       trayEl.querySelectorAll('.sm-pin-chip').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -372,7 +375,7 @@ export function createSmeechTab(container) {
     const ownedTiles = comp.availUnits.map((u) => {
       const info = data.champs[u] || { c: 1 };
       const isPin = pinSet.has(u);
-      return renderChampIconHTML(u, info.c, {
+      return `<button type="button" class="sm-owned-btn p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}" aria-label="Remove ${escAttr(u)} from owned">${renderChampIconHTML(u, info.c, {
         setNum: 19,
         size: 'md',
         isAvailable: !isPin,
@@ -381,8 +384,8 @@ export function createSmeechTab(container) {
         showPinStar: isPin,
         interactive: true,
         tip: true,
-        tipExtra: isPin ? 'Pinned owned unit' : 'Owned',
-      });
+        tipExtra: isPin ? 'Pinned owned unit (click to remove)' : 'Owned (click to remove)',
+      })}</button>`;
     }).join('');
 
     const missingBlockHTML = comp.missingUnits.length > 0
@@ -575,7 +578,7 @@ export function createSmeechTab(container) {
 
     resEl.innerHTML = introBanner + shown.map((c, idx) => renderBoardCardHTML(c, idx + 1, pinSet)).join('');
 
-    resEl.querySelectorAll('.sm-got-btn').forEach((btn) => {
+    resEl.querySelectorAll('.sm-got-btn, .sm-owned-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         hideTip();
         toggleAvail(btn.dataset.champ, { immediate: true });
