@@ -497,7 +497,7 @@ export function createSmeechTab(container) {
         <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 text-[11px]">
           ${renderChampIconHTML(item.name, item.cost, { setNum: 19, size: 'xs', tip: false })}
           <span>${escAttr(item.name)}</span>
-          <span class="font-mono text-[10px] text-[var(--muted-foreground)]">×${item.count}</span>
+          <span class="font-mono text-[10px] text-[var(--muted-foreground)]">(${item.count})</span>
         </span>
         <span class="pr-2 pl-1 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 group-hover:text-emerald-500 border-l border-[var(--border)]/70">+Add</span>
       </button>`).join('');
