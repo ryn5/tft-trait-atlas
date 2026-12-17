@@ -48,7 +48,7 @@ export function createSmeechSolver(data) {
     const t0 = performance.now();
     const L = Math.max(8, Math.min(10, Number(opts.level) || 9));
     const target = Math.max(1, Number(opts.target) || 9);
-    const kdaTwo = !!opts.kdaTwo;
+    const kdaTwo = opts.kdaTwo === undefined ? true : !!opts.kdaTwo;
     const emblems = opts.emblems || {};
     const maxBoards = Number(opts.maxBoards) || 300;
     const timeBudgetMs = Number(opts.timeBudgetMs) || 180;

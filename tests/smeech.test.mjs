@@ -11,7 +11,7 @@ const set19Data = JSON.parse(
 );
 const solver = createSmeechSolver(set19Data);
 
-function countActiveIndependent(board, { kdaTwo = false, emblems = {} } = {}) {
+function countActiveIndependent(board, { kdaTwo = true, emblems = {} } = {}) {
   const counts = {};
   for (const [t, c] of Object.entries(emblems)) {
     if (c > 0 && set19Data.traits[t]) counts[t] = (counts[t] || 0) + Math.min(3, c);
@@ -44,7 +44,7 @@ function countActiveIndependent(board, { kdaTwo = false, emblems = {} } = {}) {
   return active;
 }
 
-function assertValidSolution(res, { avail, pinned = [], level, target = 9, kdaTwo = false, emblems = {} }) {
+function assertValidSolution(res, { avail, pinned = [], level, target = 9, kdaTwo = true, emblems = {} }) {
   assert.equal(res.error, null);
   const availSet = new Set(avail);
   const excluded = new Set(['Smeech', 'Sona', 'Baron Nashor']);

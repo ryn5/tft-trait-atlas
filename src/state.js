@@ -53,10 +53,7 @@ export const state = {
     level: 9, // 8 | 9 | 10
     avail: [], // champion names on board + bench + shop
     pinned: [], // subset of avail forced onto every board
-    target: 9, // 9 | 8 | 7
-    kdaTwo: false, // allow 2 K/DA units (if 3+ combined star levels)
     emblems: {}, // traitName -> 1
-    emblemsOpen: false,
     resultFilter: '',
     missingTier: 'all', // 'all' | number (0, 1, 2, ...)
     showLimit: 50,

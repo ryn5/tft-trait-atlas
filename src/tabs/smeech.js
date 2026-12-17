@@ -44,35 +44,16 @@ const SMEECH_TEMPLATE = `
     </div>
   </div>
 
-  <!-- Solver Controls & Optional Emblems -->
-  <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs">
-      <div class="flex flex-wrap items-center gap-2">
-        <select id="smeechTarget" class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--foreground)]">
-          <option value="9">Target: 9+ Traits (Standard Smeech)</option>
-          <option value="8">Target: 8+ Traits (if +1 from 3 Collab)</option>
-          <option value="7">Target: 7+ Traits (+2 bonus)</option>
-        </select>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2.5">
-        <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer select-none" title="In Set 19, K/DA activates at 3 total star levels (so two K/DA units activate if one is 2-star)">
-          <input id="smeechKdaTwo" type="checkbox" class="rounded border-[var(--border)] accent-[var(--primary)]" />
-          <span>2 K/DA active <span class="opacity-75">(2★+1★)</span></span>
-        </label>
-        <button type="button" id="smeechEmblemToggle" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-xs font-medium text-[var(--foreground)]">
-          + Emblems <span id="smeechEmblemCount" class="hidden ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--primary)] text-[var(--primary-foreground)]">0</span>
-        </button>
-      </div>
+  <!-- Emblems -->
+  <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2 text-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+        <span><strong class="text-[var(--foreground)]">Emblems</strong> — click any non-unique trait to toggle <strong class="text-[var(--foreground)]">+1</strong>:</span>
+        <span id="smeechEmblemCount" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--primary)] text-[var(--primary-foreground)]">0</span>
+      </span>
+      <button type="button" id="smeechEmblemClear" class="hidden text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">Reset Emblems</button>
     </div>
-
-    <div id="smeechEmblemDrawer" class="hidden pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-[var(--muted-foreground)]">Click any non-unique trait to toggle a <strong class="text-[var(--foreground)]">+1 Emblem</strong>:</span>
-        <button type="button" id="smeechEmblemClear" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">Reset Emblems</button>
-      </div>
-      <div id="smeechEmblemGrid" class="flex flex-wrap gap-1.5"></div>
-    </div>
+    <div id="smeechEmblemGrid" class="flex flex-wrap gap-1.5"></div>
   </div>
 
   <!-- Summary, Missing-Count Filter & "Units to Look For" Strip -->
@@ -91,6 +72,8 @@ const SMEECH_TEMPLATE = `
   <div id="smeechResults" class="space-y-2.5"></div>
   <div id="smeechPager" class="hidden flex flex-wrap items-center justify-center gap-2 pt-1"></div>
 `;
+
+const SMEECH_TARGET = 9;
 
 export function createSmeechTab(container) {
   const st = state.smeech;
@@ -114,8 +97,6 @@ export function createSmeechTab(container) {
       .join(',');
     const key = [
       st.level,
-      st.target,
-      st.kdaTwo ? 1 : 0,
       embKey,
       [...st.pinned].sort().join(','),
       [...st.avail].sort().join(','),
@@ -123,9 +104,9 @@ export function createSmeechTab(container) {
     if (cache.has(key)) return cache.get(key);
     const res = solver.solve(st.avail, {
       level: st.level,
-      target: st.target,
+      target: SMEECH_TARGET,
       pinned: st.pinned,
-      kdaTwo: st.kdaTwo,
+      kdaTwo: true,
       emblems: st.emblems,
       maxBoards: 300,
     });
@@ -177,6 +158,7 @@ export function createSmeechTab(container) {
     const embBadge = document.getElementById('smeechEmblemCount');
     embBadge.textContent = String(embTotal);
     embBadge.classList.toggle('hidden', embTotal === 0);
+    document.getElementById('smeechEmblemClear').classList.toggle('hidden', embTotal === 0);
 
     const trayEl = document.getElementById('smeechSelectedTray');
     if (st.avail.length > 0) {
@@ -304,27 +286,23 @@ export function createSmeechTab(container) {
       });
     });
 
-    const embDrawer = document.getElementById('smeechEmblemDrawer');
-    embDrawer.classList.toggle('hidden', !st.emblemsOpen);
-    if (st.emblemsOpen) {
-      const embGrid = document.getElementById('smeechEmblemGrid');
-      embGrid.innerHTML = solver.traitNames.map((t) => {
-        const active = !!st.emblems[t];
-        const cls = active
-          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
-          : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--primary)] hover:text-[var(--foreground)]';
-        return `<button type="button" class="sm-emb-btn px-2 py-0.5 rounded-full border text-[11px] transition-colors ${cls}" data-trait="${escAttr(t)}">${escAttr(t)}</button>`;
-      }).join('');
-      embGrid.querySelectorAll('.sm-emb-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const t = btn.dataset.trait;
-          if (st.emblems[t]) delete st.emblems[t];
-          else st.emblems[t] = 1;
-          st.missingTier = 'all';
-          render(data, true);
-        });
+    const embGrid = document.getElementById('smeechEmblemGrid');
+    embGrid.innerHTML = solver.traitNames.map((t) => {
+      const active = !!st.emblems[t];
+      const cls = active
+        ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+        : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--primary)] hover:text-[var(--foreground)]';
+      return `<button type="button" class="sm-emb-btn px-2 py-0.5 rounded-full border text-[11px] transition-colors ${cls}" data-trait="${escAttr(t)}">${escAttr(t)}</button>`;
+    }).join('');
+    embGrid.querySelectorAll('.sm-emb-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.trait;
+        if (st.emblems[t]) delete st.emblems[t];
+        else st.emblems[t] = 1;
+        st.missingTier = 'all';
+        render(data, true);
       });
-    }
+    });
 
     const presetBar = document.getElementById('smeechPresetBar');
     presetBar.innerHTML = SMEECH_PRESETS.map((preset, idx) => {
@@ -360,13 +338,13 @@ export function createSmeechTab(container) {
 
   function renderBoardCardHTML(comp, rank, pinSet) {
     let missBadgeCls = 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40';
-    if (comp.ownedActive >= st.target) {
+    if (comp.ownedActive >= SMEECH_TARGET) {
       missBadgeCls = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40';
     } else if (comp.ownedActive >= 5) {
       missBadgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40';
     }
-    const missLabel = `${comp.ownedActive}/${st.target} Traits`;
-    const missTitle = `${comp.ownedActive}/${st.target} non-unique traits active from owned units on this board${comp.active > st.target ? ` (${comp.active} total once complete)` : ''}`;
+    const missLabel = `${comp.ownedActive}/${SMEECH_TARGET} Traits`;
+    const missTitle = `${comp.ownedActive}/${SMEECH_TARGET} non-unique traits active from owned units on this board${comp.active > SMEECH_TARGET ? ` (${comp.active} total once complete)` : ''}`;
 
     const ownedTiles = comp.availUnits.map((u) => {
       const info = data.champs[u] || { c: 1 };
@@ -548,7 +526,7 @@ export function createSmeechTab(container) {
       const hint = allBoards.length === 0
         ? (st.level === 8
           ? 'No 9-trait Level 8 board found under current constraints. Try switching to <strong>Level 9</strong> or unpinning units.'
-          : 'No 9-trait board found under current constraints. Try unpinning units or adjusting the target.')
+          : 'No 9-trait board found under current constraints. Try unpinning units or adding an emblem.')
         : 'No solved boards match your current tier/search filter. Click <strong>All</strong> or clear the board filter box above.';
       resEl.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">${hint}</div>`;
       pagerEl.classList.add('hidden');
@@ -558,7 +536,7 @@ export function createSmeechTab(container) {
     const shown = filtered.slice(0, st.showLimit);
     const introBanner = st.avail.length === 0
       ? `<div class="text-xs text-[var(--muted-foreground)] px-1 flex flex-wrap items-center justify-between gap-2">
-          <span>Showing cheapest shop-ready <strong>Level ${st.level}</strong> boards with <strong>${st.target}+ non-unique traits</strong> — click your owned units above to personalize by fewest missing units.</span>
+          <span>Showing cheapest shop-ready <strong>Level ${st.level}</strong> boards with <strong>${SMEECH_TARGET}+ non-unique traits</strong> — click your owned units above to personalize by fewest missing units.</span>
           <span class="font-mono">${shown.length} of ${filtered.length} boards</span>
         </div>`
       : `<div class="text-xs text-[var(--muted-foreground)] px-1 flex flex-wrap items-center justify-between gap-2">
@@ -611,20 +589,6 @@ export function createSmeechTab(container) {
         resetResultView();
         render(data, true);
       });
-    });
-    document.getElementById('smeechTarget').addEventListener('change', (e) => {
-      st.target = Number(e.target.value);
-      resetResultView();
-      render(data, true);
-    });
-    document.getElementById('smeechKdaTwo').addEventListener('change', (e) => {
-      st.kdaTwo = !!e.target.checked;
-      resetResultView();
-      render(data, true);
-    });
-    document.getElementById('smeechEmblemToggle').addEventListener('click', () => {
-      st.emblemsOpen = !st.emblemsOpen;
-      renderPickerAndControls();
     });
     document.getElementById('smeechEmblemClear').addEventListener('click', () => {
       st.emblems = {};
