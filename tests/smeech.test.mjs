@@ -82,6 +82,14 @@ function assertValidSolution(res, { avail, pinned = [], level, target = 9, kdaTw
 
     const ownedActive = countActiveIndependent(b.availUnits, { kdaTwo, emblems });
     assert.equal(b.ownedActive, ownedActive, 'Owned active trait count mismatch');
+    const hasOwnedAkali = b.availUnits.includes('Akali');
+    for (const tr of b.activeTraits) {
+      assert.equal(tr.isOwnedActive, tr.ownedCnt >= tr.minBp, `isOwnedActive mismatch for ${tr.t}`);
+      const akaliSlack = hasOwnedAkali && (tr.t === 'K/DA' || tr.t === 'True Damage') ? 1 : 0;
+      assert.ok(tr.ownedCnt <= tr.cnt + akaliSlack, `ownedCnt exceeds cnt for ${tr.t}`);
+      if (tr.isOwnedActive) assert.ok(tr.ownedBp >= tr.minBp, `ownedBp below minBp for ${tr.t}`);
+      else assert.equal(tr.ownedBp, 0, `inactive trait ${tr.t} should have ownedBp 0`);
+    }
 
     if (i > 0) {
       const prev = res.results[i - 1];

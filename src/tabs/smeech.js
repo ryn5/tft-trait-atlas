@@ -403,14 +403,29 @@ export function createSmeechTab(container) {
       : '';
 
     const activePills = comp.activeTraits.map((tr) => {
-      let cls = 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
-      if (tr.isKdaStar) cls = 'bg-purple-500/12 border-purple-500/35 text-purple-700 dark:text-purple-300';
-      else if (tr.fromEmblem) cls = 'bg-amber-500/12 border-amber-500/35 text-amber-700 dark:text-amber-300';
-      const suffix = tr.isKdaStar ? '★' : '';
-      const tipTitle = tr.isKdaStar
-        ? '2 K/DA counts as active only if combined K/DA star level is 3+ (e.g. one 2★ + one 1★)'
-        : (tr.isBp1 ? `${tr.t} activates at 1 unit and counts as a non-unique trait for Smeech` : `${tr.cnt} ${tr.t} (breakpoint ${tr.bp}${tr.fromEmblem ? ', includes emblem' : ''})`);
-      return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipTitle)}">${tr.bp} ${escAttr(tr.t)}${suffix}</span>`;
+      let cls;
+      let label;
+      let tipTitle;
+      if (tr.isOwnedActive) {
+        cls = 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
+        if (tr.isOwnedKdaStar) cls = 'bg-purple-500/12 border-purple-500/35 text-purple-700 dark:text-purple-300';
+        else if (tr.fromEmblem) cls = 'bg-amber-500/12 border-amber-500/35 text-amber-700 dark:text-amber-300';
+        const suffix = tr.isOwnedKdaStar ? '★' : '';
+        label = `${tr.ownedBp} ${escAttr(tr.t)}${suffix}`;
+        tipTitle = tr.isOwnedKdaStar
+          ? '2 K/DA counts as active only if combined K/DA star level is 3+ (e.g. one 2★ + one 1★)'
+          : (tr.isBp1
+            ? `${tr.t} activates at 1 unit and counts as a non-unique trait for Smeech`
+            : `${tr.ownedCnt} owned ${tr.t} (active at ${tr.ownedBp}${tr.bp > tr.ownedBp ? `, reaches ${tr.bp} once complete` : ''}${tr.fromEmblem ? ', includes emblem' : ''})`);
+      } else {
+        cls = tr.fromEmblem
+          ? 'bg-[var(--card)] border-amber-500/40 text-[var(--muted-foreground)]'
+          : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)]';
+        const suffix = tr.isKdaStar ? '★' : '';
+        label = `${tr.ownedCnt}/${tr.minBp} ${escAttr(tr.t)}${suffix}`;
+        tipTitle = `${tr.ownedCnt}/${tr.minBp} ${tr.t} owned — need ${tr.minBp - tr.ownedCnt} more to activate (board reaches ${tr.bp} ${tr.t}${tr.fromEmblem ? ', includes emblem' : ''})`;
+      }
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipTitle)}">${label}</span>`;
     }).join('');
 
     return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 hover:border-[var(--primary)]/50 transition-colors">
@@ -435,7 +450,7 @@ export function createSmeechTab(container) {
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--border)]/60">
-        <span class="text-[10px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mr-0.5">Active (${comp.active}):</span>
+        <span class="text-[10px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wide mr-0.5">Active (${comp.ownedActive}/${comp.active}):</span>
         ${activePills}
       </div>
     </div>`;

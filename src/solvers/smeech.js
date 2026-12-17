@@ -597,17 +597,33 @@ export function createSmeechSolver(data) {
         if (cnt >= mb) {
           let bp = highestBreakpoint(tBps[t], cnt, mb);
           if (kdaTwo && t === T_KDA && cnt === 2) bp = 2;
+          const ownedCnt = ownedTc[t];
+          const isOwnedActive = ownedCnt >= mb;
+          let ownedBp = isOwnedActive ? highestBreakpoint(tBps[t], ownedCnt, mb) : 0;
+          if (kdaTwo && t === T_KDA && ownedCnt === 2) ownedBp = 2;
           activeTraits.push({
             t: traitNames[t],
             bp,
             cnt,
+            minBp: mb,
+            ownedCnt,
+            ownedBp,
+            isOwnedActive,
             isBp1: baseMinBp[t] === 1,
             isKdaStar: (kdaTwo && t === T_KDA && cnt === 2),
+            isOwnedKdaStar: (kdaTwo && t === T_KDA && ownedCnt === 2),
             fromEmblem: embCounts[t] > 0,
           });
         }
       }
-      activeTraits.sort((a, b) => (a.isBp1 - b.isBp1) || (b.bp - a.bp) || a.t.localeCompare(b.t));
+      activeTraits.sort((a, b) =>
+        (Number(b.isOwnedActive) - Number(a.isOwnedActive)) ||
+        (a.isBp1 - b.isBp1) ||
+        (b.ownedBp - a.ownedBp) ||
+        (b.ownedCnt - a.ownedCnt) ||
+        (b.bp - a.bp) ||
+        a.t.localeCompare(b.t)
+      );
 
       return {
         availUnits,
