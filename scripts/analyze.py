@@ -4,18 +4,15 @@ TFT Trait-Web Structural Analysis Pipeline (Zero External Dependencies)
 Analyzes Trait-to-Trait projections + Costs + Breakpoints across all available TFT main sets (Sets 1-18).
 """
 
-import json
 import math
-import os
 import random
 from collections import Counter, defaultdict, deque
 from itertools import combinations
-from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = REPO_ROOT / "data"
-RAW_DATA_PATH = DATA_DIR / "raw" / "all_19_sets_raw_slim.json"
-ANALYSIS_OUTPUT_PATH = DATA_DIR / "processed" / "analysis_results.json"
+from common import PROCESSED_DIR, RAW_DIR, load_json, save_json
+
+RAW_DATA_PATH = RAW_DIR / "all_19_sets_raw_slim.json"
+ANALYSIS_OUTPUT_PATH = PROCESSED_DIR / "analysis_results.json"
 
 
 SET_TITLES = {
@@ -49,8 +46,7 @@ FORCED_SINGLETON_TRAITS = {
 
 def load_all_main_sets():
     """Load all 19 main sets from data/raw/all_19_sets_raw_slim.json into a dict keyed by int set_num."""
-    with RAW_DATA_PATH.open() as f:
-        raw = json.load(f)
+    raw = load_json(RAW_DATA_PATH)
     return {
         int(s["number"]): {
             "number": int(s["number"]),
@@ -844,7 +840,6 @@ def main():
         print("    -> " + " | ".join(top5))
 
     # Save complete export for Phase 2!
-    ANALYSIS_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     export = {
         "sets": results,
         "pca": {
@@ -864,8 +859,7 @@ def main():
             ],
         },
     }
-    with ANALYSIS_OUTPUT_PATH.open("w") as f:
-        json.dump(export, f, indent=2)
+    save_json(ANALYSIS_OUTPUT_PATH, export, indent=2)
     print(f"\nSaved {len(results)}-set analysis to {ANALYSIS_OUTPUT_PATH}")
 
 

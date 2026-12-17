@@ -9,10 +9,16 @@ to solve optimal 1/2/3c reroll boards grouped by:
 Respects Set 19 Unlock conditions, frontline/carry balance, and trait-web bridging.
 """
 
-import json
-import os
 from collections import Counter
 from itertools import combinations
+
+from common import (
+    PROCESSED_DIR,
+    S19_FRONTLINE_TRAITS as FRONTLINE_TRAITS,
+    S19_UNLOCK_NOTES as UNLOCK_NOTES,
+    load_clean_set,
+    save_json,
+)
 
 # All 40 preset Set 19 Collab combinations (Sona 7c always has Collab at Lv 10, excluded from 1-3c reroll)
 COLLAB_GROUPS = [
@@ -58,28 +64,6 @@ COLLAB_GROUPS = [
     (40, ["Elise", "Karthus", "Qiyana", "K'Sante", "Ahri"]),
 ]
 
-# Set 19 unlock conditions for champions relevant to 1/2/3c reroll (and 4c 5-Collab anchors)
-UNLOCK_NOTES = {
-    "Kobuko":    "2* Ziggs w/ 1 item",
-    "Ashe":      "Beach Pop unit w/ 2 items",
-    "Lulu":      "Hyperpop casts 10x",
-    "Samira":    "Classical/Renegade/Trickshot w/ 2 items",
-    "Seraphine": "Reroll 4x before Stage 2 carousel",
-    "Tristana":  "5 kills w/ Hyperpop active",
-    "Evelynn":   "3 unique K/DA or Renegade",
-    "Tibbers":   "2* Annie w/ 1 item",
-    "Jinx":      "Lv 7 + Ionic Spark/Hitmaker w/ 3 items",
-    "Vayne":     "Lv 7 + 5 unique star levels of Rock/Trickshot",
-    "Alune":     "Lv 7 + 4 unique Heartsteel/Prodigy",
-    "Kayle":     "Lv 7 + 4 unique Pentakill/Swiftstriker",
-    "Yasuo":     "Lv 7 + 7 unique star levels of True Damage/Slayer",
-    "Zac":       "Lv 7 + 5 unique Beach Pop/Juggernaut",
-    "Thresh":    "275s Captivated by Classical",
-    "Wukong":    "25k ally dmg w/ Xayah",
-    "Alistar":   "Lv 7 + Chain Vest on Caster/Marksman",
-}
-
-FRONTLINE_TRAITS = {"Bodyguard", "Frontman", "Juggernaut"}
 FRONTLINE_UNITS = {
     "Elise", "Kennen", "Kobuko", "Lillia", "Olaf", "Sett", "Taric", "Neeko",
     "Annie", "Gragas", "Illaoi", "Jax", "Nasus", "Renekton",
@@ -108,10 +92,7 @@ OFFENSIVE_TRAITS = {
 
 
 def load_set19():
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    path = os.path.join(root, "data", "processed", "all_19_sets_clean.json")
-    data = json.load(open(path))
-    s19 = [s for s in data["sets"] if s["number"] == 19][0]
+    s19 = load_clean_set(19)
     cmap = {c["name"]: c for c in s19["champions"]}
     tmap = s19["all_traits"]
     singletons = set(s19["singletons"])
@@ -480,10 +461,7 @@ def main():
         "dual_4g_5collab_count": len(dual4_5),
     }
 
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out_json = os.path.join(root, "data", "processed", "collab_reroll_comps.json")
-    with open(out_json, "w") as f:
-        json.dump(out_data, f, indent=2)
+    out_json = save_json(PROCESSED_DIR / "collab_reroll_comps.json", out_data, indent=2)
 
     print(f"Saved {out_json}")
     print("\n=== TOP 10 3-COLLAB REROLL COMPS (Lv 6 Pure 1/2/3c) ===")

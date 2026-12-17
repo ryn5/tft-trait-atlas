@@ -11,14 +11,17 @@ TFT Cross-Set Meta Blueprint Extraction & Set 19 Comp Inference Engine
 5. Outputs set19_inferred_meta.json and set19_meta_inference_report.md.
 """
 
-import json
 import math
-import os
 import random
 from collections import Counter, defaultdict
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(ROOT, "data", "processed")
+from common import (
+    PROCESSED_DIR,
+    S19_FRONTLINE_TRAITS,
+    S19_UNLOCK_NOTES,
+    load_json,
+    save_json,
+)
 
 # ---------------------------------------------------------------------------
 # 1. VERIFIED HISTORICAL META COMPS CORPUS (Sets 6, 10, 11, 13, 14, 15, 16, 18)
@@ -158,8 +161,7 @@ FAMILY_META = {
     },
 }
 
-# Set 19 Domain Tags (Frontline, Carries, Unlock Rules)
-S19_FRONTLINE_TRAITS = {"Bodyguard", "Frontman", "Juggernaut"}
+# Set 19 Domain Tags (Frontline & Carries; traits and unlock rules live in common.py)
 S19_FRONTLINE_UNITS = {
     "Elise", "Kennen", "Kobuko", "Lillia", "Olaf", "Sett", "Taric", "Neeko",
     "Annie", "Gragas", "Illaoi", "Jax", "Nasus", "Renekton",
@@ -175,40 +177,6 @@ S19_CARRY_UNITS = {
     "Ahri", "Alune", "Aurora", "Graves", "Jhin", "Jinx", "Kayle", "Locke", "Mel", "Vayne", "Xayah", "Yasuo", "Yone", "Yuumi",
     "Akali", "Aphelios", "Gwen", "Miss Fortune", "Pyke", "Taliyah", "Teemo", "Twisted Fate", "Vladimir", "Zeri",
     "Baron Nashor", "Rakan", "Smeech",
-}
-
-S19_UNLOCK_NOTES = {
-    "Kobuko": "2* Ziggs w/ 1 item",
-    "Ashe": "Beach Pop w/ 2 items",
-    "Lulu": "Hyperpop casts 10x",
-    "Samira": "Classical/Renegade/Trickshot w/ 2 items",
-    "Seraphine": "Reroll 4x before Stage 2 carousel",
-    "Tristana": "5 kills w/ Hyperpop",
-    "Evelynn": "3 unique K/DA or Renegade",
-    "Tibbers": "2* Annie w/ 1 item",
-    "Alistar": "Lv7 + Chain Vest on Caster/Marksman",
-    "Alune": "Lv7 + 4 unique Heartsteel/Prodigy",
-    "Jinx": "Lv7 + Ionic Spark/Hitmaker w/ 3 items",
-    "Kayle": "Lv7 + 4 unique Pentakill/Swiftstriker",
-    "Thresh": "275s Captivated by Classical",
-    "Vayne": "Lv7 + 5 star levels Rock/Trickshot",
-    "Wukong": "25k ally dmg w/ Xayah",
-    "Yasuo": "Lv7 + 7 star levels True Damage/Slayer",
-    "Zac": "Lv7 + 5 unique Beach Pop/Juggernaut",
-    "Akali": "12 K/DA stars OR 320 True Damage Bling",
-    "Aphelios": "2* Alune or Yone",
-    "Gwen": "250 Ionic Spark cheers",
-    "Janna": "25 interest w/ Xayah",
-    "Lee Sin": "40 player dmg w/ Xayah",
-    "Mordekaiser": "9 Pentakill star levels",
-    "Pyke": "Lv7 + 85 gold end of combat",
-    "Taliyah": "1 unit of each cost in Beach Pop hex",
-    "Teemo": "900 Hyperpop Hype",
-    "Vladimir": "Lv8 + solo frontline 1 round",
-    "Baron Nashor": "5 ensemble + 60k Malzahar dmg (2 slots)",
-    "Rakan": "Lv8 + 4-win & 3-loss streak",
-    "Smeech": "Lv9 + 9 active non-unique traits",
-    "Sona": "Lv10 + 20 Collab inspirations",
 }
 
 # Known Patch 19.1b Live Meta Signatures (for backtest validation vs. Sleeper detection)
@@ -246,8 +214,8 @@ FEATURE_NAMES = [
 
 
 def load_data():
-    clean = json.load(open(os.path.join(DATA_DIR, "all_19_sets_clean.json")))
-    analysis = json.load(open(os.path.join(DATA_DIR, "analysis_results.json")))
+    clean = load_json(PROCESSED_DIR / "all_19_sets_clean.json")
+    analysis = load_json(PROCESSED_DIR / "analysis_results.json")
     sets_by_num = {s["number"]: s for s in clean["sets"]}
     arch_map = {(a["set"], a["trait"]): a["cluster"] for a in analysis["trait_archetypes"]["assignments"]}
     return sets_by_num, arch_map
@@ -689,9 +657,7 @@ def main():
         ],
         "inferred_set19": inferred,
     }
-    out_path = os.path.join(DATA_DIR, "set19_inferred_meta.json")
-    with open(out_path, "w") as f:
-        json.dump(out, f, indent=2)
+    out_path = save_json(PROCESSED_DIR / "set19_inferred_meta.json", out, indent=2)
 
     print(f"Saved {out_path}")
     print("Global Historical Invariants:", global_inv)

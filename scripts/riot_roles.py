@@ -23,12 +23,11 @@ champion systematically using a 3-layer rule:
 """
 
 import json
-import os
 import re
 import urllib.request
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW_DIR = os.path.join(ROOT, "data", "raw")
+from common import RAW_DIR, load_json, save_json
+
 METATFT_LOOKUP_URL = "https://data.metatft.com/lookups/TFTSet{set_num}_latest_en_us.json"
 
 
@@ -49,10 +48,9 @@ def _format_dmg_prefix(raw_role, tags):
 
 def fetch_or_load_raw_roles(set_num, refresh=False):
     """Return slim cached dict: champ_name -> {role, roleTags, recommendedItems, range, abilityDesc}."""
-    cache_path = os.path.join(RAW_DIR, f"riot_roles_set{set_num}.json")
-    if not refresh and os.path.exists(cache_path):
-        with open(cache_path) as f:
-            return json.load(f)
+    cache_path = RAW_DIR / f"riot_roles_set{set_num}.json"
+    if not refresh and cache_path.exists():
+        return load_json(cache_path)
 
     url = METATFT_LOOKUP_URL.format(set_num=set_num)
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -81,9 +79,7 @@ def fetch_or_load_raw_roles(set_num, refresh=False):
             "abilityDesc": _strip_html((u.get("ability") or {}).get("desc") or ""),
         }
 
-    os.makedirs(RAW_DIR, exist_ok=True)
-    with open(cache_path, "w") as f:
-        json.dump(dict(sorted(out.items())), f, indent=2)
+    save_json(cache_path, dict(sorted(out.items())), indent=2)
     return out
 
 

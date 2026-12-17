@@ -6,12 +6,10 @@ standardized 14-D trait vectors for instant client-side Trait Twin cosine simila
 PCA coordinates, Set Archetypes, and Set-to-Set similarity scores.
 """
 
-import json
 import math
-from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-PROCESSED_DIR = REPO_ROOT / "data" / "processed"
+from common import PROCESSED_DIR, load_json, save_json
+
 ANALYSIS_INPUT_PATH = PROCESSED_DIR / "analysis_results.json"
 ATLAS_OUTPUT_PATH = PROCESSED_DIR / "atlas_data.json"
 
@@ -46,8 +44,7 @@ def classify_set_archetype(num, m):
 
 
 def main():
-    with ANALYSIS_INPUT_PATH.open() as f:
-        d = json.load(f)
+    d = load_json(ANALYSIS_INPUT_PATH)
 
     # Map trait cluster IDs
     t_cluster = {(a["set"], a["trait"]): a["cluster"] for a in d["trait_archetypes"]["assignments"]}
@@ -182,11 +179,9 @@ def main():
         "setArch": SET_ARCHETYPE_META,
     }
 
-    ATLAS_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    s_json = json.dumps(bundle, separators=(",", ":"))
-    with ATLAS_OUTPUT_PATH.open("w") as f:
-        f.write(s_json)
-    print(f"Wrote {ATLAS_OUTPUT_PATH}: {len(s_json)//1024} KB ({len(sets_out)} sets, {sum(len(x['nodes']) for x in sets_out)} core traits, {sum(len(x['edges']) for x in sets_out)} edges)")
+    save_json(ATLAS_OUTPUT_PATH, bundle, compact=True)
+    size_kb = ATLAS_OUTPUT_PATH.stat().st_size // 1024
+    print(f"Wrote {ATLAS_OUTPUT_PATH}: {size_kb} KB ({len(sets_out)} sets, {sum(len(x['nodes']) for x in sets_out)} core traits, {sum(len(x['edges']) for x in sets_out)} edges)")
 
 
 if __name__ == "__main__":
