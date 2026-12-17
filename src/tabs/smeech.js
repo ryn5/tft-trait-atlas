@@ -196,10 +196,10 @@ export function createSmeechTab(container) {
           ? 'border-amber-500/60 bg-amber-500/12 text-[var(--foreground)]'
           : 'border-emerald-500/40 bg-emerald-500/10 text-[var(--foreground)]';
         return `<span class="inline-flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-full border ${chipCls}">
-          <button type="button" class="sm-rm-chip inline-flex items-center p-0 bg-transparent border-0 rounded focus:outline-none" data-champ="${escAttr(u)}" aria-label="Remove ${escAttr(u)}">${renderChampIconHTML(u, info.c, { setNum: 19, size: 'xs', interactive: true, tip: true, tipExtra: isPin ? 'Pinned owned unit (click to remove)' : 'Owned (click to remove)' })}</button>
-          <span class="font-medium">${escAttr(u)}</span>
-          <button type="button" class="sm-pin-chip px-0.5 text-[11px] leading-none transition-opacity ${isPin ? 'text-amber-500 opacity-100' : 'text-[var(--muted-foreground)] opacity-55 hover:opacity-100'}" data-champ="${escAttr(u)}" title="${isPin ? 'Unpin unit' : 'Pin unit (must appear on every board)'}" aria-label="Pin ${escAttr(u)}">★</button>
-          <button type="button" class="sm-rm-chip text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-bold leading-none pl-0.5" data-champ="${escAttr(u)}" aria-label="Remove ${escAttr(u)}">×</button>
+          <button type="button" class="sm-rm-chip inline-flex items-center justify-center p-0 bg-transparent border-0 rounded focus:outline-none" data-champ="${escAttr(u)}" aria-label="Remove ${escAttr(u)}">${renderChampIconHTML(u, info.c, { setNum: 19, size: 'xs', interactive: true, tip: true, tipExtra: isPin ? 'Pinned owned unit (click to remove)' : 'Owned (click to remove)', extraClass: '!shadow-none' })}</button>
+          <span class="font-medium leading-none -translate-y-[0.5px]">${escAttr(u)}</span>
+          <button type="button" class="sm-pin-chip inline-flex items-center justify-center px-0.5 text-[11px] leading-none -translate-y-px transition-opacity ${isPin ? 'text-amber-500 opacity-100' : 'text-[var(--muted-foreground)] opacity-55 hover:opacity-100'}" data-champ="${escAttr(u)}" title="${isPin ? 'Unpin unit' : 'Pin unit (must appear on every board)'}" aria-label="Pin ${escAttr(u)}">★</button>
+          <button type="button" class="sm-rm-chip inline-flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-bold leading-none pl-0.5 -translate-y-px" data-champ="${escAttr(u)}" aria-label="Remove ${escAttr(u)}">×</button>
         </span>`;
       }).join('');
       trayEl.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
