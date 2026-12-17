@@ -390,7 +390,7 @@ export function createSmeechTab(container) {
           <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Look for (${comp.missingUnits.length})</span>
           ${comp.missingUnits.map((u) => {
             const info = data.champs[u] || { c: 1 };
-            return `<button type="button" class="sm-got-btn group inline-flex items-center gap-1.5 pr-1.5 py-0.5 pl-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-emerald-500/60 transition-colors cursor-pointer" data-champ="${escAttr(u)}" title="Mark ${escAttr(u)} as owned">
+            return `<button type="button" class="sm-got-btn group inline-flex items-center gap-1.5 pr-1.5 py-0.5 pl-0.5 rounded-md bg-[var(--card)] border border-amber-500/50 hover:border-emerald-500 hover:ring-1 hover:ring-emerald-500 transition cursor-pointer" data-champ="${escAttr(u)}" title="Mark ${escAttr(u)} as owned">
               ${renderChampIconHTML(u, info.c, {
                 setNum: 19,
                 size: 'sm',
