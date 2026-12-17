@@ -5,7 +5,7 @@ import { renderMatrix } from './matrix.js';
 import { arcPath, drawParallelEdge, showNodeTip, svgEl } from './svg.js';
 
 // Render full interactive trait web into an SVG
-export function renderWeb(svgEl, setObj, opts = {}) {
+export function renderWeb(svg, setObj, opts = {}) {
   const {
     lens = 'all',
     layout = 'dualring',
@@ -19,10 +19,10 @@ export function renderWeb(svgEl, setObj, opts = {}) {
   } = opts;
 
   if (layout === 'matrix') {
-    return renderMatrix(svgEl, setObj, opts);
+    return renderMatrix(svg, setObj, opts);
   }
 
-  svgEl.innerHTML = '';
+  svg.innerHTML = '';
   const W = mini ? 240 : 560;
   const H = mini ? 190 : 460;
   const pos = computeLayout(setObj, layout, W, H);
@@ -31,8 +31,8 @@ export function renderWeb(svgEl, setObj, opts = {}) {
   // Layout-specific visual guides
   if (layout === 'dualring' && !mini) {
     const cx = W / 2, cy = H / 2;
-    svgEl('circle', { cx, cy, r: Math.min(W, H) * 0.405, fill: 'none', stroke: 'var(--border)', 'stroke-dasharray': '3 4', 'stroke-opacity': '0.55' }, svgEl);
-    svgEl('circle', { cx, cy, r: Math.min(W, H) * 0.215, fill: 'none', stroke: 'var(--border)', 'stroke-dasharray': '3 4', 'stroke-opacity': '0.55' }, svgEl);
+    svgEl('circle', { cx, cy, r: Math.min(W, H) * 0.405, fill: 'none', stroke: 'var(--border)', 'stroke-dasharray': '3 4', 'stroke-opacity': '0.55' }, svg);
+    svgEl('circle', { cx, cy, r: Math.min(W, H) * 0.215, fill: 'none', stroke: 'var(--border)', 'stroke-dasharray': '3 4', 'stroke-opacity': '0.55' }, svg);
   } else if (layout === 'loom' && pos.meta) {
     const { xL, xR, yTop, yBot, y7L, y7R, y5L, y5R } = pos.meta;
     const padT = mini ? 4 : 14;
@@ -44,20 +44,20 @@ export function renderWeb(svgEl, setObj, opts = {}) {
     // Amber top band (>=7 BP verticals) & Teal bottom band (<=5 BP wide traits)
     if (y7L > topY || y7R > topY) {
       const d7 = `M ${xL - (mini ? 24 : 52)} ${topY} L ${xR + (mini ? 24 : 52)} ${topY} L ${xR + (mini ? 24 : 52)} ${Math.max(topY, y7R)} L ${midX + 12} ${Math.max(topY, y7R)} L ${midX - 12} ${Math.max(topY, y7L)} L ${xL - (mini ? 24 : 52)} ${Math.max(topY, y7L)} Z`;
-      svgEl('path', { d: d7, fill: '#d97706', 'fill-opacity': mini ? 0.11 : 0.08 }, svgEl);
+      svgEl('path', { d: d7, fill: '#d97706', 'fill-opacity': mini ? 0.11 : 0.08 }, svg);
       const line7 = `M ${xL - (mini ? 24 : 52)} ${Math.max(topY, y7L)} L ${midX - 12} ${Math.max(topY, y7L)} L ${midX + 12} ${Math.max(topY, y7R)} L ${xR + (mini ? 24 : 52)} ${Math.max(topY, y7R)}`;
-      svgEl('path', { d: line7, fill: 'none', stroke: '#d97706', 'stroke-opacity': 0.55, 'stroke-dasharray': '4 3', 'stroke-width': mini ? 0.9 : 1.1 }, svgEl);
+      svgEl('path', { d: line7, fill: 'none', stroke: '#d97706', 'stroke-opacity': 0.55, 'stroke-dasharray': '4 3', 'stroke-width': mini ? 0.9 : 1.1 }, svg);
     }
     if (y5L < botY || y5R < botY) {
       const d5 = `M ${xL - (mini ? 24 : 52)} ${Math.min(botY, y5L)} L ${midX - 12} ${Math.min(botY, y5L)} L ${midX + 12} ${Math.min(botY, y5R)} L ${xR + (mini ? 24 : 52)} ${Math.min(botY, y5R)} L ${xR + (mini ? 24 : 52)} ${botY} L ${xL - (mini ? 24 : 52)} ${botY} Z`;
-      svgEl('path', { d: d5, fill: '#0d9488', 'fill-opacity': mini ? 0.1 : 0.07 }, svgEl);
+      svgEl('path', { d: d5, fill: '#0d9488', 'fill-opacity': mini ? 0.1 : 0.07 }, svg);
       const line5 = `M ${xL - (mini ? 24 : 52)} ${Math.min(botY, y5L)} L ${midX - 12} ${Math.min(botY, y5L)} L ${midX + 12} ${Math.min(botY, y5R)} L ${xR + (mini ? 24 : 52)} ${Math.min(botY, y5R)}`;
-      svgEl('path', { d: line5, fill: 'none', stroke: '#0d9488', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': mini ? 0.9 : 1.1 }, svgEl);
+      svgEl('path', { d: line5, fill: 'none', stroke: '#0d9488', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': mini ? 0.9 : 1.1 }, svg);
     }
 
     if (!mini) {
       const addTag = (x, y, txt, col, anchor = 'middle') => {
-        const t = svgEl('text', { x, y, 'text-anchor': anchor, 'font-size': 10, 'font-weight': 600, fill: col, 'fill-opacity': 0.85 }, svgEl);
+        const t = svgEl('text', { x, y, 'text-anchor': anchor, 'font-size': 10, 'font-weight': 600, fill: col, 'fill-opacity': 0.85 }, svg);
         t.textContent = txt;
       };
       addTag(xL, 14, `Partition A (${pos.meta.leftCol.length})`, 'var(--muted-foreground)');
@@ -69,31 +69,31 @@ export function renderWeb(svgEl, setObj, opts = {}) {
     const { pad, pW, pH, sx, sy } = pos.meta;
     const y7 = sy(6.5);
     const y5 = sy(5.5);
-    svgEl('rect', { x: pad.l, y: pad.t, width: pW, height: Math.max(0, y7 - pad.t), fill: '#d97706', 'fill-opacity': mini ? 0.1 : 0.07 }, svgEl);
-    svgEl('rect', { x: pad.l, y: y5, width: pW, height: Math.max(0, pad.t + pH - y5), fill: '#0d9488', 'fill-opacity': mini ? 0.1 : 0.07 }, svgEl);
-    svgEl('line', { x1: pad.l, y1: y7, x2: pad.l + pW, y2: y7, stroke: '#d97706', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': 1 }, svgEl);
-    svgEl('line', { x1: pad.l, y1: y5, x2: pad.l + pW, y2: y5, stroke: '#0d9488', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': 1 }, svgEl);
+    svgEl('rect', { x: pad.l, y: pad.t, width: pW, height: Math.max(0, y7 - pad.t), fill: '#d97706', 'fill-opacity': mini ? 0.1 : 0.07 }, svg);
+    svgEl('rect', { x: pad.l, y: y5, width: pW, height: Math.max(0, pad.t + pH - y5), fill: '#0d9488', 'fill-opacity': mini ? 0.1 : 0.07 }, svg);
+    svgEl('line', { x1: pad.l, y1: y7, x2: pad.l + pW, y2: y7, stroke: '#d97706', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': 1 }, svg);
+    svgEl('line', { x1: pad.l, y1: y5, x2: pad.l + pW, y2: y5, stroke: '#0d9488', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': 1 }, svg);
 
     if (!mini) {
       for (const bp of [2, 4, 6, 8, 10]) {
         const py = sy(bp);
-        svgEl('line', { x1: pad.l, y1: py, x2: pad.l + pW, y2: py, stroke: 'var(--border)', 'stroke-opacity': 0.45 }, svgEl);
-        const t = svgEl('text', { x: pad.l - 7, y: py + 3.5, 'text-anchor': 'end', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svgEl);
+        svgEl('line', { x1: pad.l, y1: py, x2: pad.l + pW, y2: py, stroke: 'var(--border)', 'stroke-opacity': 0.45 }, svg);
+        const t = svgEl('text', { x: pad.l - 7, y: py + 3.5, 'text-anchor': 'end', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svg);
         t.textContent = String(bp);
       }
       for (const c of [2, 2.5, 3, 3.5, 4]) {
         const px = sx(c);
-        svgEl('line', { x1: px, y1: pad.t, x2: px, y2: pad.t + pH, stroke: 'var(--border)', 'stroke-opacity': 0.45 }, svgEl);
-        const t = svgEl('text', { x: px, y: pad.t + pH + 15, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svgEl);
+        svgEl('line', { x1: px, y1: pad.t, x2: px, y2: pad.t + pH, stroke: 'var(--border)', 'stroke-opacity': 0.45 }, svg);
+        const t = svgEl('text', { x: px, y: pad.t + pH + 15, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svg);
         t.textContent = `${c}c`;
       }
-      const xLbl = svgEl('text', { x: pad.l + pW / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svgEl);
+      const xLbl = svgEl('text', { x: pad.l + pW / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svg);
       xLbl.textContent = 'Mean Champion Cost (≤2c Reroll → 4c+ Late Splash)';
-      const yLbl = svgEl('text', { x: 13, y: pad.t + pH / 2, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)', transform: `rotate(-90 13 ${pad.t + pH / 2})` }, svgEl);
+      const yLbl = svgEl('text', { x: 13, y: pad.t + pH / 2, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)', transform: `rotate(-90 13 ${pad.t + pH / 2})` }, svg);
       yLbl.textContent = 'Max Breakpoint';
-      const zTop = svgEl('text', { x: pad.l + pW - 4, y: pad.t + 12, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#d97706', 'fill-opacity': 0.85 }, svgEl);
+      const zTop = svgEl('text', { x: pad.l + pW - 4, y: pad.t + 12, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#d97706', 'fill-opacity': 0.85 }, svg);
       zTop.textContent = '7+ BP Verticals';
-      const zBot = svgEl('text', { x: pad.l + pW - 4, y: pad.t + pH - 5, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#0d9488', 'fill-opacity': 0.85 }, svgEl);
+      const zBot = svgEl('text', { x: pad.l + pW - 4, y: pad.t + pH - 5, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#0d9488', 'fill-opacity': 0.85 }, svg);
       zBot.textContent = '≤5 BP Wide / Splash';
     }
   }
@@ -120,8 +120,8 @@ export function renderWeb(svgEl, setObj, opts = {}) {
     }
   }
 
-  const edgeGroup = svgEl('g', {}, svgEl);
-  const nodeGroup = svgEl('g', {}, svgEl);
+  const edgeGroup = svgEl('g', {}, svg);
+  const nodeGroup = svgEl('g', {}, svg);
 
   // Draw edges as parallel exact-cost strands (1, 2, or 3 side-by-side lines)
   for (const ve of visibleEdges) {

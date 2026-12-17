@@ -4,7 +4,7 @@ import { filterEdgeByLens } from './layouts.js';
 import { drawParallelEdge, showEdgeTip, showNodeTip, splitPartitions, svgEl } from './svg.js';
 
 // Render Origin x Class Bipartite Adjacency Matrix with per-champion cost pips + outer shortcut arcs
-export function renderMatrix(svgEl, setObj, opts = {}) {
+export function renderMatrix(svg, setObj, opts = {}) {
   const {
     lens = 'all',
     colorMode = 'archetype',
@@ -16,7 +16,7 @@ export function renderMatrix(svgEl, setObj, opts = {}) {
     onNodeClick = null,
   } = opts;
 
-  svgEl.innerHTML = '';
+  svg.innerHTML = '';
   const W = mini ? 240 : 560;
   const H = mini ? 190 : 460;
   const nodes = setObj.nodes;
@@ -82,10 +82,10 @@ export function renderMatrix(svgEl, setObj, opts = {}) {
   const gx = gx0 + (maxGW - gridW) * 0.35;
   const gy = gy0 + (maxGH - gridH) * 0.35;
 
-  const bgGroup = svgEl('g', {}, svgEl);
-  const cellGroup = svgEl('g', {}, svgEl);
-  const arcGroup = svgEl('g', {}, svgEl);
-  const hdrGroup = svgEl('g', {}, svgEl);
+  const bgGroup = svgEl('g', {}, svg);
+  const cellGroup = svgEl('g', {}, svg);
+  const arcGroup = svgEl('g', {}, svg);
+  const hdrGroup = svgEl('g', {}, svg);
 
   // Subtle background grid & verticality (>=7 BP) band shading
   svgEl('rect', { x: gx, y: gy, width: gridW, height: gridH, fill: 'var(--background)', 'fill-opacity': 0.5, rx: mini ? 2 : 4 }, bgGroup);
