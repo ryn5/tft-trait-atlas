@@ -651,7 +651,19 @@
   </main>
 
   <script type="module">
+  import {
+    COST_COLORS, FC_STYLE_META, LENS_INFO,
+    S18_CLASSES, S18_FRONTLINE_CLASSES, S19_CLASSES, S19_FRONTLINE_CLASSES,
+  } from "./src/config/constants.js";
+  import { SET_ARCH_COPY, TRAIT_ARCH_COPY } from "./src/config/copy.js";
   import { loadAtlas, loadCollab, loadFourCost, loadIcons } from "./src/data/loader.js";
+  import { state } from "./src/state.js";
+  import { initChampIcons, renderChampIconHTML } from "./src/ui/champIcon.js";
+  import { hideTip, initTooltips, moveTip, showTip } from "./src/ui/tooltip.js";
+  import { escAttr, sortedTraitChamps } from "./src/utils/dom.js";
+  import { cosineSim, getSetSim, splitS19Traits, splitSetTraits } from "./src/utils/math.js";
+  import { svgEl } from "./src/viz/svg.js";
+  import { renderWeb as renderWebRaw } from "./src/viz/web.js";
 
   (async () => {
     const [ATLAS, COLLAB_DATA, SET19_4C_DATA, SET18_4C_DATA, ICONS] = await Promise.all([
@@ -661,550 +673,19 @@
       loadFourCost(18),
       loadIcons(),
     ]);
-    const {
-      ddLolBase: DD_LOL_BASE,
-      ddTft19Base: DD_TFT19_BASE,
-      lolIdOverrides: LOL_ID_OVERRIDES,
-      tftOnlyIcons: TFT_ONLY_ICONS,
-      set19Icons: SET19_ICONS,
-      setSkinIcons: SET_SKIN_ICONS,
-    } = ICONS;
-    if (!ATLAS) return;
-
-    const COST_COLORS = { 1: '#8c98a9', 2: '#22a06b', 3: '#2b7fff', 4: '#c94bb3', 5: '#d99b1e', 7: '#d99b1e' };
-    const COMM_COLORS = ['#0d9488', '#d97706', '#2563eb', '#db2777', '#16a34a', '#e11d48', '#0284c7', '#65a30d'];
-    const LENS_INFO = {
-      all: 'All multi-unit core trait overlaps (1-unit singletons excluded).',
-      late: 'Edges formed by 4c, 5c, and 7c champions only — reveals late-game flex backbones.',
-      early: 'Edges formed by 1c, 2c, and 3c champions only — reveals early boards and reroll pockets.',
-      splash: 'Traits activating at ≤2 pieces (min_bp ≤ 2) — separates splash webs from commitment verticals.',
-      double: 'Only edges with ≥2 shared champions — Riot’s hard-wired trait duos.',
-      shortcut: 'Edges connecting two traits on the same Origin/Class side (breaking the bipartite grid).',
-    };
+    initChampIcons(ICONS);
 
     const setsByNum = Object.fromEntries(ATLAS.sets.map(s => [s.num, s]));
     const setsByLabel = Object.fromEntries(ATLAS.sets.map(s => [s.label, s]));
-
-    // Build flat trait index for instant cross-set Twin queries
     const ALL_TRAITS = [];
     for (const s of ATLAS.sets) {
       for (const n of s.nodes) {
         ALL_TRAITS.push({ setNum: s.num, setLabel: s.label, setTitle: s.title, node: n });
       }
     }
+    initTooltips({ atlas: ATLAS, setsByNum, allTraits: ALL_TRAITS });
 
-    function cosineSim(a, b) {
-      let dot = 0, na = 0, nb = 0;
-      for (let i = 0; i < a.length; i++) {
-        dot += a[i] * b[i];
-        na += a[i] * a[i];
-        nb += b[i] * b[i];
-      }
-      return (na > 1e-12 && nb > 1e-12) ? dot / (Math.sqrt(na) * Math.sqrt(nb)) : 0;
-    }
-
-    function getSetSim(labelA, labelB) {
-      if (labelA === labelB) return { cos: 1, euc: 0 };
-      const hit = ATLAS.sim.find(x => (x[0] === labelA && x[1] === labelB) || (x[0] === labelB && x[1] === labelA));
-      return hit ? { cos: hit[2], euc: hit[3] } : { cos: 0, euc: 0 };
-    }
-
-    function exactCostColor(c) {
-      return COST_COLORS[c] || COST_COLORS[5];
-    }
-
-
-    function escAttr(s) {
-      return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function getChampFallbackUrl(name) {
-      if (TFT_ONLY_ICONS[name]) return TFT_ONLY_ICONS[name];
-      const id = LOL_ID_OVERRIDES[name] || name.replace(/[\s'.]/g, '');
-      return DD_LOL_BASE + id + '.png';
-    }
-
-    function getChampIconMeta(name, setNum) {
-      if (setNum === 19 && SET19_ICONS[name]) {
-        return { src: DD_TFT19_BASE + SET19_ICONS[name], isSplash: false };
-      }
-      const setMap = setNum ? SET_SKIN_ICONS[String(setNum)] : null;
-      const spec = setMap ? setMap[name] : null;
-      if (spec) {
-        const sep = spec.indexOf('|');
-        const patch = spec.slice(0, sep) || 'latest';
-        const sp = spec.slice(sep + 1);
-        let path = sp;
-        let isSplash = false;
-        if (sp.startsWith('C/')) {
-          path = 'assets/characters/' + sp.slice(2);
-        } else if (sp.startsWith('S/')) {
-          path = 'assets/ux/tft/championsplashes/' + sp.slice(2);
-          isSplash = !sp.includes('_mobile');
-        }
-        return { src: `https://raw.communitydragon.org/${patch}/game/${path}`, isSplash };
-      }
-      return { src: getChampFallbackUrl(name), isSplash: false };
-    }
-
-    function champInitials(name) {
-      const parts = String(name).split(/[\s&]+/).filter(Boolean);
-      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-      return String(name).slice(0, 2);
-    }
-
-    window.__champImgErr = function(img) {
-      const fb = img.getAttribute('data-fb');
-      if (fb && img.src !== fb) {
-        img.removeAttribute('data-fb');
-        img.classList.remove('is-splash');
-        img.src = fb;
-        return;
-      }
-      img.style.display = 'none';
-      if (img.nextElementSibling) img.nextElementSibling.style.display = 'flex';
-    };
-
-    function renderChampIconHTML(name, cost, opts = {}) {
-      const {
-        setNum = null,
-        size = 'md',
-        isCollab = false,
-        showCollabStar = false,
-        isCore = false,
-        showCoreStar = false,
-        isSynergy = false,
-        isLv9Add = false,
-        isCarry = false,
-        isAvailable = false,
-        showAvailCheck = false,
-        isPinned = false,
-        showPinStar = false,
-        isMissing = false,
-        showUnlockDot = false,
-        selected = false,
-        dimmed = false,
-        interactive = false,
-        tip = true,
-        badgeText = '',
-        tipRole = '',
-        tipExtra = '',
-        extraClass = '',
-      } = opts;
-      const col = COST_COLORS[cost] || exactCostColor(cost || 1);
-      const { src, isSplash } = getChampIconMeta(name, setNum);
-      const fb = getChampFallbackUrl(name);
-      const cls = [
-        'champ-tile',
-        `champ-tile-${size}`,
-        interactive ? 'is-interactive' : '',
-        selected ? 'is-selected' : '',
-        isPinned ? 'is-pinned' : (isAvailable ? 'is-available' : (isMissing ? 'is-missing-hl' : '')),
-        (!selected && !isAvailable && !isPinned && isSynergy) ? 'is-synergy' : '',
-        dimmed ? 'is-dimmed' : '',
-        extraClass,
-      ].filter(Boolean).join(' ');
-
-      const tipAttrs = tip
-        ? ` data-tip-kind="champ" data-tip-key="${escAttr(name)}" data-tip-cost="${cost || ''}" data-tip-set="${setNum || ''}" data-tip-collab="${isCollab ? '1' : '0'}" data-tip-core="${isCore ? '1' : '0'}" data-tip-carry="${isCarry ? '1' : '0'}"${tipRole ? ` data-tip-role="${escAttr(tipRole)}"` : ''}${tipExtra ? ` data-tip-extra="${escAttr(tipExtra)}"` : ''}`
-        : '';
-
-      const badges = [
-        showPinStar ? '<span class="champ-badge-pin">★</span>'
-          : (showAvailCheck ? '<span class="champ-badge-avail">✓</span>'
-            : (showCollabStar ? '<span class="champ-badge-collab">★</span>'
-              : (showCoreStar ? '<span class="champ-badge-core">★</span>'
-                : (isLv9Add ? '<span class="champ-badge-lv9">+9</span>' : '')))),
-        showUnlockDot ? '<span class="champ-badge-lock">U</span>' : '',
-        badgeText ? `<span class="champ-badge-corner">${escAttr(badgeText)}</span>` : '',
-      ].join('');
-
-      return `<span class="${cls}" style="--cost-color:${col};border-color:${col};"${tipAttrs} aria-label="${escAttr(name)} (${cost}c)">` +
-        `<img${isSplash ? ' class="is-splash"' : ''} src="${escAttr(src)}"${fb !== src ? ` data-fb="${escAttr(fb)}"` : ''} alt="${escAttr(name)}" loading="lazy" decoding="async" onerror="window.__champImgErr(this)" />` +
-        `<span class="champ-fb">${escAttr(champInitials(name))}</span>` +
-        `${badges}</span>`;
-    }
-
-    // State
-    const state = {
-      tab: 'compare',
-      setA: 18,
-      setB: 19,
-      lens: 'all',
-      layout: 'dualring',
-      colorMode: 'archetype',
-      selected: null, // { side: 'A'|'B', setNum, traitId }
-      galleryLens: 'all',
-      galleryLayout: 'dualring',
-      galleryArch: 'all',
-      gallerySort: 'num',
-      scatterPreset: 'wideVert',
-      timelineMetric: 'v7s5',
-      tableSort: 'num',
-      tableAsc: true,
-      traitArchFilter: 'all',
-      traitSetFilter: 'all',
-      traitQuery: '',
-      activeTwinTrait: { setNum: 18, id: 'Riftbeast' },
-      // Separate Set 19 Collab Reroll Finder state
-      collabSelected: [],
-      collabMode: '3collab', // '3collab' | '5collab' | 'both'
-      collabSubFilter: 'all',
-      collabBridge: 'all',
-      collabSort: 'score',
-      collabQuery: '',
-      collabVariantByLobby: {}, // lobbyId -> 'best' | '1' | '2' | '3'
-      // Separate Set 19 4-Cost Comp Builder state
-      fcSelected: [],      // selected 4-cost champion names
-      fcMode: 'lv8',       // 'lv8' | 'lv9' | 'both'
-      fcStyle: 'all',      // 'all' | 'flex' | 'vertical' | 'wide' | 'clean'
-      fcSort: 'score',     // 'score' | 'dead' | 'traits'
-      fcQuery: '',
-      // Separate Set 18 4-Cost Comp Builder state
-      fc18Selected: [],    // selected 4-cost champion names
-      fc18Mode: 'lv8',     // 'lv8' | 'lv9' | 'both'
-      fc18Style: 'all',    // 'all' | 'flex' | 'vertical' | 'wide'
-      fc18Sort: 'score',   // 'score' | 'dead' | 'traits'
-      fc18Query: '',
-      // Separate Set 19 Smeech Unlock Solver state
-      smeechLevel: 9,              // 8 | 9 | 10
-      smeechAvail: [],             // champion names on board + bench + shop
-      smeechPinned: [],            // subset of smeechAvail forced onto every board
-      smeechTarget: 9,             // 9 | 8 | 7
-      smeechKdaTwo: false,         // allow 2 K/DA units (if 3+ combined star levels)
-      smeechEmblems: {},           // traitName -> bonus count (1 or 2)
-      smeechEmblemsOpen: false,
-      smeechResultFilter: '',      // filter solved boards by champ/trait
-      smeechMissingTier: 'all',    // 'all' | number (0, 1, 2, ...)
-      smeechLookForUnit: null,     // optional missing unit quick-filter
-      smeechShowLimit: 50,         // pagination limit for long list
-    };
-
-    // Tooltip helpers
-    const tip = document.getElementById('tooltip');
-    function showTip(evt, html) {
-      tip.innerHTML = html;
-      tip.classList.remove('hidden');
-      moveTip(evt);
-    }
-    function moveTip(evt) {
-      const pad = 14;
-      const w = tip.offsetWidth || 260;
-      const h = tip.offsetHeight || 120;
-      let x = evt.clientX + pad;
-      let y = evt.clientY + pad;
-      if (x + w > window.innerWidth - 8) x = evt.clientX - w - pad;
-      if (y + h > window.innerHeight - 8) y = evt.clientY - h - pad;
-      tip.style.left = Math.max(8, x) + 'px';
-      tip.style.top = Math.max(8, y) + 'px';
-    }
-    function hideTip() {
-      tip.classList.add('hidden');
-    }
-
-    // Plain-English copy: concise 1-liners for hover tooltips, richer readable descriptions for card boxes
-    const SET_ARCH_COPY = {
-      'Tall Verticals': {
-        tip: 'Built around chasing tall 7- or 9-piece vertical traits, with very few small splash synergies.',
-        box: 'Sets focused on deep vertical traits (7–10+ breakpoints) with very few small splash traits. Boards usually commit hard to one main trait and chase emblems to hit prismatic caps.',
-      },
-      'Connected Web': {
-        tip: 'Traits overlap fluidly across the whole set, making pivots and mixed synergies easy at every stage.',
-        box: 'Fluid, tightly linked trait webs with blurry neighborhood boundaries—traits weave across each other cleanly from early reroll boards to late-game pivots, rather than locking you into one lane or isolated pockets.',
-      },
-      'Small-Trait Pockets': {
-        tip: 'Lots of small traits in separate neighborhoods, with a much less connected 4/5c late game.',
-        box: 'Packed with small 2–5 piece traits clustered into distinct pockets, where 4c and 5c units only connect about half the set (56–61%). Rewards piecing together compact mini-combos rather than open late-game soup.',
-      },
-      'Classic Grid': {
-        tip: 'Early TFT Origin × Class layout with fewer trait bridges and clearly separated comp lines.',
-        box: 'Early TFT sets built like a clean Origin × Class grid with very few 3-trait glue units and occasional 3-unit shared pairs, making comps clearly separated and less splash-heavy.',
-      },
-    };
-
-    const TRAIT_ARCH_COPY = {
-      '0': {
-        tip: 'Large headline traits scaling to 8–10+ pieces that usually need emblems or quests to cap.',
-        box: 'Large headline traits (typically 6–10 champions) that stretch to 8–10+ breakpoints. Usually require emblems or quests to cap out and often share paired units with partner classes.',
-      },
-      '5': {
-        tip: 'Main 2/4/6 frontline and carry classes that anchor comps and connect the whole set.',
-        box: 'The structural skeleton of every set—large 2/4/6 frontline and carry classes (6–7 units, almost never needing emblems) that connect the most origins together.',
-      },
-      '3': {
-        tip: 'Flexible 4–5 unit traits with an even mix of early, mid, and late-game champions.',
-        box: 'Versatile 4–5 champion traits capping around 4–5 pieces with an even mix of early, mid, and late-game units—easy to pivot into or pair as a secondary synergy.',
-      },
-      '4': {
-        tip: 'Cheap 1c and 2c heavy traits built to anchor early boards and reroll comps.',
-        box: '1c and 2c heavy traits (around two-thirds cheap units, ~2.2c average) designed to stabilize early stages and anchor low-cost 3-star reroll comps.',
-      },
-      '2': {
-        tip: 'Compact 3–4 unit traits made mostly of 4c and 5c units, splashed in to cap late boards.',
-        box: 'Small 3–4 champion traits made mostly of 4c and 5c units (~3.9c average) with almost no overlap—meant to be splashed late to cap out Level 8–9 boards.',
-      },
-      '1': {
-        tip: 'Standalone wildcard traits whose champions don’t share other multi-unit traits.',
-        box: 'Special wildcard traits (Threat, Monster Trainer, Targon, Rival) whose champions have no multi-unit overlaps, letting you slot them into any board purely for raw unit power.',
-      },
-    };
-
-    const COLLAB_TAG_DESC = {
-      'Pure 1–3c 5-Collab': 'All 5 Collab units are 1–3c, so you can hit 5 Collab early with zero 4c units.',
-      'Pure 1–3c (Zero 4c)': 'All 5 Collab units are 1–3c, so you can hit 5 Collab early with zero 4c units.',
-      'Lv 7 + 4c Anchor': 'Pairs 4 cheap Collab units with one 4c you can roll for naturally at Level 7.',
-      'Lv 7/8 Dual-4c': 'Only 3 Collab units are 1–3c here, so 5 Collab needs two 4c units at Level 7–8.',
-      '1c Reroll (Lv5)': 'Slow-roll at Level 5 to 3-star your 1c carry while Collab prints extra copies.',
-      '1/3c Tempo Reroll (Lv5→7)': 'Roll your 1c core at Level 5, then level up to 3-star the 3c partner.',
-      '2c Reroll (Lv6)': 'Slow-roll at Level 6 to 3-star your 2c carry while Collab prints extra copies.',
-      '3c Reroll (Lv7)': 'Fast-7 and slow-roll at Level 7 to 3-star your 3c carry.',
-    };
-
-    const FC_TAG_DESC = {
-      'Balanced Flex': 'Well-rounded Level 8/9 web prioritizing full core trait activation, sturdy frontline, and clean trait efficiency.',
-      'Deep Vertical': 'Pushes your core’s primary Band or Class to a deeper 4–5+ breakpoint for maximum vertical scaling.',
-      'Wide Trait Web': 'Maximizes simultaneous active synergies (6–8+ traits) using 3-trait glue units—ideal for Bronze for Life / Jazz.',
-      '0 Extra Unlocks': 'Adds zero extra Set 19 Unlock units beyond your picked core for a straightforward Stage 4-2 rolldown.',
-      'Lv 8 · 1–4c': 'Pure 1–4c Level 8 rolldown board—no 5-cost hits required to stabilize on Stage 4-2.',
-      'Lv 8 · +5c': 'Level 8 board including 1–2 five-cost units that provide active trait synergies.',
-      'Lv 9 Cap': 'Full Level 9 late-game cap layering 5-cost legendaries onto your 4-cost core.',
-    };
-
-    function getBadgeTipHTML(kind, key, targetEl) {
-      if (kind === 'champ') {
-        const ds = targetEl ? targetEl.dataset : {};
-        const s19Info = (typeof SET19_4C_DATA !== 'undefined' && SET19_4C_DATA.champs[key]) ? SET19_4C_DATA.champs[key] : null;
-        const s18Info = (typeof SET18_4C_DATA !== 'undefined' && SET18_4C_DATA.champs[key]) ? SET18_4C_DATA.champs[key] : null;
-        const colInfo = (typeof COLLAB_DATA !== 'undefined' && COLLAB_DATA.champs[key]) ? COLLAB_DATA.champs[key] : null;
-        const setNum = Number(ds.tipSet) || 0;
-        const cInfo = setNum === 19 ? (s19Info || colInfo) : (setNum === 18 ? s18Info : null);
-        const cost = Number(ds.tipCost) || (cInfo ? cInfo.c : (s19Info ? s19Info.c : (s18Info ? s18Info.c : (colInfo ? colInfo.c : 0))));
-        const col = COST_COLORS[cost] || '#8c98a9';
-        const isCollab = ds.tipCollab === '1';
-        const isCore = ds.tipCore === '1';
-        const isCarry = ds.tipCarry === '1';
-        const role = ds.tipRole || '';
-        const extra = ds.tipExtra || '';
-        const riotRole = (cInfo && cInfo.r) ? cInfo.r : '';
-        let sub = '';
-        if (cInfo) {
-          let rolePrefix = '';
-          if (role === 'fcboard') {
-            rolePrefix = isCore ? '<span style="color:#c94bb3">★ Selected 4c Core</span> · ' : (riotRole ? '' : (cInfo.f ? 'Frontline · ' : (cInfo.k ? 'Carry · ' : 'Support · ')));
-          } else if (role === 'board') {
-            rolePrefix = isCollab ? '<span style="color:var(--primary)">★ Collab Unit</span> · ' : 'Bridge Unit · ';
-          } else if (isCollab) {
-            rolePrefix = '<span style="color:var(--primary)">★ Collab Unit</span> · ';
-          } else if (isCore) {
-            rolePrefix = '<span style="color:#c94bb3">★ Selected 4c Core</span> · ';
-          }
-          const traitText = cInfo.dyn === 'akali' ? 'K/DA or True Damage / Freestyle' : cInfo.t.join(' / ');
-          sub += `<div class="text-[var(--muted-foreground)] mt-0.5">${rolePrefix}${traitText}</div>`;
-          if (cInfo.g3) sub += `<div class="text-[11px] mt-1 font-medium" style="color:var(--primary)">3-Trait Web Glue Unit</div>`;
-          if (cInfo.ul && !extra.startsWith('Unlock:')) sub += `<div class="text-[11px] mt-0.5 text-amber-600 dark:text-amber-400">Unlock: ${escAttr(cInfo.ul)}</div>`;
-        } else if (isCollab) {
-          sub += `<div class="text-[11px] mt-0.5" style="color:var(--primary)">★ Collab Unit</div>`;
-        }
-        if (isCarry) {
-          sub += `<div class="text-[11px] mt-0.5 font-medium" style="color:#e11d48">★ Primary Carry</div>`;
-        }
-        if (extra) {
-          sub += `<div class="text-[11px] mt-1 text-[var(--muted-foreground)]">${escAttr(extra)}</div>`;
-        }
-        return `<div class="flex items-center flex-wrap gap-1.5">
-            <span class="font-semibold">${escAttr(key)}</span>
-            ${cost ? `<span class="font-mono text-[11px] px-1 rounded" style="background:${col}24;color:${col}">${cost}c</span>` : ''}
-            ${riotRole ? `<span class="text-[11px] text-[var(--muted-foreground)]">${escAttr(riotRole)}</span>` : ''}
-          </div>${sub}`;
-      }
-      if (kind === 'setArch') {
-        const meta = ATLAS.setArch[key];
-        if (!meta) return '';
-        const copy = SET_ARCH_COPY[key];
-        const cnt = ATLAS.sets.filter(s => s.arch === key).length;
-        return `<div class="flex items-baseline justify-between gap-2">
-            <span class="font-semibold" style="color:${meta.color}">${key}</span>
-            <span class="text-[11px] font-mono text-[var(--muted-foreground)]">${cnt} ${cnt === 1 ? 'set' : 'sets'}</span>
-          </div>
-          <div class="mt-1 text-[var(--foreground)] leading-snug">${copy ? copy.tip : meta.desc}</div>`;
-      }
-      if (kind === 'setName') {
-        const s = setsByNum[Number(key)];
-        if (!s) return '';
-        return `<div class="font-medium whitespace-nowrap">${s.label}: ${s.title}</div>`;
-      }
-      if (kind === 'unlockTag') {
-        return `<div class="font-semibold text-blue-600 dark:text-blue-400">Unlock Mega-Roster (94–100 units)</div>
-          <div class="mt-1 text-[var(--foreground)] leading-snug">Expands the champion pool with in-game Unlock quests and 20+ unique solo traits on top of its core web archetype.</div>`;
-      }
-      if (kind === 'traitArch') {
-        const meta = ATLAS.traitArch[key];
-        if (!meta) return '';
-        const copy = TRAIT_ARCH_COPY[String(key)];
-        const cnt = ALL_TRAITS.filter(t => String(t.node.arch) === String(key)).length;
-        return `<div class="flex items-baseline justify-between gap-2">
-            <span class="font-semibold" style="color:${meta.color}">${meta.name}</span>
-            <span class="text-[11px] font-mono text-[var(--muted-foreground)]">${cnt} traits</span>
-          </div>
-          <div class="mt-1 text-[var(--foreground)] leading-snug">${copy ? copy.tip : meta.desc}</div>`;
-      }
-      if (kind === 'collabTag') {
-        const desc = COLLAB_TAG_DESC[key];
-        if (!desc) return '';
-        return `<div class="font-semibold text-[var(--foreground)]">${key}</div>
-          <div class="mt-1 text-[var(--muted-foreground)] leading-snug">${desc}</div>`;
-      }
-      if (kind === 'fcTag') {
-        const desc = FC_TAG_DESC[key];
-        if (!desc) return '';
-        return `<div class="font-semibold text-[var(--foreground)]">${key}</div>
-          <div class="mt-1 text-[var(--muted-foreground)] leading-snug">${desc}</div>`;
-      }
-      return '';
-    }
-
-    let activeTipBadge = null;
-    document.addEventListener('mouseover', evt => {
-      const el = evt.target && evt.target.closest ? evt.target.closest('[data-tip-kind]') : null;
-      if (!el || el === activeTipBadge) return;
-      const html = getBadgeTipHTML(el.dataset.tipKind, el.dataset.tipKey, el);
-      if (!html) return;
-      activeTipBadge = el;
-      showTip(evt, html);
-    });
-    document.addEventListener('mousemove', evt => {
-      if (!activeTipBadge) return;
-      if (!document.contains(activeTipBadge)) {
-        activeTipBadge = null;
-        hideTip();
-        return;
-      }
-      moveTip(evt);
-    });
-    document.addEventListener('mouseout', evt => {
-      if (!activeTipBadge) return;
-      const rel = evt.relatedTarget && evt.relatedTarget.closest ? evt.relatedTarget.closest('[data-tip-kind]') : null;
-      if (rel !== activeTipBadge) {
-        activeTipBadge = null;
-        hideTip();
-      }
-    });
-
-    // SVG helpers
-    const NS = 'http://www.w3.org/2000/svg';
-    function el(tag, attrs = {}, parent = null) {
-      const node = document.createElementNS(NS, tag);
-      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-      if (parent) parent.appendChild(node);
-      return node;
-    }
-
-    function arcPath(cx, cy, r, startAngle, endAngle) {
-      const x1 = cx + r * Math.cos(startAngle);
-      const y1 = cy + r * Math.sin(startAngle);
-      const x2 = cx + r * Math.cos(endAngle);
-      const y2 = cy + r * Math.sin(endAngle);
-      const large = (endAngle - startAngle) > Math.PI ? 1 : 0;
-      return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
-    }
-
-    // Canonical bipartition split: Side A = more vertical partition (higher >=7 BP count)
-    function splitPartitions(nodes, activeIndices) {
-      const p0 = activeIndices.filter(i => nodes[i].part === 0);
-      const p1 = activeIndices.filter(i => nodes[i].part === 1);
-      const score = arr => {
-        const v7 = arr.filter(i => nodes[i].maxBp >= 7).length;
-        const bpSum = arr.reduce((s, i) => s + nodes[i].maxBp, 0);
-        return v7 * 1000 + bpSum * 10 + arr.length;
-      };
-      return score(p0) >= score(p1) ? [p0, p1] : [p1, p0];
-    }
-
-    // Build k parallel SVG paths squished snugly side-by-side (straight or quadratic Bezier)
-    function buildParallelPaths(p1, p2, ctrl, count, gap) {
-      const paths = [];
-      if (count <= 1 || gap <= 0) {
-        const d = ctrl
-          ? `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${ctrl.x.toFixed(1)} ${ctrl.y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`
-          : `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-        paths.push(d);
-        return paths;
-      }
-
-      if (!ctrl) {
-        const dx = p2.x - p1.x, dy = p2.y - p1.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const nx = -dy / len, ny = dx / len;
-        for (let j = 0; j < count; j++) {
-          const off = (j - (count - 1) / 2) * gap;
-          const x1 = p1.x + off * nx, y1 = p1.y + off * ny;
-          const x2 = p2.x + off * nx, y2 = p2.y + off * ny;
-          paths.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
-        }
-        return paths;
-      }
-
-      const d1x = ctrl.x - p1.x, d1y = ctrl.y - p1.y;
-      const d2x = p2.x - ctrl.x, d2y = p2.y - ctrl.y;
-      const l1 = Math.hypot(d1x, d1y) || 1;
-      const l2 = Math.hypot(d2x, d2y) || 1;
-      const n1x = -d1y / l1, n1y = d1x / l1;
-      const n2x = -d2y / l2, n2y = d2x / l2;
-      let nqx = n1x + n2x, nqy = n1y + n2y;
-      const ql = Math.hypot(nqx, nqy);
-      let scale = 1;
-      if (ql < 1e-4) {
-        const cdx = p2.x - p1.x, cdy = p2.y - p1.y, cl = Math.hypot(cdx, cdy) || 1;
-        nqx = -cdy / cl; nqy = cdx / cl;
-      } else {
-        nqx /= ql; nqy /= ql;
-        const dot = n1x * nqx + n1y * nqy;
-        scale = 1 / Math.max(0.55, dot);
-      }
-
-      for (let j = 0; j < count; j++) {
-        const off = (j - (count - 1) / 2) * gap;
-        const x1 = p1.x + off * n1x, y1 = p1.y + off * n1y;
-        const qx = ctrl.x + off * scale * nqx, qy = ctrl.y + off * scale * nqy;
-        const x2 = p2.x + off * n2x, y2 = p2.y + off * n2y;
-        paths.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
-      }
-      return paths;
-    }
-
-    // Shared edge & node tooltips / selection helpers
-    function showEdgeTip(evt, uName, vName, ve, setNum) {
-      const sorted = [...ve.champs].sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
-      const cTags = sorted.map(x => renderChampIconHTML(x[0], x[1], { setNum, size: 'sm', tip: false })).join('');
-      showTip(evt, `
-        <div class="font-semibold mb-1">${uName} ↔ ${vName}</div>
-        <div class="text-[var(--muted-foreground)] mb-1.5">Shared champions: <b>${ve.weight}</b>${ve.edge.sc ? ' · <span style="color:#e11d48">Bipartite shortcut</span>' : ''}</div>
-        <div class="flex flex-wrap gap-1.5 pt-0.5">${cTags}</div>
-      `);
-    }
-
-    function sortedTraitChamps(n) {
-      return n.champs
-        .map((ch, idx) => [ch, n.costs[idx]])
-        .sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
-    }
-
-    function showNodeTip(evt, setObj, n) {
-      const arch = ATLAS.traitArch[n.arch];
-      const costStr = n.cc.map((cnt, idx) => cnt ? `<span style="color:${COST_COLORS[idx+1]}">${cnt}×${idx+1}c</span>` : '').filter(Boolean).join(' · ');
-      const rosterHTML = sortedTraitChamps(n).map(([ch, c]) => renderChampIconHTML(ch, c, { setNum: setObj.num, size: 'sm', tip: false })).join('');
-      showTip(evt, `
-        <div class="font-semibold text-sm">${n.id} <span class="font-normal text-[var(--muted-foreground)]">(${setObj.label})</span></div>
-        <div class="mt-0.5 mb-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-medium" style="background:${arch.color}22;color:${arch.color}">${arch.name}</span></div>
-        <div class="font-mono text-[11px] space-y-0.5 text-[var(--muted-foreground)]">
-          <div>Units: <b class="text-[var(--foreground)]">${n.u}</b> · BP: <b class="text-[var(--foreground)]">${n.bp.join('/')}</b> · EmbGap: <b class="text-[var(--foreground)]">${n.embGap}</b></div>
-          <div>Degree: <b class="text-[var(--foreground)]">${n.deg}</b> · Clust: <b class="text-[var(--foreground)]">${n.cl.toFixed(2)}</b> · Bridge(BC): <b class="text-[var(--foreground)]">${n.bc.toFixed(3)}</b></div>
-          <div>Costs (${n.mc}c avg): ${costStr}</div>
-        </div>
-        <div class="mt-2 pt-2 border-t border-[var(--border)] flex flex-wrap gap-1">${rosterHTML}</div>
-      `);
-    }
-
+    const renderWeb = (svg, setObj, opts) => renderWebRaw(svg, setObj, opts);
     function handleNodeClick(side, setObj, n) {
       if (!side) return;
       if (state.selected && state.selected.side === side && state.selected.traitId === n.id) {
@@ -1214,993 +695,6 @@
       }
       renderCompare();
     }
-
-    // Draw an edge as 1, 2, or 3 tightly-packed parallel strands, each colored by its exact champion cost
-    function drawParallelEdge(parentGroup, p1, p2, ctrl, ve, nodes, opts = {}) {
-      const { mini = false, opacity = 0.5, dashed = false, setNum = null } = opts;
-      const sortedChamps = [...ve.champs].sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
-      const k = sortedChamps.length;
-
-      const sw = mini
-        ? (k === 1 ? 0.95 : (k === 2 ? 1.1 : 0.95))
-        : (k === 1 ? 1.5 : (k === 2 ? 1.75 : 1.55));
-      const gap = mini
-        ? (k === 1 ? 0 : (k === 2 ? 1.25 : 1.05))
-        : (k === 1 ? 0 : (k === 2 ? 1.95 : 1.75));
-
-      const strandPaths = buildParallelPaths(p1, p2, ctrl, k, gap);
-      const container = mini ? parentGroup : el('g', { class: 'edge-group' }, parentGroup);
-
-      for (let j = 0; j < k; j++) {
-        const attrs = {
-          d: strandPaths[j],
-          fill: 'none',
-          stroke: exactCostColor(sortedChamps[j][1]),
-          'stroke-width': sw,
-          'stroke-opacity': opacity,
-          'stroke-linecap': 'round',
-        };
-        if (!mini) attrs.class = 'edge-strand';
-        if (dashed) attrs['stroke-dasharray'] = mini ? '2 1.5' : '4 2.5';
-        el('path', attrs, container);
-      }
-
-      if (!mini) {
-        const centerD = buildParallelPaths(p1, p2, ctrl, 1, 0)[0];
-        const hit = el('path', {
-          d: centerD,
-          fill: 'none',
-          stroke: 'transparent',
-          'stroke-width': Math.max(8, k * 3 + 4),
-          'stroke-linecap': 'round',
-        }, container);
-        hit.addEventListener('mouseenter', evt => showEdgeTip(evt, nodes[ve.edge.s].id, nodes[ve.edge.t].id, ve, setNum));
-        hit.addEventListener('mousemove', moveTip);
-        hit.addEventListener('mouseleave', hideTip);
-      }
-    }
-
-    // Deterministic cached force-directed layout so graph topology shapes silhouette
-    const forceCache = new Map();
-    function computeForceLayout(setObj, W, H) {
-      const cacheKey = `${setObj.num}_${W}_${H}`;
-      if (forceCache.has(cacheKey)) return forceCache.get(cacheKey);
-
-      const nodes = setObj.nodes;
-      const N = nodes.length;
-      const islands = [];
-      const active = [];
-      nodes.forEach((n, i) => {
-        if (n.deg === 0) islands.push(i);
-        else active.push(i);
-      });
-
-      const M = active.length;
-      const idxMap = new Map(active.map((origIdx, k) => [origIdx, k]));
-      const maxDeg = Math.max(1, ...active.map(i => nodes[i].deg));
-
-      // Deterministic initial coordinates grouped lightly by community, hubs nearer center
-      const sortedActive = [...active].sort((a, b) => (nodes[a].comm - nodes[b].comm) || (nodes[b].deg - nodes[a].deg) || nodes[a].id.localeCompare(nodes[b].id));
-      const orderPos = new Map(sortedActive.map((origIdx, r) => [origIdx, r]));
-
-      const xs = new Array(M);
-      const ys = new Array(M);
-      for (let k = 0; k < M; k++) {
-        const orig = active[k];
-        const rank = orderPos.get(orig);
-        const ang = -Math.PI / 2 + (2 * Math.PI * rank) / Math.max(M, 1);
-        const rad = 0.25 + 0.75 * (1 - nodes[orig].deg / (maxDeg + 1));
-        xs[k] = Math.cos(ang) * rad * 100;
-        ys[k] = Math.sin(ang) * rad * 100;
-      }
-
-      const simEdges = [];
-      for (const e of setObj.edges) {
-        const a = idxMap.get(e.s), b = idxMap.get(e.t);
-        if (a !== undefined && b !== undefined) simEdges.push([a, b, e.w]);
-      }
-
-      const area = 240 * 240;
-      const kLen = Math.sqrt(area / Math.max(M, 1)) * 0.92;
-      const iters = 160;
-      const fx = new Array(M);
-      const fy = new Array(M);
-
-      for (let it = 0; it < iters; it++) {
-        const temp = 28 * Math.pow(1 - it / iters, 1.4) + 0.4;
-        for (let i = 0; i < M; i++) { fx[i] = 0; fy[i] = 0; }
-
-        // Pairwise repulsion
-        for (let i = 0; i < M; i++) {
-          for (let j = i + 1; j < M; j++) {
-            let dx = xs[i] - xs[j];
-            let dy = ys[i] - ys[j];
-            let dist = Math.hypot(dx, dy);
-            if (dist < 0.01) { dx = 0.1 * ((i + 1) % 3 - 1); dy = 0.1; dist = 0.15; }
-            const rep = (kLen * kLen) / dist;
-            const rx = (dx / dist) * rep;
-            const ry = (dy / dist) * rep;
-            fx[i] += rx; fy[i] += ry;
-            fx[j] -= rx; fy[j] -= ry;
-          }
-        }
-
-        // Edge attraction (stronger for w>=2 railroaded pairs)
-        for (const [a, b, w] of simEdges) {
-          const dx = xs[b] - xs[a];
-          const dy = ys[b] - ys[a];
-          const dist = Math.hypot(dx, dy) || 0.01;
-          const weightMul = 1 + 0.55 * (w - 1);
-          const att = ((dist * dist) / kLen) * 0.52 * weightMul;
-          const ax = (dx / dist) * att;
-          const ay = (dy / dist) * att;
-          fx[a] += ax; fy[a] += ay;
-          fx[b] -= ax; fy[b] -= ay;
-        }
-
-        // Gentle center gravity to keep loose components coherent
-        for (let i = 0; i < M; i++) {
-          fx[i] -= xs[i] * 0.045;
-          fy[i] -= ys[i] * 0.045;
-        }
-
-        for (let i = 0; i < M; i++) {
-          const disp = Math.hypot(fx[i], fy[i]) || 1;
-          const step = Math.min(disp, temp);
-          xs[i] += (fx[i] / disp) * step;
-          ys[i] += (fy[i] / disp) * step;
-        }
-      }
-
-      // Aspect-preserving normalization into canvas bounds
-      const mini = W < 300;
-      const padX = mini ? 16 : 56;
-      const padY = mini ? 14 : 34;
-      const minX = Math.min(...xs), maxX = Math.max(...xs);
-      const minY = Math.min(...ys), maxY = Math.max(...ys);
-      const spanX = (maxX - minX) || 1, spanY = (maxY - minY) || 1;
-      const availW = W - padX * 2, availH = H - padY * 2;
-      const sc = Math.min(availW / spanX, availH / spanY);
-      const ox = (W - spanX * sc) / 2;
-      const oy = (H - spanY * sc) / 2;
-
-      const pxs = xs.map(x => ox + (x - minX) * sc);
-      const pys = ys.map(y => oy + (y - minY) * sc);
-
-      // Post-normalization elliptical de-overlap so dense central nodes & labels never collide
-      const rxF = mini ? 13 : 48;
-      const ryF = mini ? 12 : 36;
-      for (let it = 0; it < 42; it++) {
-        for (let i = 0; i < M; i++) {
-          for (let j = i + 1; j < M; j++) {
-            let dx = (pxs[i] - pxs[j]) / rxF;
-            let dy = (pys[i] - pys[j]) / ryF;
-            let d = Math.hypot(dx, dy);
-            if (d < 1) {
-              if (d < 0.01) { dx = (i % 2 ? 0.5 : -0.5); dy = 0.25; d = 0.56; }
-              const push = (1 - d) * 0.42;
-              const ux = (dx / d) * push * rxF;
-              const uy = (dy / d) * push * ryF;
-              pxs[i] += ux; pys[i] += uy;
-              pxs[j] -= ux; pys[j] -= uy;
-            }
-          }
-        }
-        for (let i = 0; i < M; i++) {
-          pxs[i] = Math.max(padX, Math.min(W - padX, pxs[i]));
-          pys[i] = Math.max(padY, Math.min(H - padY - (mini ? 0 : 8), pys[i]));
-        }
-      }
-
-      const pos = new Array(N);
-      for (let k = 0; k < M; k++) {
-        const px = pxs[k], py = pys[k];
-        const ang = Math.atan2(py - H / 2, px - W / 2);
-        pos[active[k]] = { x: px, y: py, ang, ring: 'force' };
-      }
-      islands.forEach((idx, k) => {
-        pos[idx] = { x: W - (mini ? 18 : 46), y: H - (mini ? 14 : 28) - k * 28, ang: 0, ring: 'island' };
-      });
-
-      forceCache.set(cacheKey, pos);
-      return pos;
-    }
-
-    // Compute deterministic canonical layout for a set
-    function computeLayout(setObj, mode, W = 560, H = 460) {
-      const cx = W / 2, cy = H / 2;
-      const nodes = setObj.nodes;
-      const pos = new Array(nodes.length);
-      const mini = W < 300;
-
-      // Identify disconnected islands (deg === 0)
-      const islands = [];
-      const active = [];
-      nodes.forEach((n, i) => {
-        if (n.deg === 0) islands.push(i);
-        else active.push(i);
-      });
-
-      if (mode === 'dualring') {
-        // Partition 0 vs 1 (larger partition on outer ring)
-        const p0 = active.filter(i => nodes[i].part === 0);
-        const p1 = active.filter(i => nodes[i].part === 1);
-        const outer = p0.length >= p1.length ? p0 : p1;
-        const inner = p0.length >= p1.length ? p1 : p0;
-
-        // Sort each ring by (community, -units, id) so communities align radially
-        const sortFn = (a, b) => (nodes[a].comm - nodes[b].comm) || (nodes[b].u - nodes[a].u) || nodes[a].id.localeCompare(nodes[b].id);
-        outer.sort(sortFn);
-        inner.sort(sortFn);
-
-        const rOut = Math.min(W, H) * 0.405;
-        const rIn = Math.min(W, H) * 0.215;
-
-        outer.forEach((idx, k) => {
-          const ang = -Math.PI / 2 + (2 * Math.PI * k) / Math.max(outer.length, 1);
-          pos[idx] = { x: cx + rOut * Math.cos(ang), y: cy + rOut * Math.sin(ang), ang, ring: 'outer' };
-        });
-        inner.forEach((idx, k) => {
-          const ang = -Math.PI / 2 + (2 * Math.PI * (k + 0.5)) / Math.max(inner.length, 1);
-          pos[idx] = { x: cx + rIn * Math.cos(ang), y: cy + rIn * Math.sin(ang), ang, ring: 'inner' };
-        });
-        islands.forEach((idx, k) => {
-          pos[idx] = { x: cx + (k - (islands.length - 1) / 2) * 34, y: cy, ang: 0, ring: 'island' };
-        });
-      } else if (mode === 'community') {
-        // Community orbital clusters
-        const comms = new Map();
-        active.forEach(i => {
-          const c = nodes[i].comm;
-          if (!comms.has(c)) comms.set(c, []);
-          comms.get(c).push(i);
-        });
-        const commKeys = Array.from(comms.keys()).sort((a, b) => comms.get(b).length - comms.get(a).length);
-        const K = commKeys.length;
-        const bigR = Math.min(W, H) * 0.285;
-
-        commKeys.forEach((ck, ci) => {
-          const group = comms.get(ck).sort((a, b) => nodes[b].deg - nodes[a].deg);
-          const cAng = -Math.PI / 2 + (2 * Math.PI * ci) / Math.max(K, 1);
-          const gcx = cx + (K > 1 ? bigR * Math.cos(cAng) : 0);
-          const gcy = cy + (K > 1 ? bigR * Math.sin(cAng) : 0);
-          const subR = mini ? Math.min(34, 10 + group.length * 4) : Math.min(82, 24 + group.length * 9.5);
-          group.forEach((idx, k) => {
-            if (group.length === 1) {
-              pos[idx] = { x: gcx, y: gcy, ang: cAng, ring: 'cluster' };
-            } else {
-              const a = cAng + (2 * Math.PI * k) / group.length;
-              pos[idx] = { x: gcx + subR * Math.cos(a), y: gcy + subR * Math.sin(a), ang: a, ring: 'cluster' };
-            }
-          });
-        });
-        islands.forEach((idx, k) => {
-          pos[idx] = { x: W - (mini ? 18 : 44), y: H - (mini ? 14 : 34) - k * 28, ang: 0, ring: 'island' };
-        });
-      } else if (mode === 'loom') {
-        // Two-column Bipartite Loom sorted top-to-bottom by maxBp (tall verticals at top, small <=5 at bottom)
-        const [leftCol, rightCol] = splitPartitions(nodes, active);
-        const sortLoom = (a, b) => (nodes[b].maxBp - nodes[a].maxBp) || (nodes[b].u - nodes[a].u) || (nodes[b].deg - nodes[a].deg) || nodes[a].id.localeCompare(nodes[b].id);
-        leftCol.sort(sortLoom);
-        rightCol.sort(sortLoom);
-
-        const xL = mini ? W * 0.26 : W * 0.305;
-        const xR = mini ? W * 0.74 : W * 0.695;
-        const yTop = mini ? 15 : 38;
-        const yBot = mini ? 176 : H - 30;
-        const placeCol = (col, x, sideTag) => {
-          const n = col.length;
-          col.forEach((idx, k) => {
-            const y = n <= 1 ? (yTop + yBot) / 2 : yTop + ((yBot - yTop) * k) / (n - 1);
-            pos[idx] = { x, y, ang: sideTag === 'loomL' ? Math.PI : 0, ring: sideTag };
-          });
-        };
-        placeCol(leftCol, xL, 'loomL');
-        placeCol(rightCol, xR, 'loomR');
-        // Place disconnected islands neatly in bottom-left margin clear of columns and centered footer label
-        islands.forEach((idx, k) => {
-          pos[idx] = { x: mini ? 14 : 24, y: H - (mini ? 10 : 18) - k * 24, ang: 0, ring: 'loomIsland' };
-        });
-
-        // Compute dynamic band cut Ys for >=7 BP and <=5 BP per column
-        const bandCut = (col, pred) => {
-          const cnt = col.filter(i => pred(nodes[i])).length;
-          if (cnt === 0) return yTop - (mini ? 5 : 10);
-          if (cnt === col.length) return yBot + (mini ? 5 : 10);
-          return (pos[col[cnt - 1]].y + pos[col[cnt]].y) / 2;
-        };
-        pos.meta = {
-          xL, xR, yTop, yBot, leftCol, rightCol,
-          y7L: bandCut(leftCol, n => n.maxBp >= 7),
-          y7R: bandCut(rightCol, n => n.maxBp >= 7),
-          y5L: bandCut(leftCol, n => n.maxBp >= 6),
-          y5R: bandCut(rightCol, n => n.maxBp >= 6),
-        };
-      } else if (mode === 'force') {
-        return computeForceLayout(setObj, W, H);
-      } else if (mode === 'skyline') {
-        // Semantic Cost (X) x Verticality maxBp (Y) Skyline with fixed comparable axes
-        const pad = mini ? { l: 14, r: 14, t: 12, b: 14 } : { l: 48, r: 34, t: 24, b: 42 };
-        const pW = W - pad.l - pad.r;
-        const pH = H - pad.t - pad.b;
-        const minC = 1.8, maxC = 4.2;
-        const minBp = 1.5, maxBp = 10.6;
-        const sx = c => pad.l + (Math.max(0, Math.min(1, (c - minC) / (maxC - minC)))) * pW;
-        const sy = bp => pad.t + pH - (Math.max(0, Math.min(1, (bp - minBp) / (maxBp - minBp)))) * pH;
-
-        // Deterministic tiny horizontal tie-break jitter for identical (mc, maxBp) pairs
-        const pts = nodes.map((n, idx) => {
-          const tx = sx(n.mc);
-          const ty = sy(Math.min(10.2, n.maxBp));
-          const jx = ((idx % 5) - 2) * (mini ? 0.3 : 0.8);
-          return { x: tx + jx, y: ty, tx, ty };
-        });
-
-        // Label-aware elliptical de-overlap preserving verticality & cost ordering
-        const rxS = mini ? 11 : 58;
-        const ryS = mini ? 10 : 30;
-        const totalIt = 72;
-        for (let it = 0; it < totalIt; it++) {
-          for (let i = 0; i < pts.length; i++) {
-            for (let j = i + 1; j < pts.length; j++) {
-              let dx = (pts[i].x - pts[j].x) / rxS;
-              let dy = (pts[i].y - pts[j].y) / ryS;
-              let d = Math.hypot(dx, dy);
-              if (d < 1) {
-                if (d < 0.01) { dx = (i % 2 ? 0.6 : -0.6); dy = 0.25; d = 0.65; }
-                const push = (1 - d) * 0.44;
-                const ux = (dx / d) * push * rxS;
-                const uy = (dy / d) * push * ryS;
-                pts[i].x += ux; pts[i].y += uy;
-                pts[j].x -= ux; pts[j].y -= uy;
-              }
-            }
-          }
-          // Soft anchor during early iterations, pure collision relaxation at the end
-          const pull = it < 44 ? 0.05 : 0.008;
-          for (let i = 0; i < pts.length; i++) {
-            pts[i].x += (pts[i].tx - pts[i].x) * pull;
-            pts[i].y += (pts[i].ty - pts[i].y) * (pull * 1.6);
-            pts[i].x = Math.max(pad.l + (mini ? 4 : 20), Math.min(W - pad.r - (mini ? 4 : 20), pts[i].x));
-            pts[i].y = Math.max(pad.t + (mini ? 4 : 12), Math.min(H - pad.b - (mini ? 4 : 16), pts[i].y));
-          }
-        }
-
-        pts.forEach((pt, i) => {
-          pos[i] = { x: pt.x, y: pt.y, ang: 0, ring: 'skyline' };
-        });
-        pos.meta = { pad, pW, pH, sx, sy };
-      }
-      return pos;
-    }
-
-    function filterEdgeByLens(edge, nodes, lens) {
-      if (lens === 'all') return { visible: true, weight: edge.w, champs: edge.c, mc: edge.mc };
-      if (lens === 'late') {
-        const cs = edge.c.filter(x => x[1] >= 4);
-        if (!cs.length) return { visible: false };
-        return { visible: true, weight: cs.length, champs: cs, mc: cs.reduce((s, x) => s + x[1], 0) / cs.length };
-      }
-      if (lens === 'early') {
-        const cs = edge.c.filter(x => x[1] <= 3);
-        if (!cs.length) return { visible: false };
-        return { visible: true, weight: cs.length, champs: cs, mc: cs.reduce((s, x) => s + x[1], 0) / cs.length };
-      }
-      if (lens === 'splash') {
-        if (nodes[edge.s].minBp <= 2 && nodes[edge.t].minBp <= 2) return { visible: true, weight: edge.w, champs: edge.c, mc: edge.mc };
-        return { visible: false };
-      }
-      if (lens === 'double') {
-        if (edge.w >= 2) return { visible: true, weight: edge.w, champs: edge.c, mc: edge.mc };
-        return { visible: false };
-      }
-      if (lens === 'shortcut') {
-        if (edge.sc) return { visible: true, weight: edge.w, champs: edge.c, mc: edge.mc };
-        return { visible: false };
-      }
-      return { visible: true, weight: edge.w, champs: edge.c, mc: edge.mc };
-    }
-
-    // Render Origin x Class Bipartite Adjacency Matrix with per-champion cost pips + outer shortcut arcs
-    function renderMatrix(svgEl, setObj, opts = {}) {
-      const {
-        lens = 'all',
-        colorMode = 'archetype',
-        mini = false,
-        side = null,
-        selectedTraitId = null,
-        twinHighlights = null,
-      } = opts;
-
-      svgEl.innerHTML = '';
-      const W = mini ? 240 : 560;
-      const H = mini ? 190 : 460;
-      const nodes = setObj.nodes;
-
-      const islands = [];
-      const active = [];
-      nodes.forEach((n, i) => {
-        if (n.deg === 0) islands.push(i);
-        else active.push(i);
-      });
-
-      const [rows, cols] = splitPartitions(nodes, active);
-      const sortFn = colorMode === 'community'
-        ? (a, b) => (nodes[a].comm - nodes[b].comm) || (nodes[b].maxBp - nodes[a].maxBp) || (nodes[b].u - nodes[a].u) || nodes[a].id.localeCompare(nodes[b].id)
-        : (a, b) => (nodes[b].maxBp - nodes[a].maxBp) || (nodes[b].u - nodes[a].u) || (nodes[b].deg - nodes[a].deg) || nodes[a].id.localeCompare(nodes[b].id);
-      rows.sort(sortFn);
-      cols.sort(sortFn);
-
-      const rowPos = new Map(rows.map((idx, r) => [idx, r]));
-      const colPos = new Map(cols.map((idx, c) => [idx, c]));
-
-      // Filter edges by lens
-      const visibleEdges = [];
-      const activeDeg = new Array(nodes.length).fill(0);
-      const cellEdges = [];
-      const rowShortcuts = [];
-      const colShortcuts = [];
-
-      for (const e of setObj.edges) {
-        const fe = filterEdgeByLens(e, nodes, lens);
-        if (!fe.visible) continue;
-        const ve = { edge: e, ...fe };
-        visibleEdges.push(ve);
-        activeDeg[e.s]++;
-        activeDeg[e.t]++;
-
-        const rs = rowPos.get(e.s), rt = rowPos.get(e.t);
-        const cs = colPos.get(e.s), ct = colPos.get(e.t);
-        if (rs !== undefined && ct !== undefined) cellEdges.push({ r: rs, c: ct, ve });
-        else if (rt !== undefined && cs !== undefined) cellEdges.push({ r: rt, c: cs, ve });
-        else if (rs !== undefined && rt !== undefined) rowShortcuts.push({ r1: Math.min(rs, rt), r2: Math.max(rs, rt), ve });
-        else if (cs !== undefined && ct !== undefined) colShortcuts.push({ c1: Math.min(cs, ct), c2: Math.max(cs, ct), ve });
-      }
-
-      const selIdx = selectedTraitId ? nodes.findIndex(n => n.id === selectedTraitId) : -1;
-      const selNbrs = new Set();
-      if (selIdx >= 0) {
-        for (const ve of visibleEdges) {
-          if (ve.edge.s === selIdx) selNbrs.add(ve.edge.t);
-          if (ve.edge.t === selIdx) selNbrs.add(ve.edge.s);
-        }
-      }
-
-      const nR = Math.max(1, rows.length);
-      const nC = Math.max(1, cols.length);
-      const gx0 = mini ? 24 : 132;
-      const gy0 = mini ? 18 : 98;
-      const maxGW = mini ? 164 : 344;
-      const maxGH = mini ? 132 : 292;
-      const cell = Math.min(maxGW / nC, maxGH / nR, mini ? 11.5 : 24.5);
-      const gridW = cell * nC;
-      const gridH = cell * nR;
-      const gx = gx0 + (maxGW - gridW) * 0.35;
-      const gy = gy0 + (maxGH - gridH) * 0.35;
-
-      const bgGroup = el('g', {}, svgEl);
-      const cellGroup = el('g', {}, svgEl);
-      const arcGroup = el('g', {}, svgEl);
-      const hdrGroup = el('g', {}, svgEl);
-
-      // Subtle background grid & verticality (>=7 BP) band shading
-      el('rect', { x: gx, y: gy, width: gridW, height: gridH, fill: 'var(--background)', 'fill-opacity': 0.5, rx: mini ? 2 : 4 }, bgGroup);
-
-      if (colorMode === 'archetype') {
-        const v7Rows = rows.filter(i => nodes[i].maxBp >= 7).length;
-        const v7Cols = cols.filter(i => nodes[i].maxBp >= 7).length;
-        if (v7Rows > 0) {
-          el('rect', { x: gx, y: gy, width: gridW, height: v7Rows * cell, fill: '#d97706', 'fill-opacity': 0.06 }, bgGroup);
-          el('line', { x1: gx, y1: gy + v7Rows * cell, x2: gx + gridW, y2: gy + v7Rows * cell, stroke: '#d97706', 'stroke-opacity': 0.45, 'stroke-dasharray': '3 2', 'stroke-width': 1 }, bgGroup);
-        }
-        if (v7Cols > 0) {
-          el('rect', { x: gx, y: gy, width: v7Cols * cell, height: gridH, fill: '#d97706', 'fill-opacity': 0.05 }, bgGroup);
-          el('line', { x1: gx + v7Cols * cell, y1: gy, x2: gx + v7Cols * cell, y2: gy + gridH, stroke: '#d97706', 'stroke-opacity': 0.45, 'stroke-dasharray': '3 2', 'stroke-width': 1 }, bgGroup);
-        }
-      }
-
-      // Grid lines
-      for (let r = 0; r <= nR; r++) {
-        el('line', { x1: gx, y1: gy + r * cell, x2: gx + gridW, y2: gy + r * cell, stroke: 'var(--border)', 'stroke-opacity': mini ? 0.45 : 0.6, 'stroke-width': 0.7 }, bgGroup);
-      }
-      for (let c = 0; c <= nC; c++) {
-        el('line', { x1: gx + c * cell, y1: gy, x2: gx + c * cell, y2: gy + gridH, stroke: 'var(--border)', 'stroke-opacity': mini ? 0.45 : 0.6, 'stroke-width': 0.7 }, bgGroup);
-      }
-
-      // Selected row/column highlight strip
-      if (selIdx >= 0) {
-        if (rowPos.has(selIdx)) {
-          el('rect', { x: gx, y: gy + rowPos.get(selIdx) * cell, width: gridW, height: cell, fill: 'var(--primary)', 'fill-opacity': 0.12 }, bgGroup);
-        }
-        if (colPos.has(selIdx)) {
-          el('rect', { x: gx + colPos.get(selIdx) * cell, y: gy, width: cell, height: gridH, fill: 'var(--primary)', 'fill-opacity': 0.12 }, bgGroup);
-        }
-      }
-
-      // Render cross-partition cells with exact per-champion cost pips
-      for (const { r, c, ve } of cellEdges) {
-        const cx = gx + (c + 0.5) * cell;
-        const cy = gy + (r + 0.5) * cell;
-        const isSel = selIdx >= 0 && (ve.edge.s === selIdx || ve.edge.t === selIdx);
-        let op = 1;
-        if (selIdx >= 0) op = isSel ? 1 : 0.18;
-        else if (twinHighlights && twinHighlights.size > 0) op = 0.25;
-
-        const g = el('g', { opacity: op, style: mini ? '' : 'cursor:pointer' }, cellGroup);
-        const sortedChamps = [...ve.champs].sort((a, b) => (a[1] - b[1]) || a[0].localeCompare(b[0]));
-        const k = sortedChamps.length;
-
-        // Cell background tint for w>=2 railroaded pairs
-        if (k >= 2) {
-          el('rect', {
-            x: gx + c * cell + 1.2, y: gy + r * cell + 1.2,
-            width: cell - 2.4, height: cell - 2.4,
-            rx: mini ? 1.5 : 3.5,
-            fill: k >= 3 ? '#d97706' : 'var(--foreground)',
-            'fill-opacity': k >= 3 ? 0.2 : 0.08,
-            stroke: k >= 3 ? '#d97706' : 'var(--border)',
-            'stroke-width': k >= 3 ? 1.1 : 0.8,
-          }, g);
-        }
-
-        if (k === 1) {
-          el('circle', { cx, cy, r: cell * (mini ? 0.31 : 0.27), fill: exactCostColor(sortedChamps[0][1]) }, g);
-        } else if (k === 2) {
-          const dr = cell * (mini ? 0.24 : 0.22);
-          const off = cell * (mini ? 0.22 : 0.21);
-          el('circle', { cx: cx - off, cy, r: dr, fill: exactCostColor(sortedChamps[0][1]) }, g);
-          el('circle', { cx: cx + off, cy, r: dr, fill: exactCostColor(sortedChamps[1][1]) }, g);
-        } else {
-          const dr = cell * (mini ? 0.2 : 0.19);
-          const off = cell * 0.21;
-          el('circle', { cx: cx - off, cy: cy + off * 0.55, r: dr, fill: exactCostColor(sortedChamps[0][1]) }, g);
-          el('circle', { cx: cx + off, cy: cy + off * 0.55, r: dr, fill: exactCostColor(sortedChamps[1][1]) }, g);
-          el('circle', { cx, cy: cy - off * 0.7, r: dr, fill: exactCostColor(sortedChamps[2][1]) }, g);
-        }
-
-        if (!mini) {
-          el('rect', { x: gx + c * cell, y: gy + r * cell, width: cell, height: cell, fill: 'transparent' }, g);
-          g.addEventListener('mouseenter', evt => showEdgeTip(evt, nodes[ve.edge.s].id, nodes[ve.edge.t].id, ve, setObj.num));
-          g.addEventListener('mousemove', moveTip);
-          g.addEventListener('mouseleave', hideTip);
-        }
-      }
-
-      // Render same-partition shortcut arcs on Right margin (row-to-row) & Bottom margin (col-to-col)
-      const maxRowBow = mini ? 38 : Math.min(72, W - (gx + gridW) - 10);
-      const maxColBow = mini ? 26 : Math.min(54, H - (gy + gridH) - 10);
-
-      for (const { r1, r2, ve } of rowShortcuts) {
-        const y1 = gy + (r1 + 0.5) * cell;
-        const y2 = gy + (r2 + 0.5) * cell;
-        const x0 = gx + gridW + (mini ? 2 : 5);
-        const span = (r2 - r1) / Math.max(1, nR - 1);
-        const bow = Math.min(maxRowBow, (mini ? 7 : 14) + span * maxRowBow * 0.85);
-        const isSel = selIdx >= 0 && (ve.edge.s === selIdx || ve.edge.t === selIdx);
-        let op = mini ? 0.72 : (ve.weight >= 2 ? 0.92 : 0.72);
-        if (selIdx >= 0) op = isSel ? 1 : 0.12;
-        else if (twinHighlights && twinHighlights.size > 0) op = 0.22;
-        drawParallelEdge(arcGroup, { x: x0, y: y1 }, { x: x0, y: y2 }, { x: x0 + bow, y: (y1 + y2) / 2 }, ve, nodes, { mini, opacity: op, setNum: setObj.num });
-      }
-
-      for (const { c1, c2, ve } of colShortcuts) {
-        const x1 = gx + (c1 + 0.5) * cell;
-        const x2 = gx + (c2 + 0.5) * cell;
-        const y0 = gy + gridH + (mini ? 2 : 5);
-        const span = (c2 - c1) / Math.max(1, nC - 1);
-        const bow = Math.min(maxColBow, (mini ? 6 : 12) + span * maxColBow * 0.85);
-        const isSel = selIdx >= 0 && (ve.edge.s === selIdx || ve.edge.t === selIdx);
-        let op = mini ? 0.72 : (ve.weight >= 2 ? 0.92 : 0.72);
-        if (selIdx >= 0) op = isSel ? 1 : 0.12;
-        else if (twinHighlights && twinHighlights.size > 0) op = 0.22;
-        drawParallelEdge(arcGroup, { x: x1, y: y0 }, { x: x2, y: y0 }, { x: (x1 + x2) / 2, y: y0 + bow }, ve, nodes, { mini, opacity: op, setNum: setObj.num });
-      }
-
-      if (!mini && (rowShortcuts.length || colShortcuts.length)) {
-        const scLbl = el('text', {
-          x: gx + gridW + 6, y: gy - 6, 'font-size': 10, fill: 'var(--muted-foreground)', 'font-weight': 500,
-        }, hdrGroup);
-        scLbl.textContent = `Shortcuts (${rowShortcuts.length + colShortcuts.length})`;
-      }
-
-      // Render Row & Column Headers (with archetype/community color + maxBp bar / emblem gap hint)
-      const headerOpacity = idx => {
-        const n = nodes[idx];
-        const isHiddenBySplash = (lens === 'splash' && n.minBp > 2);
-        const isInactive = (lens !== 'all' && activeDeg[idx] === 0 && !isHiddenBySplash);
-        const twinInfo = twinHighlights ? twinHighlights.get(n.id) : null;
-        let op = 1;
-        if (isHiddenBySplash) op = 0.15;
-        else if (isInactive) op = 0.35;
-        if (selIdx >= 0) op = (idx === selIdx || selNbrs.has(idx)) ? 1 : 0.22;
-        else if (twinHighlights && twinHighlights.size > 0) op = twinInfo ? 1 : 0.25;
-        return op;
-      };
-
-      const maxBarLen = mini ? 14 : 20;
-      const bpScale = bp => Math.min(maxBarLen, (bp / 10) * maxBarLen);
-
-      // Row headers (Left)
-      rows.forEach((idx, r) => {
-        const n = nodes[idx];
-        const cy = gy + (r + 0.5) * cell;
-        const fillCol = colorMode === 'archetype' ? ATLAS.traitArch[n.arch].color : COMM_COLORS[n.comm % COMM_COLORS.length];
-        const twinInfo = twinHighlights ? twinHighlights.get(n.id) : null;
-        const g = el('g', { opacity: headerOpacity(idx), class: mini ? '' : 'node-group' }, hdrGroup);
-
-        // Bar showing roster size vs maxBp (emblem gap extension)
-        const uLen = bpScale(Math.min(n.u, n.maxBp));
-        const bpLen = bpScale(n.maxBp);
-        if (bpLen > uLen + 0.5) {
-          el('rect', { x: gx - 4 - bpLen, y: cy - (mini ? 2 : 3.2), width: bpLen - uLen, height: mini ? 4 : 6.4, fill: fillCol, 'fill-opacity': 0.32, rx: 1 }, g);
-        }
-        el('rect', { x: gx - 4 - uLen, y: cy - (mini ? 2 : 3.2), width: Math.max(2, uLen), height: mini ? 4 : 6.4, fill: fillCol, rx: 1 }, g);
-
-        if (!mini) {
-          if (idx === selIdx || twinInfo) {
-            el('rect', { x: 4, y: gy + r * cell + 1, width: gx - 6, height: cell - 2, rx: 3, fill: idx === selIdx ? 'var(--primary)' : '#d97706', 'fill-opacity': 0.15 }, g);
-          }
-          const txt = el('text', {
-            x: gx - 7 - maxBarLen, y: cy + 3.5, 'text-anchor': 'end',
-            'font-size': 10.5, 'font-weight': (idx === selIdx || twinInfo) ? 700 : 500,
-            fill: 'var(--foreground)',
-          }, g);
-          const shortName = n.id.length > 13 ? n.id.slice(0, 12) + '…' : n.id;
-          txt.textContent = twinInfo ? `${shortName} (${Math.round(twinInfo.sim * 100)}%)` : `${shortName} ·${n.maxBp}`;
-
-          el('rect', { x: 2, y: gy + r * cell, width: gx - 2, height: cell, fill: 'transparent' }, g);
-          g.addEventListener('mouseenter', evt => showNodeTip(evt, setObj, n));
-          g.addEventListener('mousemove', moveTip);
-          g.addEventListener('mouseleave', hideTip);
-          g.addEventListener('click', () => handleNodeClick(side, setObj, n));
-        }
-      });
-
-      // Column headers (Top)
-      cols.forEach((idx, c) => {
-        const n = nodes[idx];
-        const cx = gx + (c + 0.5) * cell;
-        const fillCol = colorMode === 'archetype' ? ATLAS.traitArch[n.arch].color : COMM_COLORS[n.comm % COMM_COLORS.length];
-        const twinInfo = twinHighlights ? twinHighlights.get(n.id) : null;
-        const g = el('g', { opacity: headerOpacity(idx), class: mini ? '' : 'node-group' }, hdrGroup);
-
-        const uLen = bpScale(Math.min(n.u, n.maxBp));
-        const bpLen = bpScale(n.maxBp);
-        if (bpLen > uLen + 0.5) {
-          el('rect', { x: cx - (mini ? 2 : 3.2), y: gy - 4 - bpLen, width: mini ? 4 : 6.4, height: bpLen - uLen, fill: fillCol, 'fill-opacity': 0.32, rx: 1 }, g);
-        }
-        el('rect', { x: cx - (mini ? 2 : 3.2), y: gy - 4 - uLen, width: mini ? 4 : 6.4, height: Math.max(2, uLen), fill: fillCol, rx: 1 }, g);
-
-        if (!mini) {
-          const ly = gy - 7 - maxBarLen;
-          const txt = el('text', {
-            x: cx, y: ly, 'text-anchor': 'start',
-            'font-size': 10.5, 'font-weight': (idx === selIdx || twinInfo) ? 700 : 500,
-            fill: (idx === selIdx) ? 'var(--primary)' : (twinInfo ? '#d97706' : 'var(--foreground)'),
-            transform: `rotate(-45 ${cx.toFixed(1)} ${ly.toFixed(1)})`,
-          }, g);
-          const shortName = n.id.length > 12 ? n.id.slice(0, 11) + '…' : n.id;
-          txt.textContent = twinInfo ? `${shortName} (${Math.round(twinInfo.sim * 100)}%)` : `${shortName} ·${n.maxBp}`;
-
-          el('rect', { x: gx + c * cell, y: 4, width: cell, height: gy - 4, fill: 'transparent' }, g);
-          g.addEventListener('mouseenter', evt => showNodeTip(evt, setObj, n));
-          g.addEventListener('mousemove', moveTip);
-          g.addEventListener('mouseleave', hideTip);
-          g.addEventListener('click', () => handleNodeClick(side, setObj, n));
-        }
-      });
-
-      // Disconnected islands (bottom-left badge in full mode)
-      if (!mini && islands.length) {
-        islands.forEach((idx, k) => {
-          const n = nodes[idx];
-          const fillCol = ATLAS.traitArch[n.arch].color;
-          const twinInfo = twinHighlights ? twinHighlights.get(n.id) : null;
-          const ix = 12 + k * 104, iy = H - 22;
-          const g = el('g', { class: 'node-group', opacity: headerOpacity(idx) }, hdrGroup);
-          el('rect', {
-            x: ix, y: iy - 10, width: 96, height: 20, rx: 10,
-            fill: fillCol, 'fill-opacity': 0.16,
-            stroke: (idx === selIdx) ? 'var(--primary)' : (twinInfo ? '#d97706' : fillCol),
-            'stroke-width': (idx === selIdx || twinInfo) ? 1.8 : 1,
-          }, g);
-          const t = el('text', { x: ix + 48, y: iy + 3.5, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 600, fill: 'var(--foreground)' }, g);
-          t.textContent = `${n.id} (Island)`;
-          g.addEventListener('mouseenter', evt => showNodeTip(evt, setObj, n));
-          g.addEventListener('mousemove', moveTip);
-          g.addEventListener('mouseleave', hideTip);
-          g.addEventListener('click', () => handleNodeClick(side, setObj, n));
-        });
-      }
-
-      return { visibleEdgeCount: visibleEdges.length };
-    }
-
-    // Render full interactive trait web into an SVG
-    function renderWeb(svgEl, setObj, opts = {}) {
-      const {
-        lens = 'all',
-        layout = 'dualring',
-        colorMode = 'archetype',
-        mini = false,
-        side = null,
-        selectedTraitId = null,
-        twinHighlights = null, // Map<traitId, { rank, sim }>
-      } = opts;
-
-      if (layout === 'matrix') {
-        return renderMatrix(svgEl, setObj, opts);
-      }
-
-      svgEl.innerHTML = '';
-      const W = mini ? 240 : 560;
-      const H = mini ? 190 : 460;
-      const pos = computeLayout(setObj, layout, W, H);
-      const nodes = setObj.nodes;
-
-      // Layout-specific visual guides
-      if (layout === 'dualring' && !mini) {
-        const cx = W / 2, cy = H / 2;
-        el('circle', { cx, cy, r: Math.min(W, H) * 0.405, fill: 'none', stroke: 'var(--border)', 'stroke-dasharray': '3 4', 'stroke-opacity': '0.55' }, svgEl);
-        el('circle', { cx, cy, r: Math.min(W, H) * 0.215, fill: 'none', stroke: 'var(--border)', 'stroke-dasharray': '3 4', 'stroke-opacity': '0.55' }, svgEl);
-      } else if (layout === 'loom' && pos.meta) {
-        const { xL, xR, yTop, yBot, y7L, y7R, y5L, y5R } = pos.meta;
-        const padT = mini ? 4 : 14;
-        const padB = mini ? 4 : 14;
-        const topY = yTop - padT;
-        const botY = yBot + padB;
-        const midX = (xL + xR) / 2;
-
-        // Amber top band (>=7 BP verticals) & Teal bottom band (<=5 BP wide traits)
-        if (y7L > topY || y7R > topY) {
-          const d7 = `M ${xL - (mini ? 24 : 52)} ${topY} L ${xR + (mini ? 24 : 52)} ${topY} L ${xR + (mini ? 24 : 52)} ${Math.max(topY, y7R)} L ${midX + 12} ${Math.max(topY, y7R)} L ${midX - 12} ${Math.max(topY, y7L)} L ${xL - (mini ? 24 : 52)} ${Math.max(topY, y7L)} Z`;
-          el('path', { d: d7, fill: '#d97706', 'fill-opacity': mini ? 0.11 : 0.08 }, svgEl);
-          const line7 = `M ${xL - (mini ? 24 : 52)} ${Math.max(topY, y7L)} L ${midX - 12} ${Math.max(topY, y7L)} L ${midX + 12} ${Math.max(topY, y7R)} L ${xR + (mini ? 24 : 52)} ${Math.max(topY, y7R)}`;
-          el('path', { d: line7, fill: 'none', stroke: '#d97706', 'stroke-opacity': 0.55, 'stroke-dasharray': '4 3', 'stroke-width': mini ? 0.9 : 1.1 }, svgEl);
-        }
-        if (y5L < botY || y5R < botY) {
-          const d5 = `M ${xL - (mini ? 24 : 52)} ${Math.min(botY, y5L)} L ${midX - 12} ${Math.min(botY, y5L)} L ${midX + 12} ${Math.min(botY, y5R)} L ${xR + (mini ? 24 : 52)} ${Math.min(botY, y5R)} L ${xR + (mini ? 24 : 52)} ${botY} L ${xL - (mini ? 24 : 52)} ${botY} Z`;
-          el('path', { d: d5, fill: '#0d9488', 'fill-opacity': mini ? 0.1 : 0.07 }, svgEl);
-          const line5 = `M ${xL - (mini ? 24 : 52)} ${Math.min(botY, y5L)} L ${midX - 12} ${Math.min(botY, y5L)} L ${midX + 12} ${Math.min(botY, y5R)} L ${xR + (mini ? 24 : 52)} ${Math.min(botY, y5R)}`;
-          el('path', { d: line5, fill: 'none', stroke: '#0d9488', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': mini ? 0.9 : 1.1 }, svgEl);
-        }
-
-        if (!mini) {
-          const addTag = (x, y, txt, col, anchor = 'middle') => {
-            const t = el('text', { x, y, 'text-anchor': anchor, 'font-size': 10, 'font-weight': 600, fill: col, 'fill-opacity': 0.85 }, svgEl);
-            t.textContent = txt;
-          };
-          addTag(xL, 14, `Partition A (${pos.meta.leftCol.length})`, 'var(--muted-foreground)');
-          addTag(xR, 14, `Partition B (${pos.meta.rightCol.length})`, 'var(--muted-foreground)');
-          addTag(midX, 14, '↑ 7+ BP Verticals', '#d97706');
-          addTag(midX, H - 6, '↓ ≤5 BP Wide / Small', '#0d9488');
-        }
-      } else if (layout === 'skyline' && pos.meta) {
-        const { pad, pW, pH, sx, sy } = pos.meta;
-        const y7 = sy(6.5);
-        const y5 = sy(5.5);
-        el('rect', { x: pad.l, y: pad.t, width: pW, height: Math.max(0, y7 - pad.t), fill: '#d97706', 'fill-opacity': mini ? 0.1 : 0.07 }, svgEl);
-        el('rect', { x: pad.l, y: y5, width: pW, height: Math.max(0, pad.t + pH - y5), fill: '#0d9488', 'fill-opacity': mini ? 0.1 : 0.07 }, svgEl);
-        el('line', { x1: pad.l, y1: y7, x2: pad.l + pW, y2: y7, stroke: '#d97706', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': 1 }, svgEl);
-        el('line', { x1: pad.l, y1: y5, x2: pad.l + pW, y2: y5, stroke: '#0d9488', 'stroke-opacity': 0.5, 'stroke-dasharray': '4 3', 'stroke-width': 1 }, svgEl);
-
-        if (!mini) {
-          for (const bp of [2, 4, 6, 8, 10]) {
-            const py = sy(bp);
-            el('line', { x1: pad.l, y1: py, x2: pad.l + pW, y2: py, stroke: 'var(--border)', 'stroke-opacity': 0.45 }, svgEl);
-            const t = el('text', { x: pad.l - 7, y: py + 3.5, 'text-anchor': 'end', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svgEl);
-            t.textContent = String(bp);
-          }
-          for (const c of [2, 2.5, 3, 3.5, 4]) {
-            const px = sx(c);
-            el('line', { x1: px, y1: pad.t, x2: px, y2: pad.t + pH, stroke: 'var(--border)', 'stroke-opacity': 0.45 }, svgEl);
-            const t = el('text', { x: px, y: pad.t + pH + 15, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svgEl);
-            t.textContent = `${c}c`;
-          }
-          const xLbl = el('text', { x: pad.l + pW / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)' }, svgEl);
-          xLbl.textContent = 'Mean Champion Cost (≤2c Reroll → 4c+ Late Splash)';
-          const yLbl = el('text', { x: 13, y: pad.t + pH / 2, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted-foreground)', transform: `rotate(-90 13 ${pad.t + pH / 2})` }, svgEl);
-          yLbl.textContent = 'Max Breakpoint';
-          const zTop = el('text', { x: pad.l + pW - 4, y: pad.t + 12, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#d97706', 'fill-opacity': 0.85 }, svgEl);
-          zTop.textContent = '7+ BP Verticals';
-          const zBot = el('text', { x: pad.l + pW - 4, y: pad.t + pH - 5, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#0d9488', 'fill-opacity': 0.85 }, svgEl);
-          zBot.textContent = '≤5 BP Wide / Splash';
-        }
-      }
-
-      // Compute visible edges & active node degrees under current lens
-      const visibleEdges = [];
-      const activeDeg = new Array(nodes.length).fill(0);
-      for (const e of setObj.edges) {
-        const fe = filterEdgeByLens(e, nodes, lens);
-        if (fe.visible) {
-          visibleEdges.push({ edge: e, ...fe });
-          activeDeg[e.s]++;
-          activeDeg[e.t]++;
-        }
-      }
-
-      // Determine selected node index if on this side
-      const selIdx = selectedTraitId ? nodes.findIndex(n => n.id === selectedTraitId) : -1;
-      const selNbrs = new Set();
-      if (selIdx >= 0) {
-        for (const ve of visibleEdges) {
-          if (ve.edge.s === selIdx) selNbrs.add(ve.edge.t);
-          if (ve.edge.t === selIdx) selNbrs.add(ve.edge.s);
-        }
-      }
-
-      const edgeGroup = el('g', {}, svgEl);
-      const nodeGroup = el('g', {}, svgEl);
-
-      // Draw edges as parallel exact-cost strands (1, 2, or 3 side-by-side lines)
-      for (const ve of visibleEdges) {
-        const p1 = pos[ve.edge.s], p2 = pos[ve.edge.t];
-        const isSelEdge = selIdx >= 0 && (ve.edge.s === selIdx || ve.edge.t === selIdx);
-        const baseSingleOp = layout === 'skyline' ? (mini ? 0.32 : 0.25) : (mini ? 0.56 : 0.46);
-        const baseMultiOp = layout === 'skyline' ? (mini ? 0.68 : 0.76) : (mini ? 0.82 : 0.88);
-        let opacity = ve.weight >= 2 ? baseMultiOp : baseSingleOp;
-        if (selIdx >= 0) opacity = isSelEdge ? 0.96 : 0.08;
-        else if (twinHighlights && twinHighlights.size > 0) opacity = 0.2;
-
-        // Compute quadratic control point when curvature helps readability
-        let ctrl = null;
-        if (layout === 'dualring' && p1.ring === p2.ring && p1.ring !== 'island') {
-          const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
-          const pull = p1.ring === 'outer' ? 0.16 : -0.18;
-          ctrl = { x: mx + (W / 2 - mx) * pull, y: my + (H / 2 - my) * pull };
-        } else if (layout === 'loom' && (p1.ring === 'loomL' || p1.ring === 'loomR') && p1.ring === p2.ring) {
-          // Same-side bipartite shortcuts bow outward on the flanks!
-          const dir = p1.ring === 'loomL' ? -1 : 1;
-          const dist = Math.abs(p2.y - p1.y);
-          const bow = Math.min(mini ? 46 : 86, (mini ? 15 : 28) + dist * (mini ? 0.24 : 0.25));
-          ctrl = { x: p1.x + dir * bow, y: (p1.y + p2.y) / 2 };
-          if (selIdx < 0 && !(twinHighlights && twinHighlights.size > 0)) {
-            opacity = mini ? 0.78 : Math.max(opacity, 0.72);
-          }
-        }
-
-        drawParallelEdge(edgeGroup, p1, p2, ctrl, ve, nodes, { mini, opacity, setNum: setObj.num });
-      }
-
-      // Draw nodes
-      nodes.forEach((n, i) => {
-        const p = pos[i];
-        const compactNode = (layout === 'loom' || layout === 'skyline' || layout === 'force');
-        const r = mini
-          ? Math.max(3.0, Math.min(6.8, 2.0 + n.u * 0.48))
-          : (compactNode
-              ? Math.max(7.2, Math.min(13.5, 5.2 + n.u * 0.85))
-              : Math.max(8, Math.min(17.5, 5.5 + n.u * 1.15)));
-
-        const isHiddenBySplash = (lens === 'splash' && n.minBp > 2);
-        const isInactiveUnderLens = (lens !== 'all' && activeDeg[i] === 0 && !isHiddenBySplash);
-        const twinInfo = twinHighlights ? twinHighlights.get(n.id) : null;
-
-        let nodeOpacity = 1;
-        if (isHiddenBySplash) nodeOpacity = 0.12;
-        else if (isInactiveUnderLens) nodeOpacity = 0.28;
-        if (selIdx >= 0) {
-          nodeOpacity = (i === selIdx || selNbrs.has(i)) ? 1 : 0.18;
-        } else if (twinHighlights && twinHighlights.size > 0) {
-          nodeOpacity = twinInfo ? 1 : 0.25;
-        }
-
-        const g = el('g', { class: mini ? '' : 'node-group', opacity: nodeOpacity }, nodeGroup);
-
-        const fillCol = colorMode === 'archetype'
-          ? ATLAS.traitArch[n.arch].color
-          : COMM_COLORS[n.comm % COMM_COLORS.length];
-
-        // Twin / Selected outer pulse ring
-        if (!mini && (i === selIdx || twinInfo)) {
-          el('circle', {
-            cx: p.x, cy: p.y, r: r + 5.5,
-            fill: 'none',
-            stroke: i === selIdx ? 'var(--primary)' : '#d97706',
-            'stroke-width': i === selIdx ? 2.5 : 2.2,
-            'stroke-dasharray': twinInfo ? '4 2' : 'none',
-          }, g);
-        }
-
-        // Core filled circle
-        el('circle', {
-          cx: p.x, cy: p.y, r: r - (mini ? 0 : 2.2),
-          fill: fillCol,
-          'fill-opacity': mini ? 0.92 : 0.88,
-          class: 'node-hit',
-        }, g);
-
-        // 5-segment TFT Cost Ring around perimeter + maxBp center numeral (full mode)
-        if (!mini) {
-          const totalU = n.cc.reduce((a, b) => a + b, 0) || 1;
-          let ang = -Math.PI / 2;
-          for (let c = 1; c <= 5; c++) {
-            const cnt = n.cc[c - 1];
-            if (!cnt) continue;
-            const span = (cnt / totalU) * Math.PI * 2;
-            if (cnt === totalU) {
-              el('circle', { cx: p.x, cy: p.y, r, fill: 'none', stroke: COST_COLORS[c], 'stroke-width': 2.6 }, g);
-            } else {
-              el('path', {
-                d: arcPath(p.x, p.y, r, ang + 0.04, ang + span - 0.04),
-                fill: 'none',
-                stroke: COST_COLORS[c],
-                'stroke-width': 2.6,
-                'stroke-linecap': 'round',
-              }, g);
-            }
-            ang += span;
-          }
-
-          // Commitment vs splash indicator ring
-          if (n.minBp <= 2) {
-            el('circle', {
-              cx: p.x, cy: p.y, r: r + 2.6,
-              fill: 'none', stroke: 'var(--muted-foreground)',
-              'stroke-width': 0.8, 'stroke-dasharray': '2 2', 'stroke-opacity': 0.55,
-            }, g);
-          }
-
-          // Max breakpoint numeral inside node center so verticality pops in every layout
-          const bpTxt = el('text', {
-            x: p.x, y: p.y + (r >= 10 ? 3.2 : 2.8),
-            'text-anchor': 'middle',
-            'font-size': r >= 11 ? '9.5' : '8',
-            'font-weight': '700',
-            fill: '#ffffff',
-            'pointer-events': 'none',
-          }, g);
-          bpTxt.textContent = String(n.maxBp);
-
-          // Label positioned cleanly per layout
-          let lx = p.x, ly = p.y;
-          let anchor = 'middle';
-          if (p.ring === 'outer' || p.ring === 'inner') {
-            const labelR = r + (p.ring === 'outer' ? 11 : 12);
-            lx = p.x + Math.cos(p.ang) * labelR;
-            ly = p.y + Math.sin(p.ang) * labelR + 4;
-            anchor = Math.cos(p.ang) > 0.25 ? 'start' : (Math.cos(p.ang) < -0.25 ? 'end' : 'middle');
-          } else if (p.ring === 'loomL') {
-            lx = p.x - r - 8;
-            ly = p.y + 3.5;
-            anchor = 'end';
-          } else if (p.ring === 'loomR' || p.ring === 'loomIsland') {
-            lx = p.x + r + 8;
-            ly = p.y + 3.5;
-            anchor = 'start';
-          } else if (p.ring === 'force' || p.ring === 'skyline') {
-            ly = p.y + r + 11.5;
-          } else {
-            ly = p.y + r + 12.5;
-          }
-          // Clamp inside viewBox
-          lx = Math.max(8, Math.min(W - 8, lx));
-          ly = Math.max(13, Math.min(H - 6, ly));
-
-          const txt = el('text', {
-            x: lx, y: ly,
-            'text-anchor': anchor,
-            'font-size': compactNode ? '10.5' : '11.5',
-            'font-weight': (i === selIdx || twinInfo) ? '700' : '500',
-            fill: 'var(--foreground)',
-            'paint-order': 'stroke',
-            stroke: 'var(--card)',
-            'stroke-width': '3.4',
-            'stroke-linejoin': 'round',
-          }, g);
-          txt.textContent = twinInfo ? `${n.id} (${Math.round(twinInfo.sim * 100)}%)` : n.id;
-
-          g.addEventListener('mouseenter', evt => showNodeTip(evt, setObj, n));
-          g.addEventListener('mousemove', moveTip);
-          g.addEventListener('mouseleave', hideTip);
-          g.addEventListener('click', () => handleNodeClick(side, setObj, n));
-        }
-      });
-
-      return { visibleEdgeCount: visibleEdges.length };
-    }
-
     // ==================== RENDER TAB 1: COMPARATOR ====================
     function renderCompare() {
       const sA = setsByNum[state.setA];
@@ -2261,11 +755,11 @@
 
       const resA = renderWeb(document.getElementById('svgSetA'), sA, {
         lens: state.lens, layout: state.layout, colorMode: state.colorMode, side: 'A',
-        selectedTraitId: selA, twinHighlights: twinsA,
+        selectedTraitId: selA, twinHighlights: twinsA, traitArch: ATLAS.traitArch, onNodeClick: handleNodeClick,
       });
       const resB = renderWeb(document.getElementById('svgSetB'), sB, {
         lens: state.lens, layout: state.layout, colorMode: state.colorMode, side: 'B',
-        selectedTraitId: selB, twinHighlights: twinsB,
+        selectedTraitId: selB, twinHighlights: twinsB, traitArch: ATLAS.traitArch, onNodeClick: handleNodeClick,
       });
 
       document.getElementById('subStatsA').textContent = `${sA.m.ch} units · ${sA.m.tr} core · ${resA.visibleEdgeCount} links`;
@@ -2275,7 +769,7 @@
       document.getElementById('footSetB').innerHTML = `<span>7+ BP: <b>${sB.m.v7}</b> · ≤5 BP: <b>${sB.m.s5}</b> · 7+ Unit Deep: <b>${sB.m.u7}</b></span><span>Singletons excluded: <b>${sB.m.sg}</b></span>`;
 
       // Pair similarity badge
-      const pSim = getSetSim(sA.label, sB.label);
+      const pSim = getSetSim(ATLAS, sA.label, sB.label);
       const simBadge = document.getElementById('pairSimBadge');
       const simColor = pSim.cos >= 0.35 ? '#16a34a' : (pSim.cos <= -0.35 ? '#e11d48' : 'var(--foreground)');
       simBadge.innerHTML = `${sA.label} ↔ ${sB.label} DNA Similarity: <b style="color:${simColor}">${pSim.cos >= 0 ? '+' : ''}${pSim.cos.toFixed(3)}</b> (dist ${pSim.euc.toFixed(2)})`;
@@ -2395,7 +889,7 @@
           </div>
         `;
         const svg = card.querySelector('svg');
-        renderWeb(svg, s, { lens: state.galleryLens, layout: state.galleryLayout, colorMode: 'archetype', mini: true });
+        renderWeb(svg, s, { lens: state.galleryLens, layout: state.galleryLayout, colorMode: 'archetype', mini: true, traitArch: ATLAS.traitArch });
 
         card.addEventListener('click', () => {
           state.setA = s.num;
@@ -2493,29 +987,29 @@
       for (let i = 0; i <= 4; i++) {
         const vx = x0 + ((x1 - x0) * i) / 4;
         const px = sx(vx);
-        el('line', { x1: px, y1: pad.t, x2: px, y2: pad.t + pH, stroke: 'var(--border)', 'stroke-opacity': 0.5 }, svg);
-        const tx = el('text', { x: px, y: pad.t + pH + 16, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)' }, svg);
+        svgEl('line', { x1: px, y1: pad.t, x2: px, y2: pad.t + pH, stroke: 'var(--border)', 'stroke-opacity': 0.5 }, svg);
+        const tx = svgEl('text', { x: px, y: pad.t + pH + 16, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)' }, svg);
         tx.textContent = Math.abs(vx) >= 10 ? vx.toFixed(0) : vx.toFixed(2);
 
         const vy = y0 + ((y1 - y0) * i) / 4;
         const py = sy(vy);
-        el('line', { x1: pad.l, y1: py, x2: pad.l + pW, y2: py, stroke: 'var(--border)', 'stroke-opacity': 0.5 }, svg);
-        const ty = el('text', { x: pad.l - 8, y: py + 4, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--muted-foreground)' }, svg);
+        svgEl('line', { x1: pad.l, y1: py, x2: pad.l + pW, y2: py, stroke: 'var(--border)', 'stroke-opacity': 0.5 }, svg);
+        const ty = svgEl('text', { x: pad.l - 8, y: py + 4, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--muted-foreground)' }, svg);
         ty.textContent = Math.abs(vy) >= 10 ? vy.toFixed(0) : vy.toFixed(2);
       }
 
-      const xl = el('text', { x: pad.l + pW / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)' }, svg);
+      const xl = svgEl('text', { x: pad.l + pW / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)' }, svg);
       xl.textContent = cfg.xLab;
-      const yl = el('text', { x: 14, y: pad.t + pH / 2, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)', transform: `rotate(-90 14 ${pad.t + pH / 2})` }, svg);
+      const yl = svgEl('text', { x: 14, y: pad.t + pH / 2, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)', transform: `rotate(-90 14 ${pad.t + pH / 2})` }, svg);
       yl.textContent = cfg.yLab;
 
       // Plot points
       for (const s of ATLAS.sets) {
         const px = sx(cfg.xFn(s)), py = sy(cfg.yFn(s)), r = cfg.rFn(s);
         const col = ATLAS.setArch[s.arch].color;
-        const g = el('g', { style: 'cursor:pointer' }, svg);
-        el('circle', { cx: px, cy: py, r, fill: col, 'fill-opacity': 0.8, stroke: 'var(--card)', 'stroke-width': 1.8 }, g);
-        const lbl = el('text', {
+        const g = svgEl('g', { style: 'cursor:pointer' }, svg);
+        svgEl('circle', { cx: px, cy: py, r, fill: col, 'fill-opacity': 0.8, stroke: 'var(--card)', 'stroke-width': 1.8 }, g);
+        const lbl = svgEl('text', {
           x: px + r + 4, y: py + 4, 'font-size': 12, 'font-weight': '600',
           fill: 'var(--foreground)', 'paint-order': 'stroke', stroke: 'var(--card)', 'stroke-width': 3,
         }, g);
@@ -2577,25 +1071,25 @@
       for (let k = 0; k <= 4; k++) {
         const vy = y0 + ((y1 - y0) * k) / 4;
         const py = sy(vy);
-        el('line', { x1: pad.l, y1: py, x2: pad.l + pW, y2: py, stroke: 'var(--border)', 'stroke-opacity': 0.5 }, svg);
-        const ty = el('text', { x: pad.l - 8, y: py + 4, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--muted-foreground)' }, svg);
+        svgEl('line', { x1: pad.l, y1: py, x2: pad.l + pW, y2: py, stroke: 'var(--border)', 'stroke-opacity': 0.5 }, svg);
+        const ty = svgEl('text', { x: pad.l - 8, y: py + 4, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--muted-foreground)' }, svg);
         ty.textContent = cfg.fmt(vy);
       }
 
       // Line path
       const pathD = ATLAS.sets.map((s, i) => `${i === 0 ? 'M' : 'L'} ${sx(i).toFixed(1)} ${sy(vals[i]).toFixed(1)}`).join(' ');
-      el('path', { d: pathD, fill: 'none', stroke: 'var(--primary)', 'stroke-width': 2.2, 'stroke-opacity': 0.85 }, svg);
+      svgEl('path', { d: pathD, fill: 'none', stroke: 'var(--primary)', 'stroke-width': 2.2, 'stroke-opacity': 0.85 }, svg);
 
       // Points & X ticks
       ATLAS.sets.forEach((s, i) => {
         const px = sx(i), py = sy(vals[i]);
         const col = ATLAS.setArch[s.arch].color;
         if (i % 2 === 0 || i === ATLAS.sets.length - 1) {
-          const tx = el('text', { x: px, y: pad.t + pH + 18, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)', style: 'cursor:default', 'data-tip-kind': 'setName', 'data-tip-key': String(s.num) }, svg);
+          const tx = svgEl('text', { x: px, y: pad.t + pH + 18, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted-foreground)', style: 'cursor:default', 'data-tip-kind': 'setName', 'data-tip-key': String(s.num) }, svg);
           tx.textContent = 'S' + s.num;
         }
-        const g = el('g', { style: 'cursor:pointer' }, svg);
-        el('circle', { cx: px, cy: py, r: 5.5, fill: col, stroke: 'var(--card)', 'stroke-width': 1.6 }, g);
+        const g = svgEl('g', { style: 'cursor:pointer' }, svg);
+        svgEl('circle', { cx: px, cy: py, r: 5.5, fill: col, stroke: 'var(--card)', 'stroke-width': 1.6 }, g);
         g.addEventListener('mouseenter', evt => {
           showTip(evt, `<div class="font-semibold">${s.label}: ${s.title}</div><div class="font-mono mt-0.5">Value: <b>${cfg.fmt(vals[i])}</b> · <span style="color:${col}">${s.arch}</span></div>`);
         });
@@ -2883,57 +1377,6 @@
       });
     }
 
-    const S19_CLASSES = new Set([
-      'Arcanist', 'Bodyguard', 'Choreographer', 'Encore', 'Frontman', 'Hitmaker',
-      'Juggernaut', 'Manager', 'Prodigy', 'Renegade', 'Slayer', 'Swiftstriker', 'Trickshot',
-    ]);
-    const S19_FRONTLINE_CLASSES = new Set(['Bodyguard', 'Frontman', 'Juggernaut']);
-
-    const S18_CLASSES = new Set([
-      'Adaptor', 'Brawler', 'Defender', 'Executioner', 'Hunter', 'Invoker',
-      'Juggernaut', 'Rapidfire', 'Ravager', 'Rival', 'Spellweaver', 'Summoner', 'Vanguard',
-    ]);
-    const S18_FRONTLINE_CLASSES = new Set(['Brawler', 'Defender', 'Juggernaut', 'Vanguard']);
-
-    function splitSetTraits(items, classesSet, frontClassesSet) {
-      const origins = [];
-      const classes = [];
-      for (const item of items) {
-        if (classesSet.has(item.t)) classes.push(item);
-        else origins.push(item);
-      }
-      origins.sort((a, b) => {
-        const ad = a.isDead ? 1 : 0, bd = b.isDead ? 1 : 0;
-        if (ad !== bd) return ad - bd;
-        if (a.isSing !== b.isSing) return a.isSing - b.isSing;
-        if (b.bp !== a.bp) return b.bp - a.bp;
-        if (b.cnt !== a.cnt) return b.cnt - a.cnt;
-        if (ad && bd) {
-          const ag = (a.minBp || 0) - a.cnt, bg = (b.minBp || 0) - b.cnt;
-          if (ag !== bg) return ag - bg;
-        }
-        return a.t.localeCompare(b.t);
-      });
-      classes.sort((a, b) => {
-        const ad = a.isDead ? 1 : 0, bd = b.isDead ? 1 : 0;
-        if (ad !== bd) return ad - bd;
-        const af = frontClassesSet.has(a.t) ? 1 : 0;
-        const bf = frontClassesSet.has(b.t) ? 1 : 0;
-        if (af !== bf) return bf - af;
-        if (b.bp !== a.bp) return b.bp - a.bp;
-        if (b.cnt !== a.cnt) return b.cnt - a.cnt;
-        if (ad && bd) {
-          const ag = (a.minBp || 0) - a.cnt, bg = (b.minBp || 0) - b.cnt;
-          if (ag !== bg) return ag - bg;
-        }
-        return a.t.localeCompare(b.t);
-      });
-      return { origins, classes };
-    }
-
-    function splitS19Traits(items) {
-      return splitSetTraits(items, S19_CLASSES, S19_FRONTLINE_CLASSES);
-    }
 
     function renderCompBlockHTML(g, comp, kind) {
       const coreSet = new Set(comp.cc);
@@ -3112,7 +1555,6 @@
 
       picker.querySelectorAll('.cpick-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          activeTipBadge = null;
           hideTip();
           const u = btn.dataset.champ;
           const idx = state.collabSelected.indexOf(u);
@@ -3138,7 +1580,6 @@
       }).join('');
       mvpEl.querySelectorAll('.cmvp-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          activeTipBadge = null;
           hideTip();
           state.collabBridge = (state.collabBridge === btn.dataset.bridge) ? 'all' : btn.dataset.bridge;
           document.getElementById('collabBridgeFilter').value = state.collabBridge;
@@ -4227,12 +2668,6 @@
       },
     };
 
-    const FC_STYLE_META = {
-      flex: { label: 'Balanced Flex', cls: 'bg-teal-500/12 text-teal-700 dark:text-teal-300 border-teal-500/30' },
-      vertical: { label: 'Deep Vertical', cls: 'bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/30' },
-      wide: { label: 'Wide Trait Web', cls: 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/30' },
-      clean: { label: '0 Extra Unlocks', cls: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' },
-    };
 
     function getSolvedCompsCached(cfg, lockedNames, opts) {
       const key = `${[...lockedNames].sort().join(',')}|${opts.level}|${opts.styleFilter}|${opts.quick ? 1 : 0}`;
@@ -4524,7 +2959,6 @@
 
       picker.querySelectorAll('.fcpick-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          activeTipBadge = null;
           hideTip();
           const u = btn.dataset.champ;
           const idx = sel.indexOf(u);
@@ -4546,7 +2980,6 @@
       }).join('');
       presetBar.querySelectorAll('.fcpreset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          activeTipBadge = null;
           hideTip();
           const pair = btn.dataset.champs.split('|');
           const same = sel.length === pair.length && pair.every(u => sel.includes(u));
@@ -5513,7 +3946,6 @@
 
       pickerEl.querySelectorAll('.smpick-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          activeTipBadge = null;
           hideTip();
           toggleSmeechAvail(btn.dataset.champ);
         });
@@ -5823,7 +4255,6 @@
 
     // ==================== TAB SWITCHING & INIT ====================
     function switchTab(tabName) {
-      activeTipBadge = null;
       hideTip();
       state.tab = tabName;
       ['compare', 'gallery', 'archetypes', 'traits', 'collab', 'fourcost', 'smeech', 'fourcost18'].forEach(t => {
