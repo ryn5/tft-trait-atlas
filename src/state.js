@@ -59,7 +59,6 @@ export const state = {
     emblemsOpen: false,
     resultFilter: '',
     missingTier: 'all', // 'all' | number (0, 1, 2, ...)
-    lookForUnit: null, // optional missing unit quick-filter
     showLimit: 50,
   },
 };

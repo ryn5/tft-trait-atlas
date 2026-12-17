@@ -104,7 +104,6 @@ export function createSmeechTab(container) {
 
   function resetResultView() {
     st.missingTier = 'all';
-    st.lookForUnit = null;
     st.showLimit = 50;
   }
 
@@ -317,7 +316,6 @@ export function createSmeechTab(container) {
           if (st.emblems[t]) delete st.emblems[t];
           else st.emblems[t] = 1;
           st.missingTier = 'all';
-          st.lookForUnit = null;
           render(data, true);
         });
       });
@@ -495,47 +493,28 @@ export function createSmeechTab(container) {
 
     if (solved.minMissing !== null && solved.minMissing >= 1 && solved.lookForSummary.length > 0 && st.avail.length > 0) {
       lookForEl.classList.remove('hidden');
-      const itemsHTML = solved.lookForSummary.map((item) => {
-        const isAct = st.lookForUnit === item.name;
-        const cls = isAct
-          ? 'border-amber-500 bg-amber-500/18 text-[var(--foreground)] font-semibold'
-          : 'border-[var(--border)] bg-[var(--secondary)]/60 text-[var(--foreground)] hover:border-amber-500';
-        return `<span class="inline-flex items-center rounded-full border transition-colors ${cls}">
-          <button type="button" class="smlook-btn inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 text-[11px]" data-champ="${escAttr(item.name)}" title="Filter boards looking for ${escAttr(item.name)}">
-            ${renderChampIconHTML(item.name, item.cost, { setNum: 19, size: 'xs', tip: false })}
-            <span>${escAttr(item.name)}</span>
-            <span class="font-mono text-[10px] text-[var(--muted-foreground)]">×${item.count}</span>
-          </button>
-          <button type="button" class="smlook-add pr-2 pl-1 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 border-l border-[var(--border)]/70" data-champ="${escAttr(item.name)}" title="Hit ${escAttr(item.name)} in shop? Add to Owned">+Add</button>
-        </span>`;
-      }).join('');
+      const itemsHTML = solved.lookForSummary.map((item) => `<button type="button" class="smlook-add group inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--secondary)]/60 text-[var(--foreground)] hover:border-emerald-500 transition-colors cursor-pointer" data-champ="${escAttr(item.name)}" title="Hit ${escAttr(item.name)} in shop? Add to Owned">
+        <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 text-[11px]">
+          ${renderChampIconHTML(item.name, item.cost, { setNum: 19, size: 'xs', tip: false })}
+          <span>${escAttr(item.name)}</span>
+          <span class="font-mono text-[10px] text-[var(--muted-foreground)]">×${item.count}</span>
+        </span>
+        <span class="pr-2 pl-1 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 group-hover:text-emerald-500 border-l border-[var(--border)]/70">+Add</span>
+      </button>`).join('');
 
       lookForEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">
         <span class="text-[var(--muted-foreground)] shrink-0">
           <strong class="text-[var(--foreground)]">Top units to look for (${solved.minMissing} missing):</strong>
         </span>
         ${itemsHTML}
-        ${st.lookForUnit ? '<button type="button" id="smeechClearLookFor" class="text-[11px] text-amber-600 dark:text-amber-400 hover:underline ml-1">Clear unit filter</button>' : ''}
       </div>`;
 
-      lookForEl.querySelectorAll('.smlook-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const u = btn.dataset.champ;
-          st.lookForUnit = (st.lookForUnit === u) ? null : u;
-          st.showLimit = 50;
-          renderResults();
-        });
-      });
       lookForEl.querySelectorAll('.smlook-add').forEach((btn) => {
-        btn.addEventListener('click', () => toggleAvail(btn.dataset.champ, { immediate: true }));
-      });
-      const clrLook = document.getElementById('smeechClearLookFor');
-      if (clrLook) {
-        clrLook.addEventListener('click', () => {
-          st.lookForUnit = null;
-          renderResults();
+        btn.addEventListener('click', () => {
+          hideTip();
+          toggleAvail(btn.dataset.champ, { immediate: true });
         });
-      }
+      });
     } else {
       lookForEl.classList.add('hidden');
       lookForEl.innerHTML = '';
@@ -544,7 +523,6 @@ export function createSmeechTab(container) {
     const rf = st.resultFilter.trim().toLowerCase();
     const filtered = allBoards.filter((b) => {
       if (st.missingTier !== 'all' && b.missing !== st.missingTier) return false;
-      if (st.lookForUnit && !b.missingUnits.includes(st.lookForUnit)) return false;
       if (rf) {
         const hitUnit = b.availUnits.some((u) => u.toLowerCase().includes(rf)) ||
           b.missingUnits.some((u) => u.toLowerCase().includes(rf));
@@ -572,7 +550,7 @@ export function createSmeechTab(container) {
           <span class="font-mono">${shown.length} of ${filtered.length} boards</span>
         </div>`
       : `<div class="text-xs text-[var(--muted-foreground)] px-1 flex flex-wrap items-center justify-between gap-2">
-          <span>Ordered by <strong class="text-[var(--foreground)]">fewest unavailable units needed</strong> (then cheapest missing cost &amp; most active traits)${st.lookForUnit ? ` · Filtering for <strong class="text-amber-600 dark:text-amber-400">${escAttr(st.lookForUnit)}</strong>` : ''}.</span>
+          <span>Ordered by <strong class="text-[var(--foreground)]">fewest unavailable units needed</strong> (then cheapest missing cost &amp; most active traits).</span>
           <span class="font-mono">Showing ${shown.length} of ${filtered.length} boards</span>
         </div>`;
 
@@ -639,7 +617,6 @@ export function createSmeechTab(container) {
     document.getElementById('smeechEmblemClear').addEventListener('click', () => {
       st.emblems = {};
       st.missingTier = 'all';
-      st.lookForUnit = null;
       render(data, true);
     });
     document.getElementById('smeechResultFilter').addEventListener('input', (e) => {
