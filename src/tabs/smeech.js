@@ -26,8 +26,6 @@ const SMEECH_TEMPLATE = `
           <button type="button" class="smlevel-btn pill-btn px-2.5 py-1 rounded-full border text-xs font-semibold" data-smlevel="9" data-active="true">Lv 9</button>
           <button type="button" class="smlevel-btn pill-btn px-2.5 py-1 rounded-full border text-xs font-semibold" data-smlevel="10" data-active="false">Lv 10</button>
         </div>
-        <span id="smeechAvailBadge" class="text-xs font-mono px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)]">0 available</span>
-        <button type="button" id="smeechClearBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:border-[var(--primary)] hidden">Clear All</button>
       </div>
     </div>
 
@@ -175,19 +173,10 @@ export function createSmeechTab(container) {
       b.dataset.active = (Number(b.dataset.smlevel) === st.level) ? 'true' : 'false';
     });
 
-    const availBadge = document.getElementById('smeechAvailBadge');
-    availBadge.textContent = `${st.avail.length} available${st.pinned.length ? ` · ${st.pinned.length} pinned` : ''}`;
-    availBadge.style.borderColor = st.avail.length > 0 ? '#10b981' : 'var(--border)';
-
     const embTotal = Object.values(st.emblems).reduce((s, v) => s + (v || 0), 0);
     const embBadge = document.getElementById('smeechEmblemCount');
     embBadge.textContent = String(embTotal);
     embBadge.classList.toggle('hidden', embTotal === 0);
-
-    document.getElementById('smeechClearBtn').classList.toggle(
-      'hidden',
-      st.avail.length === 0 && embTotal === 0 && !st.resultFilter,
-    );
 
     const trayEl = document.getElementById('smeechSelectedTray');
     if (st.avail.length > 0) {
@@ -215,7 +204,10 @@ export function createSmeechTab(container) {
       }).join('');
       trayEl.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-[var(--muted-foreground)] font-medium">Owned (${st.avail.length}) — click <span class="text-amber-500 font-bold">★</span> to pin a unit onto every board:</span>
-        ${st.pinned.length ? `<button type="button" id="smeechUnpinAll" class="text-[11px] text-amber-600 dark:text-amber-400 hover:underline">Unpin all (${st.pinned.length})</button>` : ''}
+        <div class="flex items-center gap-2">
+          ${st.pinned.length ? `<button type="button" id="smeechUnpinAll" class="text-[11px] text-amber-600 dark:text-amber-400 hover:underline">Unpin all (${st.pinned.length})</button>` : ''}
+          <button type="button" id="smeechClearBtn" class="px-2.5 py-0.5 rounded-md border border-[var(--border)] text-[11px] font-medium text-[var(--foreground)] hover:border-[var(--primary)]">Clear All</button>
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">${chipsHTML}</div>`;
 
@@ -240,6 +232,19 @@ export function createSmeechTab(container) {
       if (unpinBtn) {
         unpinBtn.addEventListener('click', () => {
           st.pinned = [];
+          render(data, true);
+        });
+      }
+      const clearBtn = document.getElementById('smeechClearBtn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          hideTip();
+          st.avail = [];
+          st.pinned = [];
+          st.emblems = {};
+          st.resultFilter = '';
+          resetResultView();
+          document.getElementById('smeechResultFilter').value = '';
           render(data, true);
         });
       }
@@ -630,15 +635,6 @@ export function createSmeechTab(container) {
       st.resultFilter = e.target.value;
       st.showLimit = 50;
       renderResults();
-    });
-    document.getElementById('smeechClearBtn').addEventListener('click', () => {
-      st.avail = [];
-      st.pinned = [];
-      st.emblems = {};
-      st.resultFilter = '';
-      resetResultView();
-      document.getElementById('smeechResultFilter').value = '';
-      render(data, true);
     });
   }
 
