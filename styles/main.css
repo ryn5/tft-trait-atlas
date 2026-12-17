@@ -199,10 +199,6 @@
   box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px #d99b1e;
   z-index: 4;
 }
-.champ-tile.is-missing-hl {
-  box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px #f59e0b;
-  z-index: 2;
-}
 .champ-badge-avail {
   position: absolute;
   top: -5px;

@@ -394,7 +394,6 @@ export function createSmeechTab(container) {
               ${renderChampIconHTML(u, info.c, {
                 setNum: 19,
                 size: 'sm',
-                isMissing: true,
                 interactive: true,
                 tip: true,
                 tipExtra: 'Unavailable — look for in shop',
