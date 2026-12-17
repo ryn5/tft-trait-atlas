@@ -427,7 +427,7 @@ export function createSmeechTab(container) {
           ? 'bg-[var(--card)] border-amber-500/40 text-[var(--muted-foreground)]'
           : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)]';
         const suffix = tr.isKdaStar ? '★' : '';
-        label = `${tr.ownedCnt}/${tr.minBp} ${escAttr(tr.t)}${suffix}`;
+        label = `${tr.ownedCnt} ${escAttr(tr.t)}${suffix}`;
         tipTitle = `${tr.ownedCnt}/${tr.minBp} ${tr.t} owned — need ${tr.minBp - tr.ownedCnt} more to activate (board reaches ${tr.bp} ${tr.t}${tr.fromEmblem ? ', includes emblem' : ''})`;
       }
       return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipTitle)}">${label}</span>`;
