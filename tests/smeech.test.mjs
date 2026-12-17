@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 
+import { SMEECH_PRESETS } from '../src/config/constants.js';
 import { createSmeechSolver } from '../src/solvers/smeech.js';
 import { highestBreakpoint, isSplashOneTrait, popcount32, resolveAkaliTraitId } from '../src/solvers/traits.js';
 
@@ -155,4 +156,23 @@ test('supports emblems, kdaTwo rule, Akali dynamic trait, and reduced targets', 
   const lowTarget = solver.solve(avail.slice(0, 8), { level: 9, target: 7 });
   assert.ok(lowTarget.results.length > 0);
   assertValidSolution(lowTarget, { avail: avail.slice(0, 8), level: 9, target: 7 });
+});
+
+test('all saved SMEECH_PRESETS are valid and solvable at Lv 9', () => {
+  const pool = new Set(solver.champs);
+  assert.equal(SMEECH_PRESETS.length, 9);
+  for (const preset of SMEECH_PRESETS) {
+    assert.match(preset.code, /^02[0-9A-F]{30}TFTSet19$/);
+    assert.equal(new Set(preset.champs).size, preset.champs.length, `${preset.label} has duplicate champs`);
+    assert.ok(preset.champs.length === 8, `${preset.label} should hold 8 non-Smeech units`);
+    for (const u of preset.champs) {
+      assert.ok(pool.has(u), `${preset.label} contains invalid/excluded unit ${u}`);
+    }
+    for (const u of preset.icons) {
+      assert.ok(preset.champs.includes(u), `${preset.label} icon ${u} not in champs`);
+    }
+    const res = solver.solve(preset.champs, { level: 9, target: 9 });
+    assert.ok(res.results.length > 0, `${preset.label} returned no Lv 9 boards`);
+    assertValidSolution(res, { avail: preset.champs, level: 9, target: 9 });
+  }
 });

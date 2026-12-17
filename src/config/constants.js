@@ -73,3 +73,61 @@ export const FC_STYLE_META = {
 export function exactCostColor(cost) {
   return COST_COLORS[cost] || COST_COLORS[5];
 }
+
+// TFT Academy Set 19 comps that want Smeech (Smeech itself stripped from the 6 codes that include him)
+export const SMEECH_PRESETS = [
+  {
+    label: 'Jazz Kayle',
+    icons: ['Kayle', 'Bard'],
+    champs: ['Olaf', 'Bard', 'Galio', 'Swain', 'Kayle', 'Locke', 'Mel', 'Yorick'],
+    code: '024473F440042D41441940D43F000000TFTSet19',
+  },
+  {
+    label: 'Jazz Vayne',
+    icons: ['Vayne', 'Pyke'],
+    champs: ['Samira', 'Galio', 'Swain', 'Vayne', 'Yone', 'Pyke', 'Rell', 'Vladimir'],
+    code: '0242A42243742043A42D40043E425000TFTSet19',
+  },
+  {
+    label: 'Zeri 9',
+    icons: ['Zeri', 'Vi'],
+    champs: ['Jax', 'Bard', 'Galio', 'Leona', 'Dr. Mundo', 'Nunu & Willump', 'Vi', 'Zeri'],
+    code: '024073F44004124383FB41E44342A000TFTSet19',
+  },
+  {
+    label: 'Zeri Vlad 9',
+    icons: ['Zeri', 'Vladimir'],
+    champs: ['Nasus', 'Bard', 'Galio', "K'Sante", 'Swain', 'Rell', 'Vladimir', 'Zeri'],
+    code: '0244A3F440041142D42243A44342A000TFTSet19',
+  },
+  {
+    label: 'Backstage Access',
+    icons: ['Aurora', 'Locke'],
+    champs: ['Bard', 'Galio', 'Swain', 'Alistar', 'Aurora', 'Locke', 'Mel', 'Pyke'],
+    code: '0240042D3F44194143ED3F3420000000TFTSet19',
+  },
+  {
+    label: 'Ahri Yuumi',
+    icons: ['Ahri', 'Yuumi'],
+    champs: ['Illaoi', 'Lucian', 'Galio', "K'Sante", 'Ahri', 'Garen', 'Leona', 'Yuumi'],
+    code: '024054154004114124413E940142A000TFTSet19',
+  },
+  {
+    label: 'Jazz Jhin',
+    icons: ['Jhin', 'Thresh'],
+    champs: ['Lucian', 'Nasus', 'Galio', "K'Sante", 'Jhin', 'Mel', 'Thresh', 'Vladimir'],
+    code: '0241544A40041141940843243A000000TFTSet19',
+  },
+  {
+    label: 'Jinx Yuumi',
+    icons: ['Jinx', 'Yuumi'],
+    champs: ['Annie', 'Lucian', 'Braum', 'Galio', 'Jinx', 'Mel', 'Shyvana', 'Yuumi'],
+    code: '023F04193F640044140941542942A000TFTSet19',
+  },
+  {
+    label: 'Xayah Flex',
+    icons: ['Xayah', 'Wukong'],
+    champs: ['Illaoi', 'Lucian', 'Galio', 'Wukong', 'Xayah', 'Yone', 'Yuumi', 'Rell'],
+    code: '0240541540043E43B43C44142242A000TFTSet19',
+  },
+];

@@ -1,4 +1,4 @@
-import { COST_COLORS } from '../config/constants.js';
+import { COST_COLORS, SMEECH_PRESETS } from '../config/constants.js';
 import { createSmeechSolver } from '../solvers/smeech.js';
 import { state } from '../state.js';
 import { renderChampIconHTML } from '../ui/champIcon.js';
@@ -29,6 +29,13 @@ const SMEECH_TEMPLATE = `
         <span id="smeechAvailBadge" class="text-xs font-mono px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)]">0 available</span>
         <button type="button" id="smeechClearBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:border-[var(--primary)] hidden">Clear All</button>
       </div>
+    </div>
+
+    <div class="pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center gap-1.5 text-xs">
+      <span class="text-[var(--muted-foreground)] shrink-0">
+        <strong class="text-[var(--foreground)]">Comp Presets:</strong>
+      </span>
+      <div id="smeechPresetBar" class="flex flex-wrap items-center gap-1.5"></div>
     </div>
 
     <div id="smeechSelectedTray" class="hidden pt-2.5 border-t border-[var(--border)] space-y-1.5 text-xs"></div>
@@ -312,6 +319,37 @@ export function createSmeechTab(container) {
         });
       });
     }
+
+    const presetBar = document.getElementById('smeechPresetBar');
+    presetBar.innerHTML = SMEECH_PRESETS.map((preset, idx) => {
+      const isAct = st.avail.length === preset.champs.length && preset.champs.every((u) => availSet.has(u));
+      const icons = preset.icons.map((u) => {
+        const c = (data.champs[u] || { c: 4 }).c;
+        return renderChampIconHTML(u, c, { setNum: 19, size: 'xs', tip: false });
+      }).join('');
+      const cls = isAct
+        ? 'bg-amber-500 text-gray-950 border-amber-500 font-semibold'
+        : 'border-[var(--border)] bg-[var(--secondary)]/60 text-[var(--foreground)] hover:border-amber-500';
+      return `<button type="button" class="smpreset-btn inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full border text-[11px] transition-colors ${cls}" data-pidx="${idx}" title="${escAttr(preset.champs.join(', '))}">
+        <span class="inline-flex items-center -space-x-1">${icons}</span>
+        <span>${escAttr(preset.label)}</span>
+      </button>`;
+    }).join('');
+    presetBar.querySelectorAll('.smpreset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = SMEECH_PRESETS[Number(btn.dataset.pidx)];
+        if (!preset) return;
+        hideTip();
+        const same = st.avail.length === preset.champs.length && preset.champs.every((u) => st.avail.includes(u));
+        st.avail = same ? [] : [...preset.champs];
+        st.pinned = [];
+        st.resultFilter = '';
+        const filterEl = document.getElementById('smeechResultFilter');
+        if (filterEl) filterEl.value = '';
+        resetResultView();
+        render(data, true);
+      });
+    });
   }
 
   function renderBoardCardHTML(comp, rank, pinSet) {
