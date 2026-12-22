@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#182436" />
+      <stop offset="100%" stop-color="#0c121c" />
+    </linearGradient>
+  </defs>
+  <!-- TFT Hex Frame -->
+  <polygon
+    points="32,3.5 56.7,17.75 56.7,46.25 32,60.5 7.3,46.25 7.3,17.75"
+    fill="url(#bg)"
+    stroke="#14b8a6"
+    stroke-width="3.4"
+    stroke-linejoin="round"
+  />
+  <!-- Outer Trait Web Triangle -->
+  <polygon
+    points="32,15.5 46.8,42 17.2,42"
+    fill="none"
+    stroke="#2dd4bf"
+    stroke-opacity="0.52"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+  <!-- Core Hub Spokes -->
+  <g stroke="#5eead4" stroke-opacity="0.92" stroke-width="3.2" stroke-linecap="round">
+    <line x1="32" y1="33" x2="32" y2="15.5" />
+    <line x1="32" y1="33" x2="17.2" y2="42" />
+    <line x1="32" y1="33" x2="46.8" y2="42" />
+  </g>
+  <!-- TFT Cost-Colored Trait Nodes -->
+  <circle cx="32" cy="15.5" r="5.8" fill="#3b82f6" stroke="#0f172a" stroke-width="1.8" />
+  <circle cx="17.2" cy="42" r="5.8" fill="#22c55e" stroke="#0f172a" stroke-width="1.8" />
+  <circle cx="46.8" cy="42" r="5.8" fill="#d946ef" stroke="#0f172a" stroke-width="1.8" />
+  <!-- Central 5-Cost Gold Hub -->
+  <circle cx="32" cy="33" r="7.4" fill="#f59e0b" stroke="#0f172a" stroke-width="2" />
+  <circle cx="32" cy="33" r="2.5" fill="#fef3c7" />
+</svg>
