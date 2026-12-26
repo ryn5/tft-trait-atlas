@@ -58,4 +58,21 @@ export const state = {
     missingTier: 'all', // 'all' | number (0, 1, 2, ...)
     showLimit: 50,
   },
+  traitLadder: {
+    mode: 'transitions', // 'transitions' | 'emblems' | 'best'
+    level: 10, // 7 | 8 | 9 | 10
+    craftFrom: 'either', // 'either' | 'spatula' | 'pan' | 'all'
+    style: 'expensive', // 'expensive' | 'cheap' | 'no5'
+    emblems: {}, // traitName -> count (1..3)
+    included: [], // champion names forced onto boards
+    excluded: [], // champion names banned from boards
+    includeUnlocks: true, // include Set 19 unlockable units by default
+    kdaTwo: true, // 2 K/DA counts as active (3+ star levels)
+    pickerMode: 'include', // 'include' | 'exclude'
+    pickerOpen: false, // collapsible full-roster unit filter picker
+    rewardsOpen: false, // collapsible full 2-14 reward table
+    expandedEmblem: null, // trait name expanded in Emblem Choice view
+    resultFilter: '',
+  },
 };
+

@@ -131,3 +131,51 @@ export const SMEECH_PRESETS = [
     code: '0240541540043E43B43C44142242A000TFTSet19',
   },
 ];
+
+// Set 19 (Prismatic Tour) Emblems: 8 Spatula (Origin), 8 Frying Pan (Class), 6 Armory-only
+export const SET19_EMBLEMS = [
+  { trait: 'Arcanist', source: 'pan', component: 'Needlessly Large Rod', shortComponent: 'Rod' },
+  { trait: 'Beach Pop', source: 'spatula', component: 'Tear of the Goddess', shortComponent: 'Tear' },
+  { trait: 'Bodyguard', source: 'pan', component: 'Chain Vest', shortComponent: 'Vest' },
+  { trait: 'Choreographer', source: 'armory', component: null, shortComponent: null },
+  { trait: 'Classical', source: 'spatula', component: 'Recurve Bow', shortComponent: 'Bow' },
+  { trait: 'Frontman', source: 'pan', component: "Giant's Belt", shortComponent: 'Belt' },
+  { trait: 'Heartsteel', source: 'spatula', component: 'Chain Vest', shortComponent: 'Vest' },
+  { trait: 'Hitmaker', source: 'pan', component: 'B.F. Sword', shortComponent: 'Sword' },
+  { trait: 'Hyperpop', source: 'armory', component: null, shortComponent: null },
+  { trait: 'Illbeats', source: 'spatula', component: "Giant's Belt", shortComponent: 'Belt' },
+  { trait: 'Ionic Spark', source: 'spatula', component: 'Negatron Cloak', shortComponent: 'Cloak' },
+  { trait: 'Jazz', source: 'armory', component: null, shortComponent: null },
+  { trait: 'Juggernaut', source: 'armory', component: null, shortComponent: null },
+  { trait: 'K/DA', source: 'spatula', component: 'Needlessly Large Rod', shortComponent: 'Rod' },
+  { trait: 'Manager', source: 'armory', component: null, shortComponent: null },
+  { trait: 'Pentakill', source: 'spatula', component: 'B.F. Sword', shortComponent: 'Sword' },
+  { trait: 'Prodigy', source: 'pan', component: 'Tear of the Goddess', shortComponent: 'Tear' },
+  { trait: 'Renegade', source: 'pan', component: 'Sparring Gloves', shortComponent: 'Gloves' },
+  { trait: 'Rock', source: 'spatula', component: 'Sparring Gloves', shortComponent: 'Gloves' },
+  { trait: 'Slayer', source: 'pan', component: 'Negatron Cloak', shortComponent: 'Cloak' },
+  { trait: 'Swiftstriker', source: 'pan', component: 'Recurve Bow', shortComponent: 'Bow' },
+  { trait: 'True Damage', source: 'armory', component: null, shortComponent: null },
+];
+
+export const SET19_EMBLEM_MAP = Object.fromEntries(SET19_EMBLEMS.map((e) => [e.trait, e]));
+
+export const TRAIT_LADDER_KEY_RUNGS = [9, 13, 14];
+
+// Set 19 Trait Ladder Prismatic Augment cashout steps
+export const TRAIT_LADDER_REWARDS = [
+  { traits: 2, reward: '1 Gold + Reforger', key: false },
+  { traits: 3, reward: '3 Gold', key: false },
+  { traits: 4, reward: '5 Gold', key: false },
+  { traits: 5, reward: '1 Random Component', key: false },
+  { traits: 6, reward: '7 Gold (50%) or 2 Random 3-Costs (50%)', key: false },
+  { traits: 7, reward: 'Component Anvil + 2 Gold', key: false },
+  { traits: 8, reward: '2 Components (57%) or Completed Item Anvil (43%)', key: false },
+  { traits: 9, reward: '10 Gold + Lucky Item Chest + 2 Random 5-Costs', key: true },
+  { traits: 10, reward: 'Nothing', key: false, empty: true },
+  { traits: 11, reward: 'Nothing', key: false, empty: true },
+  { traits: 12, reward: 'Nothing', key: false, empty: true },
+  { traits: 13, reward: "15 Gold + Radiant Thief's Gloves + Duplicator + Remover", key: true },
+  { traits: 14, reward: '10 Gold + Masterwork Upgrade', key: true },
+];
+

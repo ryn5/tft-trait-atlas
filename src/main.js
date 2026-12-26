@@ -13,12 +13,13 @@ import { createCompareTab } from './tabs/compare.js';
 import { createFourCostTab } from './tabs/fourCost.js';
 import { createGalleryTab } from './tabs/gallery.js';
 import { createSmeechTab } from './tabs/smeech.js';
+import { createTraitLadderTab } from './tabs/traitLadder.js';
 import { createTraitsTab } from './tabs/traits.js';
 import { initChampIcons } from './ui/champIcon.js';
 import { hideTip, initTooltips } from './ui/tooltip.js';
 import { escAttr } from './utils/dom.js';
 
-const TAB_NAMES = ['compare', 'gallery', 'archetypes', 'traits', 'collab', 'fourcost', 'smeech', 'fourcost18'];
+const TAB_NAMES = ['compare', 'gallery', 'archetypes', 'traits', 'collab', 'fourcost', 'smeech', 'traitladder', 'fourcost18'];
 
 function renderLoadError(container, err) {
   const fileHint = window.location.protocol === 'file:'
@@ -67,13 +68,16 @@ async function boot() {
     collab: createCollabTab(views.collab),
     fourcost: createFourCostTab(views.fourcost, 19),
     smeech: createSmeechTab(views.smeech),
+    traitladder: createTraitLadderTab(views.traitladder),
     fourcost18: createFourCostTab(views.fourcost18, 18),
   };
 
   async function resolveTabData(tabName) {
     const cached = getCachedData();
     if (tabName === 'collab') return cached.collab || loadCollab();
-    if (tabName === 'fourcost' || tabName === 'smeech') return cached.set19 || loadFourCost(19);
+    if (tabName === 'fourcost' || tabName === 'smeech' || tabName === 'traitladder') {
+      return cached.set19 || loadFourCost(19);
+    }
     if (tabName === 'fourcost18') return cached.set18 || loadFourCost(18);
     return null;
   }
@@ -91,7 +95,7 @@ async function boot() {
     const cached = getCachedData();
     const needsFetch =
       (tabName === 'collab' && !cached.collab) ||
-      ((tabName === 'fourcost' || tabName === 'smeech') && !cached.set19) ||
+      ((tabName === 'fourcost' || tabName === 'smeech' || tabName === 'traitladder') && !cached.set19) ||
       (tabName === 'fourcost18' && !cached.set18);
 
     if (needsFetch) {

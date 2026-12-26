@@ -14,6 +14,7 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
   - **Set 19: Collab Reroll Finder (Separate Tool Tab)** — Interactive Stage 1–2 lobby detector across all 40 preset Set 19 Collab combinations, grouped into **3 Collab (Lv 6 pure 1–3c)** and **5 Collab (Lv 7)** reroll boards with carry-cost variants, MVP 3-trait bridge filters, and Set 19 Unlock badges.
   - **Set 19: 4-Cost Comp Builder (Separate Tool Tab)** — Interactive four-cost core picker across all Set 19 four-costs (grouped by Carries & Tanks with direct trait-partner highlighting and quick-pick duos) powered by an in-browser beam + local-search comp solver generating diverse **Level 8** (1–4c or +5c splash) and **Level 9 Cap** boards across Balanced Flex, Deep Vertical, Wide Trait Web, and Zero Extra Unlocks styles.
   - **Set 19: Smeech Unlock Solver (Separate Tool Tab)** — Interactive **9+ non-unique trait** unlock solver supporting **Level 8 / 9 / 10** board sizes and a full-roster **Available Units** picker (click to mark owned units across board, bench, and shop; optional unit pinning; `2 K/DA active (2★+1★)` toggle; and `+1` Trait Emblems). Uses an in-browser iterative branch-and-bound + bitmask completer against shop-ready non-unlock units to return a ranked list of boards ordered strictly by the **fewest unavailable units needed**, with missing-count tier pills, a "Top units to look for" quick-filter strip, and one-click `+Add` tracking.
+  - **Set 19: Trait Ladder Solver (Separate Tool Tab)** — Interactive ceiling & transition planner for the **Trait Ladder** Prismatic Augment across **Levels 7–10** with all 22 Set 19 emblems (8 Spatula, 8 Frying Pan, 6 Armory-only), **Include / Exclude** unit constraints, **Expensive / Cheapest / No 5-Costs** board styles, unlockable champions enabled by default (with shop-ready toggle), `2 K/DA (2★+1★)` toggle, live exact level ceilings & full 2–14 cashout rewards table, plus three solver modes: **Transitions** (minimal-drop **9 → 13 → 14** progression routes with Keep/+Add/−Drop diffs), **Emblem Choice** (ranks Spatula, Frying Pan, or Armory crafts by ceiling & key rungs unlocked), and **Best Board** (exact max-trait ceiling boards).
   - **Set 18: 4-Cost Comp Builder (Separate Tool Tab)** — Interactive four-cost core picker across all 14 Set 18 (*Enchanted Wilds*) four-costs (9 Carries, 5 Tanks, 12 duo presets) using the same parameterized tab module and solver for **Level 8** and **Level 9 Cap** boards across Balanced Flex, Deep Vertical, and Wide Trait Web styles.
 - **Reports & Guides (`docs/`):**
   - [`docs/trait_web_exploration.md`](docs/trait_web_exploration.md) — Full written Phase 1 structural exploration report covering all 19 main sets.
@@ -27,7 +28,7 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
   - [`scripts/build_collab_reroll.py`](scripts/build_collab_reroll.py) — Set 19 Collab 1/2/3c reroll solver across all 40 preset combinations.
   - [`scripts/riot_roles.py`](scripts/riot_roles.py) — Official Riot in-game role classifier (`Tank`, `Fighter`, `Marksman`, `Assassin`, `Caster`, `Specialist` disambiguation, and Support detection) cached into `data/raw/riot_roles_set{18,19}.json`.
   - [`scripts/prepare_4cost_data.py`](scripts/prepare_4cost_data.py) — Unified Set 18/19 packer (`--set 18|19|all`, `--refresh`) producing `data/processed/set18_4cost_data.json` and `data/processed/set19_4cost_data.json`.
-- **Tests (`tests/`):** Zero-dependency Node.js (`node --test`) suites for the pure Smeech and 4-cost solvers (`tests/smeech.test.mjs`, `tests/fourCost.test.mjs`).
+- **Tests (`tests/`):** Zero-dependency Node.js (`node --test`) suites for the pure Smeech, Trait Ladder, and 4-cost solvers (`tests/smeech.test.mjs`, `tests/traitLadder.test.mjs`, `tests/fourCost.test.mjs`).
 - **`data/`** — Raw inputs (`data/raw/`), cleaned/precomputed JSON datasets (`data/processed/`), and static champion icon CDN mappings (`data/champ_icons.json`).
 
 ## Project Structure
@@ -59,7 +60,8 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
 │   ├── solvers/                           # Pure, DOM-free solver modules
 │   │   ├── traits.js                      # Shared bitmask, breakpoint, and Akali helpers
 │   │   ├── fourCost.js                    # Set 18 & 19 4-cost beam + local-search solver
-│   │   └── smeech.js                      # Set 19 Smeech 9+ trait branch-and-bound solver
+│   │   ├── smeech.js                      # Set 19 Smeech 9+ trait branch-and-bound solver
+│   │   └── traitLadder.js                 # Set 19 Trait Ladder ceiling, emblem & transition solver
 │   └── tabs/                              # Per-tab templates, bindings, and renderers
 │       ├── compare.js
 │       ├── gallery.js
@@ -67,7 +69,8 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
 │       ├── traits.js
 │       ├── collab.js
 │       ├── fourCost.js                    # Shared parameterized module for Set 19 & Set 18
-│       └── smeech.js
+│       ├── smeech.js
+│       └── traitLadder.js
 ├── data/
 │   ├── champ_icons.json                   # Static Data Dragon / CommunityDragon icon mappings
 │   ├── raw/                               # Raw merged Sets 1–19 & cached Riot role lookups
@@ -83,7 +86,8 @@ An interactive structural graph atlas and data study comparing the **Trait-to-Tr
 │   └── riot_roles.py                      # Official Riot role classifier & lookup cache
 ├── tests/
 │   ├── fourCost.test.mjs                  # 4-cost solver unit tests (Set 18 & 19)
-│   └── smeech.test.mjs                    # Smeech solver & shared trait helper unit tests
+│   ├── smeech.test.mjs                    # Smeech solver & shared trait helper unit tests
+│   └── traitLadder.test.mjs               # Trait Ladder ceiling, emblem & transition tests
 └── README.md
 ```
 
