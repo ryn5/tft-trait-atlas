@@ -30,36 +30,39 @@
           </span>
         </div>
       </div>
-      <nav class="flex items-center gap-2.5 overflow-x-auto -mb-px text-xs" role="tablist" aria-label="Atlas Views">
-        <button id="tab-compare" class="tab-btn py-2.5" data-tab="compare" data-active="true" role="tab">Side-by-Side Comparator</button>
-        <button id="tab-gallery" class="tab-btn py-2.5" data-tab="gallery" data-active="false" role="tab">All 19 Sets Gallery</button>
-        <button id="tab-archetypes" class="tab-btn py-2.5" data-tab="archetypes" data-active="false" role="tab">Set Archetypes &amp; Timeline</button>
-        <button id="tab-traits" class="tab-btn py-2.5" data-tab="traits" data-active="false" role="tab">Trait Archetypes &amp; Twins</button>
-        <span class="h-4 w-px bg-[var(--border)] shrink-0" aria-hidden="true"></span>
-        <button id="tab-collab" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="collab" data-active="false" role="tab">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
-          <span>Collab Reroll Finder</span>
-        </button>
-        <button id="tab-fourcost" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="fourcost" data-active="false" role="tab">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
-          <span>4-Cost Comp Builder</span>
-        </button>
-        <button id="tab-smeech" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="smeech" data-active="false" role="tab">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
-          <span>Smeech Unlock Solver</span>
-        </button>
-        <button id="tab-traitladder" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="traitladder" data-active="false" role="tab">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
-          <span>Trait Ladder Solver</span>
-        </button>
-        <button id="tab-emblems" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="emblems" data-active="false" role="tab">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
-          <span>Emblem Ensemble</span>
-        </button>
-        <button id="tab-fourcost18" class="tab-btn py-2.5 flex items-center gap-1.5" data-tab="fourcost18" data-active="false" role="tab">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-slate-600 text-white dark:bg-slate-500">Set 18</span>
-          <span>4-Cost Comp Builder</span>
-        </button>
+      <nav class="space-y-0 text-xs" role="tablist" aria-label="Atlas Views">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-0 border-b border-[var(--border)]/60">
+          <button id="tab-compare" class="tab-btn py-2" data-tab="compare" data-active="true" role="tab">Side-by-Side Comparator</button>
+          <button id="tab-gallery" class="tab-btn py-2" data-tab="gallery" data-active="false" role="tab">All 19 Sets Gallery</button>
+          <button id="tab-archetypes" class="tab-btn py-2" data-tab="archetypes" data-active="false" role="tab">Set Archetypes &amp; Timeline</button>
+          <button id="tab-traits" class="tab-btn py-2" data-tab="traits" data-active="false" role="tab">Trait Archetypes &amp; Twins</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-3.5 gap-y-0 -mb-px">
+          <button id="tab-collab" class="tab-btn py-2 flex items-center gap-1.5" data-tab="collab" data-active="false" role="tab">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
+            <span>Collab Reroll Finder</span>
+          </button>
+          <button id="tab-fourcost" class="tab-btn py-2 flex items-center gap-1.5" data-tab="fourcost" data-active="false" role="tab">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
+            <span>4-Cost Comp Builder</span>
+          </button>
+          <button id="tab-smeech" class="tab-btn py-2 flex items-center gap-1.5" data-tab="smeech" data-active="false" role="tab">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
+            <span>Smeech Unlock Solver</span>
+          </button>
+          <button id="tab-traitladder" class="tab-btn py-2 flex items-center gap-1.5" data-tab="traitladder" data-active="false" role="tab">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
+            <span>Trait Ladder Solver</span>
+          </button>
+          <button id="tab-emblems" class="tab-btn py-2 flex items-center gap-1.5" data-tab="emblems" data-active="false" role="tab">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">Set 19</span>
+            <span>Emblem Ensemble</span>
+          </button>
+          <button id="tab-fourcost18" class="tab-btn py-2 flex items-center gap-1.5" data-tab="fourcost18" data-active="false" role="tab">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-slate-600 text-white dark:bg-slate-500">Set 18</span>
+            <span>4-Cost Comp Builder</span>
+          </button>
+        </div>
       </nav>
     </div>
   </header>
@@ -77,6 +80,6 @@
     <section id="view-fourcost18" class="hidden space-y-4"></section>
   </main>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/main.js?v=2"></script>
 </body>
 </html>
