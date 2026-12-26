@@ -74,5 +74,14 @@ export const state = {
     expandedEmblem: null, // trait name expanded in Emblem Choice view
     resultFilter: '',
   },
+  emblemEnsemble: {
+    emblems: [], // up to 3 starting emblem trait names (supports duplicates)
+    locked: [], // optional core champions locked onto every solved board
+    mode: 'lv8', // 'lv8' | 'lv9' | 'both'
+    style: 'all', // 'all' | 'trifecta' | 'vertical' | 'pivot2' | 'smeech' | 'clean'
+    sort: 'score', // 'score' | 'emblems' | 'traits' | 'dead'
+    query: '', // champion picker search query
+    showUnitPicker: false, // collapsible/expandable core unit picker
+  },
 };
 

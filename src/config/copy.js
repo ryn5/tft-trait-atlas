@@ -65,3 +65,15 @@ export const FC_TAG_DESC = {
   'Lv 8 · +5c': 'Level 8 board including 1–2 five-cost units that provide active trait synergies.',
   'Lv 9 Cap': 'Full Level 9 late-game cap layering 5-cost legendaries onto your 4-cost core.',
 };
+
+export const EE_TAG_DESC = {
+  'All 3 Emblems': 'Maximizes value from all 3 starting emblems simultaneously—hitting breakpoints on every emblem trait with cohesive frontline and carries.',
+  'Deep Vertical': 'Pushes your strongest emblem trait(s) to deep 5–7+ vertical breakpoints (e.g. 7 Pentakill, 7 Heartsteel, 6 Arcanist, 5 True Damage).',
+  'Best 2 of 3': 'Smart pivot line that builds around the strongest pair of your 3 emblems and cleanly drops or reforges an awkward 3rd emblem.',
+  'Smeech 9-Trait': 'Activates 9+ non-unique traits using your 3 starting emblems so you can unlock Smeech while keeping real frontline and carries.',
+  '0 Extra Unlocks': 'Adds zero extra Set 19 Unlock units beyond any champions you locked for a straightforward Stage 4-2 rolldown.',
+  'Lv 8 · 1–4c': 'Pure 1–4c Level 8 rolldown board—no 5-cost hits required to stabilize on Stage 4-2.',
+  'Lv 8 · +5c': 'Level 8 board including 1–2 five-cost units that provide active trait synergies.',
+  'Lv 9 Cap': 'Full Level 9 late-game cap layering 5-cost legendaries onto your Emblem Ensemble board.',
+};
+
