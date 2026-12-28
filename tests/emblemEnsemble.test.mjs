@@ -160,3 +160,20 @@ test('analyzeEmblems finds natural bridges and reachable vertical breakpoints', 
   assert.ok(info.bridges.some((b) => b.name === 'Kayle' || b.name === 'Viego' || b.name === 'Yorick'));
   assert.ok(info.verticals.some((v) => v.trait === 'Pentakill' && v.bestReach === 7));
 });
+
+test('supports selecting arbitrary 1c-3c units and 3+ five-cost units at Lv 8', () => {
+  const lowLocked = ['Annie', 'Swain', 'Bard'];
+  const lowRes = solver.solve(['Pentakill', 'Arcanist', 'Jazz'], lowLocked, { level: 8, styleFilter: 'all' });
+  assert.ok(lowRes.length > 0);
+  for (const comp of lowRes) {
+    assertValidBoard(comp, ['Pentakill', 'Arcanist', 'Jazz'], lowLocked, 8);
+  }
+
+  const fiveLocked = ['Mordekaiser', 'Nunu & Willump', 'Rell'];
+  const fiveRes = solver.solve(['Pentakill', 'Frontman', 'Slayer'], fiveLocked, { level: 8, styleFilter: 'all' });
+  assert.ok(fiveRes.length > 0);
+  for (const comp of fiveRes) {
+    assertValidBoard(comp, ['Pentakill', 'Frontman', 'Slayer'], fiveLocked, 8);
+  }
+});
+

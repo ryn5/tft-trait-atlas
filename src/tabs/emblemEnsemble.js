@@ -56,20 +56,23 @@ const EE_TEMPLATE = `
       <div id="eeEmblemPicker" class="space-y-1.5"></div>
     </div>
 
-    <!-- Optional Core Unit Picker (collapsible) -->
+    <!-- Units to Include Picker (full 1c-5c roster, open by default) -->
     <div class="pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="font-medium text-[var(--muted-foreground)]">Optional Core Units — Lock carries or tanks onto every board:</span>
-          <span id="eeLockedCount" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-[#c94bb3]/15 text-[#9c2889] dark:text-[#eba0de] border border-[#c94bb3]/35">0 locked</span>
+          <span class="font-medium text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Units to Include in Comp</strong> — click any champions you want used on every board:</span>
+          <span id="eeLockedCount" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-[#c94bb3]/15 text-[#9c2889] dark:text-[#eba0de] border border-[#c94bb3]/35">0 selected</span>
         </div>
-        <button type="button" id="eeToggleUnitPicker" class="px-2.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-[11px] font-medium text-[var(--foreground)]">Show Core Picker</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="eeClearUnitsBtn" class="hidden text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">Clear Units</button>
+          <button type="button" id="eeToggleUnitPicker" class="px-2.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-[11px] font-medium text-[var(--foreground)]">Hide Units</button>
+        </div>
       </div>
       <div id="eeLockedTray" class="hidden flex flex-wrap items-center gap-1.5"></div>
-      <div id="eeUnitPickerWrap" class="hidden space-y-2 pt-1">
+      <div id="eeUnitPickerWrap" class="space-y-2 pt-1">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] text-[var(--muted-foreground)]">Click any champion to lock onto every board (soft purple glow = matches a picked emblem; type to search 1–3c units too):</span>
-          <input id="eeUnitSearch" type="text" placeholder="Search champ or trait (1c–5c)..."
+          <span class="text-[11px] text-[var(--muted-foreground)]">Soft purple glow = matches a picked emblem · Click any champion below or on a solved board to include/remove it:</span>
+          <input id="eeUnitSearch" type="text" placeholder="Filter units by name or trait..."
             class="w-full sm:w-64 bg-[var(--background)] border border-[var(--border)] rounded-md px-2.5 py-1 text-xs text-[var(--foreground)]" />
         </div>
         <div id="eeUnitPicker" class="space-y-1.5"></div>
@@ -228,7 +231,8 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       const extraParts = [];
       if (held.length) extraParts.push(`Holds: ${held.map((t) => `${t} Emblem`).join(', ')}`);
       if (isAdd9) extraParts.push('Added at Level 9 cap');
-      return renderChampIconHTML(u, info.c, {
+      extraParts.push(isCore ? 'Selected for comp (click to remove)' : 'Click to include in every comp');
+      return `<button type="button" class="ee-board-unit p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}" aria-label="${isCore ? 'Remove' : 'Include'} ${escAttr(u)}">${renderChampIconHTML(u, info.c, {
         setNum: 19,
         size: 'lg',
         isCore,
@@ -240,7 +244,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         tip: true,
         tipRole: 'fcboard',
         tipExtra: extraParts.join(' · '),
-      });
+      })}</button>`;
     }).join('');
 
     // Emblem holder assignment bar
@@ -428,6 +432,15 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       if (typeof ctx.switchTab === 'function') ctx.switchTab('smeech');
     });
 
+    document.getElementById('eeClearUnitsBtn').addEventListener('click', () => {
+      hideTip();
+      st.locked = [];
+      st.query = '';
+      const searchEl = document.getElementById('eeUnitSearch');
+      if (searchEl) searchEl.value = '';
+      render();
+    });
+
     document.getElementById('eeToggleUnitPicker').addEventListener('click', () => {
       st.showUnitPicker = !st.showUnitPicker;
       render();
@@ -466,19 +479,26 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     const q = st.query.trim().toLowerCase();
     const wrapEl = document.getElementById('eeUnitPickerWrap');
     const toggleBtn = document.getElementById('eeToggleUnitPicker');
+    const clearUnitsBtn = document.getElementById('eeClearUnitsBtn');
     const pickerEl = document.getElementById('eeUnitPicker');
     const lockedCountEl = document.getElementById('eeLockedCount');
     const lockedTrayEl = document.getElementById('eeLockedTray');
 
-    toggleBtn.textContent = st.showUnitPicker ? 'Hide Core Picker' : 'Show Core Picker';
+    toggleBtn.textContent = st.showUnitPicker ? 'Hide Units' : 'Show Units';
     wrapEl.classList.toggle('hidden', !st.showUnitPicker);
 
-    lockedCountEl.textContent = `${st.locked.length} locked`;
+    lockedCountEl.textContent = `${st.locked.length} selected`;
     lockedCountEl.classList.toggle('hidden', st.locked.length === 0);
+    clearUnitsBtn.classList.toggle('hidden', st.locked.length === 0);
 
     if (st.locked.length > 0) {
       lockedTrayEl.classList.remove('hidden');
-      lockedTrayEl.innerHTML = st.locked.map((u) => {
+      const sortedLocked = [...st.locked].sort((a, b) => {
+        const ca = (data.champs[a] || { c: 1 }).c;
+        const cb = (data.champs[b] || { c: 1 }).c;
+        return ca !== cb ? ca - cb : a.localeCompare(b);
+      });
+      lockedTrayEl.innerHTML = sortedLocked.map((u) => {
         const info = data.champs[u] || { c: 4, t: [] };
         return `<span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full border border-[#c94bb3]/40 bg-[#c94bb3]/10 text-[var(--foreground)]">
           ${renderChampIconHTML(u, info.c, { setNum: 19, size: 'xs', isCore: true, tip: true })}
@@ -500,33 +520,30 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
 
     if (!st.showUnitPicker) return;
 
-    const pool = solver.poolNames;
-    const fiveCosts = pool.filter((u) => data.champs[u].c >= 5).sort((a, b) => a.localeCompare(b));
-    const rows = [
-      { label: '4c Carries', color: COST_COLORS[4], list: data.fourCarries.filter((u) => pool.includes(u)) },
-      { label: '4c Tanks', color: COST_COLORS[4], list: data.fourTanks.filter((u) => pool.includes(u)) },
-      { label: '5-Costs', color: COST_COLORS[5], list: fiveCosts },
+    const buckets = [
+      { cost: 1, label: '1-Cost', color: COST_COLORS[1], list: [] },
+      { cost: 2, label: '2-Cost', color: COST_COLORS[2], list: [] },
+      { cost: 3, label: '3-Cost', color: COST_COLORS[3], list: [] },
+      { cost: 4, label: '4-Cost', color: COST_COLORS[4], list: [] },
+      { cost: 5, label: '5-Cost', color: COST_COLORS[5], list: [] },
     ];
-    if (q) {
-      const lowMatches = pool
-        .filter((u) => data.champs[u].c <= 3)
-        .filter((u) => u.toLowerCase().includes(q) || data.champs[u].t.some((t) => t.toLowerCase().includes(q)))
-        .sort((a, b) => (data.champs[b].c - data.champs[a].c) || a.localeCompare(b));
-      if (lowMatches.length) {
-        rows.push({ label: '1–3c Match', color: COST_COLORS[3], list: lowMatches });
-      }
+    for (const u of solver.poolNames) {
+      const c = data.champs[u].c;
+      buckets[c <= 4 ? c - 1 : 4].list.push(u);
     }
+    for (const b of buckets) b.list.sort((a, bName) => a.localeCompare(bName));
 
-    pickerEl.innerHTML = rows.map((row) => {
+    pickerEl.innerHTML = buckets.map((row) => {
+      const selInRow = row.list.filter((u) => lockedSet.has(u)).length;
       const tiles = row.list.map((u) => {
         const info = data.champs[u];
         const isSel = lockedSet.has(u);
         const matchesEmb = embSet.size > 0 && info.t.some((t) => embSet.has(t));
         const matchesQuery = !q || u.toLowerCase().includes(q) || info.t.some((t) => t.toLowerCase().includes(q));
-        let tipExtra = isSel ? 'Locked core (click to remove)' : 'Click to lock onto every board';
+        let tipExtra = isSel ? 'Selected for comp (click to remove)' : 'Click to include in every comp';
         if (!isSel && matchesEmb) {
           const hit = info.t.filter((t) => embSet.has(t)).join(', ');
-          tipExtra = `Matches starting emblem: ${hit}`;
+          tipExtra = `Matches starting emblem: ${hit} · click to include`;
         }
         return `<button type="button" class="eepick-unit p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}">${renderChampIconHTML(u, info.c, {
           setNum: 19,
@@ -543,7 +560,10 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         })}</button>`;
       }).join('');
       return `<div class="flex flex-wrap items-center gap-2 py-0.5">
-        <span class="w-20 text-[11px] font-semibold shrink-0 whitespace-nowrap" style="color:${row.color}">${row.label}</span>
+        <span class="w-20 text-[11px] font-semibold shrink-0 whitespace-nowrap flex items-center gap-1" style="color:${row.color}">
+          <span>${row.label}</span>
+          ${selInRow > 0 ? `<span class="font-mono text-[10px] px-1 rounded bg-[#c94bb3]/15 text-[#9c2889] dark:text-[#eba0de]">${selInRow}</span>` : ''}
+        </span>
         <div class="flex flex-wrap gap-1.5 flex-1">${tiles}</div>
       </div>`;
     }).join('');
@@ -770,13 +790,19 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
           render();
         });
       });
+      resEl.querySelectorAll('.ee-board-unit').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          hideTip();
+          toggleLockedUnit(btn.dataset.champ);
+        });
+      });
       return;
     }
 
     const comps = getSolvedCached(st.emblems, st.locked, { level: solveLevel, styleFilter: st.style, quick: false });
     const sortedComps = [...comps].sort(sortComps);
 
-    const embHeader = st.emblems.length ? `${st.emblems.length}/3 emblems` : `${st.locked.length} core locked`;
+    const embHeader = st.emblems.length ? `${st.emblems.length}/3 emblems` : `${st.locked.length} ${st.locked.length === 1 ? 'unit' : 'units'} selected`;
     badge.textContent = `${embHeader} · ${sortedComps.length} ${sortedComps.length === 1 ? 'comp' : 'comps'}`;
     badge.style.borderColor = '#d99b1e';
 
@@ -792,7 +818,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       : (st.mode === 'both' ? 'Level 8 Rolldown → Level 9 Cap Upgrade' : 'Level 8 (0–2× synergy 5c)');
     const titleLabel = [
       st.emblems.length ? st.emblems.join(' + ') : '',
-      st.locked.length ? `Locked: ${st.locked.join(', ')}` : '',
+      st.locked.length ? `Units: ${st.locked.join(', ')}` : '',
     ].filter(Boolean).join(' · ');
     const gridCls = st.mode === 'both' ? 'space-y-3' : 'grid grid-cols-1 xl:grid-cols-2 gap-3';
 
@@ -805,6 +831,13 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         ${sortedComps.map((c) => renderCompCardHTML(c, st.locked, { mode: st.mode })).join('')}
       </div>
     </div>`;
+
+    resEl.querySelectorAll('.ee-board-unit').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hideTip();
+        toggleLockedUnit(btn.dataset.champ);
+      });
+    });
   }
 
   return { render };

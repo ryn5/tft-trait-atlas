@@ -81,7 +81,7 @@ export const state = {
     style: 'all', // 'all' | 'trifecta' | 'vertical' | 'pivot2' | 'smeech' | 'clean'
     sort: 'score', // 'score' | 'emblems' | 'traits' | 'dead'
     query: '', // champion picker search query
-    showUnitPicker: false, // collapsible/expandable core unit picker
+    showUnitPicker: true, // full-roster unit picker open by default
   },
 };
 

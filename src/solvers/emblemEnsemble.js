@@ -1327,7 +1327,9 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     if (cleanEmblems.length === 0 && lockedArr.length === 0) return [];
 
     const effLevel = Math.max(level, lockedArr.length);
-    const max5c = effLevel >= 9 ? 4 : 2;
+    let locked5c = 0;
+    for (let i = 0; i < lockedArr.length; i++) if (uCost[lockedArr[i]] >= 5) locked5c++;
+    const max5c = Math.max(effLevel >= 9 ? 4 : 2, locked5c);
 
     if (lockedArr.length >= effLevel) {
       const exact = hydrateResult(lockedArr, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, effLevel, max5c, 'trifecta', fullEmbInfo);
