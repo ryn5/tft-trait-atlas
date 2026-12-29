@@ -310,15 +310,6 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
   function renderBoardBlockHTML(comp, coreSet, opts = {}) {
     const { isLv9Upgrade = false, addedSet = null } = opts;
     const pc = comp.pc;
-    const pcInfo = data.champs[pc] || { c: 4 };
-    const levelBadge = comp.level > 9
-      ? `Lv ${comp.level} (${comp.board.length} units)`
-      : (comp.level === 9
-        ? 'Lv 9 Cap'
-        : (comp.n5c > 0 ? 'Lv 8 · +5c' : 'Lv 8 · 1–4c'));
-    const levelBadgeCls = comp.level >= 9
-      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-      : (comp.n5c > 0 ? 'bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/30' : 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)]');
 
     const champsHTML = comp.board.map((u) => {
       const info = data.champs[u] || { c: 1 };
@@ -393,18 +384,6 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
           return `<span class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${ulCls}">Unlock ${uDisplay}: ${escAttr(info.cond)}</span>`;
         }).join(' ');
 
-    const carryHTML = pc
-      ? `<span class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">Carry: ${renderChampIconHTML(pc, pcInfo.c, { setNum: 19, size: 'xs', isCore: coreSet.has(pc), interactive: true, tip: true, tipExtra: 'Primary Carry' })}</span>`
-      : '';
-
-    const embUsedBadge = comp.emblemsTotal > 0
-      ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${comp.emblemsUsed === comp.emblemsTotal ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/35'}">${comp.emblemsUsed}/${comp.emblemsTotal} Emblems</span>`
-      : '';
-
-    const smeechBadge = comp.smeechReady
-      ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/35" title="Activates ${comp.smeechTraits} non-unique traits — unlocks Smeech!">Smeech Ready (${comp.smeechTraits})</span>`
-      : '';
-
     const unmetBadge = (comp.targetsMet === false && comp.unmetTargets && comp.unmetTargets.length > 0)
       ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium border bg-amber-500/12 text-amber-800 dark:text-amber-200 border-amber-500/45" title="Could not hit all target breakpoints simultaneously at Lv ${comp.level}">Closest: ${escAttr(comp.unmetTargets.map((u) => `${u.trait} ${u.got}/${u.target}`).join(', '))}</span>`
       : '';
@@ -421,17 +400,11 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
 
     return `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-help ${levelBadgeCls}" data-tip-kind="eeTag" data-tip-key="${levelBadge}">${levelBadge}</span>
-          ${embUsedBadge}
-          ${smeechBadge}
-          ${unmetBadge}
-          ${carryHTML}
-        </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--muted-foreground)]">
-          <span title="Unified board quality score, active non-unique traits, and unactivated natural trait slots">Score ${comp.score.toFixed(1)} · ${comp.nAct} traits · ${comp.dead} dead</span>
-          ${copyCodeBtnHTML}
+          <span title="Unified board quality score and active non-unique traits">Score ${comp.score.toFixed(1)} · ${comp.nAct} traits</span>
+          ${unmetBadge}
         </div>
+        ${copyCodeBtnHTML}
       </div>
       <div class="flex flex-wrap gap-2.5 pt-1">${champsHTML}</div>
       ${traitRowsHTML}
