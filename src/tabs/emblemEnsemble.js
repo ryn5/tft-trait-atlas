@@ -26,14 +26,14 @@ const EE_TEMPLATE = `
         <div class="flex flex-wrap items-center gap-2">
           <span id="eeTitleIcon" class="inline-flex items-center"></span>
           <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold text-gray-900" style="background:#d99b1e">Set 19: Prismatic Tour</span>
-          <h2 class="text-sm sm:text-base font-semibold tracking-tight">3 Emblem Encounter Comp Builder</h2>
+          <h2 class="text-sm sm:text-base font-semibold tracking-tight">Trait Tree Solver</h2>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] max-w-3xl">
-          <strong>3 Emblem Encounter</strong> starts your game with <strong>3 random emblems</strong> from Smeech. Pick your starting emblems below—and optionally lock any carries or tanks you want to play around—to solve <strong>Level 8</strong> &amp; <strong>Level 9</strong> boards with deep verticals, 2-of-3 pivots, and Smeech 9-trait lines.
+          <strong>Trait Tree Solver</strong> builds boards around <strong>up to 3 starting emblems</strong>. Pick your emblems below—and optionally lock any carries or tanks you want to play around—to solve <strong>Level 8</strong> &amp; <strong>Level 9</strong> boards with deep verticals, 2-of-3 pivots, and Smeech 9-trait lines.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" id="eeRandomBtn" class="px-2.5 py-1 rounded-md border border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-medium transition-colors" title="Simulate a random 3 Emblem Encounter start">Roll 3 Random</button>
+        <button type="button" id="eeRandomBtn" class="px-2.5 py-1 rounded-md border border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-medium transition-colors" title="Simulate a random 3-emblem Trait Tree start">Roll 3 Random</button>
         <button type="button" id="eeToSmeechBtn" class="hidden px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-amber-500 text-xs font-medium text-[var(--foreground)] transition-colors">Open in Smeech Solver →</button>
         <span id="eeMatchBadge" class="text-xs font-mono px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)]">0/3 emblems</span>
         <button type="button" id="eeClearBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:border-[var(--primary)] hidden">Clear All</button>
@@ -661,7 +661,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         setNum: 19,
         size: 'sm',
         tip: true,
-        tipExtra: '3 Emblem Encounter: Smeech starts your game with 3 random emblems',
+        tipExtra: 'Trait Tree Solver: build around up to 3 starting emblems',
       });
     }
 

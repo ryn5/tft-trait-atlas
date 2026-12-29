@@ -74,6 +74,6 @@ export const EE_TAG_DESC = {
   '0 Extra Unlocks': 'Adds zero extra Set 19 Unlock units beyond any champions you locked for a straightforward Stage 4-2 rolldown.',
   'Lv 8 · 1–4c': 'Pure 1–4c Level 8 rolldown board—no 5-cost hits required to stabilize on Stage 4-2.',
   'Lv 8 · +5c': 'Level 8 board including 1–2 five-cost units that provide active trait synergies.',
-  'Lv 9 Cap': 'Full Level 9 late-game cap layering 5-cost legendaries onto your 3 Emblem Encounter board.',
+  'Lv 9 Cap': 'Full Level 9 late-game cap layering 5-cost legendaries onto your Trait Tree Solver board.',
 };
 
