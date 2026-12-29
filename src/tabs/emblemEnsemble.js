@@ -151,17 +151,31 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
   function getActiveTargets() {
     pruneTargets();
     const out = {};
-    for (const [k, v] of Object.entries(st.targetBps)) {
-      if (Number.isFinite(Number(v)) && Number(v) >= 0) out[k] = Number(v);
+    for (const [k, raw] of Object.entries(st.targetBps)) {
+      const list = Array.isArray(raw) ? raw : [raw];
+      const clean = [...new Set(list.map(Number).filter((v) => Number.isFinite(v) && v >= 0))].sort((a, b) => a - b);
+      if (clean.length > 0) out[k] = clean;
     }
     return out;
   }
 
-  function setTargetBp(trait, bpVal) {
-    if (bpVal === null || st.targetBps[trait] === bpVal) {
+  function toggleTargetBp(trait, bpVal) {
+    if (bpVal === null) {
+      delete st.targetBps[trait];
+      render();
+      return;
+    }
+    const prev = Array.isArray(st.targetBps[trait])
+      ? st.targetBps[trait].slice()
+      : (Number.isFinite(Number(st.targetBps[trait])) ? [Number(st.targetBps[trait])] : []);
+    const idx = prev.indexOf(bpVal);
+    if (idx >= 0) prev.splice(idx, 1);
+    else prev.push(bpVal);
+    if (prev.length === 0) {
       delete st.targetBps[trait];
     } else {
-      st.targetBps[trait] = bpVal;
+      prev.sort((a, b) => a - b);
+      st.targetBps[trait] = prev;
     }
     render();
   }
@@ -170,7 +184,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     const targetKey = opts.targetBps
       ? Object.entries(opts.targetBps)
           .sort((a, b) => a[0].localeCompare(b[0]))
-          .map(([k, v]) => `${k}:${v}`)
+          .map(([k, v]) => `${k}:${Array.isArray(v) ? v.join('/') : v}`)
           .join(',')
       : '';
     const key = [
@@ -331,7 +345,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     const activeTargets = getActiveTargets();
     const renderTraitPill = ({ t, bp, cnt, minBp, isSing, isSplash1, isDead, embCnt }) => {
       const fromEmb = embCnt > 0 || embSet.has(t);
-      const targetHit = !isDead && bp > 0 && activeTargets[t] === bp;
+      const targetHit = !isDead && bp > 0 && Array.isArray(activeTargets[t]) && activeTargets[t].includes(bp);
       if (isDead) {
         const need = Math.max(1, (minBp || 2) - cnt);
         const cls = fromEmb
@@ -701,7 +715,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       },
     });
 
-    // Render Target Breakpoints Bar (optional per-emblem target breakpoint selector)
+    // Render Target Breakpoints Bar (independent multi-select union toggles per emblem)
     const targetsEl = document.getElementById('eeTargetsBar');
     if (st.emblems.length > 0) {
       const uniqueEmbs = [];
@@ -712,34 +726,36 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         const embCnt = embCounts[trait] || 1;
         const bps = (data.traits[trait] && data.traits[trait].bp) || [];
         const maxReach = solver.getTraitMaxCount(trait, embCnt, effSolveLevel);
-        const hasSel = Object.prototype.hasOwnProperty.call(activeTargets, trait);
-        const curVal = hasSel ? activeTargets[trait] : null;
+        const selList = activeTargets[trait] || [];
+        const isAny = selList.length === 0;
 
-        const anyCls = curVal === null
+        const anyCls = isAny
           ? 'bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)] font-semibold'
           : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-amber-500 hover:text-[var(--foreground)]';
+
+        const zeroAct = selList.includes(0);
+        const zeroCls = zeroAct
+          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/55 font-semibold shadow-sm'
+          : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-rose-500/60 hover:text-rose-700 dark:hover:text-rose-300';
+
         const bpBtns = bps.map((bp) => {
-          const unreachable = bp > maxReach;
+          const isAct = selList.includes(bp);
+          const unreachable = bp > maxReach && !isAct;
           if (unreachable) {
             return `<button type="button" disabled class="px-2 py-0.5 rounded border text-[11px] font-mono bg-[var(--background)]/50 text-[var(--muted-foreground)] border-[var(--border)] opacity-40 cursor-not-allowed" title="Requires ${bp} units (max ${maxReach} at Lv ${effSolveLevel})">${bp}</button>`;
           }
-          const isAct = curVal === bp;
           const cls = isAct
             ? 'bg-amber-500 text-gray-950 border-amber-500 font-semibold shadow-sm'
             : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-amber-500';
-          return `<button type="button" class="ee-bp-btn px-2 py-0.5 rounded border text-[11px] font-mono transition-colors ${cls}" data-trait="${escAttr(trait)}" data-bp="${bp}" aria-pressed="${isAct}" title="${isAct ? `Target locked to ${bp} ${trait} (click to clear)` : `Target ${bp} ${trait}`}">${bp}</button>`;
+          return `<button type="button" class="ee-bp-btn px-2 py-0.5 rounded border text-[11px] font-mono transition-colors ${cls}" data-trait="${escAttr(trait)}" data-bp="${bp}" aria-pressed="${isAct}" title="${isAct ? `${bp} ${trait} enabled (click to toggle off)` : `Toggle ${bp} ${trait} (union)`}">${bp}</button>`;
         }).join('');
-        const skipAct = curVal === 0;
-        const skipCls = skipAct
-          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/55 font-semibold'
-          : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-rose-500/60 hover:text-rose-700 dark:hover:text-rose-300';
         const cntTag = embCnt > 1 ? `<span class="text-[10px] font-mono text-amber-700 dark:text-amber-300">×${embCnt}</span>` : '';
 
         return `<div class="inline-flex flex-wrap items-center gap-1 px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]/70">
           <span class="font-semibold text-[var(--foreground)] mr-0.5 cursor-help" data-tip-kind="emblem" data-tip-key="${escAttr(trait)}">${escAttr(trait)}${cntTag}:</span>
-          <button type="button" class="ee-bp-btn px-1.5 py-0.5 rounded border text-[11px] transition-colors ${anyCls}" data-trait="${escAttr(trait)}" data-bp="any" aria-pressed="${curVal === null}" title="Let solver pick any breakpoint for ${escAttr(trait)}">Any</button>
+          <button type="button" class="ee-bp-btn px-1.5 py-0.5 rounded border text-[11px] transition-colors ${anyCls}" data-trait="${escAttr(trait)}" data-bp="any" aria-pressed="${isAny}" title="Allow any breakpoint for ${escAttr(trait)} (clears toggles)">Any</button>
+          <button type="button" class="ee-bp-btn px-2 py-0.5 rounded border text-[11px] font-mono transition-colors ${zeroCls}" data-trait="${escAttr(trait)}" data-bp="0" aria-pressed="${zeroAct}" title="${zeroAct ? `0 (drop/skip ${trait} Emblem) enabled (click to toggle off)` : `Toggle 0 (drop/skip ${trait} Emblem)`}">0</button>
           ${bpBtns}
-          <button type="button" class="ee-bp-btn px-1.5 py-0.5 rounded border text-[11px] transition-colors ${skipCls}" data-trait="${escAttr(trait)}" data-bp="0" aria-pressed="${skipAct}" title="Drop / reforge ${escAttr(trait)} Emblem">Skip</button>
         </div>`;
       }).join('');
 
@@ -748,12 +764,12 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         : '';
 
       targetsEl.classList.remove('hidden');
-      targetsEl.innerHTML = `<span class="text-[var(--muted-foreground)] font-medium shrink-0">Target Breakpoints <span class="opacity-75 font-normal">(optional)</span>:</span>${groupHTML}${resetBtn}`;
+      targetsEl.innerHTML = `<span class="text-[var(--muted-foreground)] font-medium shrink-0">Target Breakpoints <span class="opacity-75 font-normal">(toggle 1+ per trait)</span>:</span>${groupHTML}${resetBtn}`;
       targetsEl.querySelectorAll('.ee-bp-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           hideTip();
           const raw = btn.dataset.bp;
-          setTargetBp(btn.dataset.trait, raw === 'any' ? null : Number(raw));
+          toggleTargetBp(btn.dataset.trait, raw === 'any' ? null : Number(raw));
         });
       });
       const resetEl = document.getElementById('eeResetTargetsBtn');
@@ -927,9 +943,10 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       ? 'Level 9 Cap (+5c legendaries)'
       : (st.mode === 'both' ? 'Level 8 Rolldown → Level 9 Cap Upgrade' : 'Level 8 (0–2× synergy 5c)');
     const formatEmblemLabel = (trait) => {
-      if (!Object.prototype.hasOwnProperty.call(activeTargets, trait)) return trait;
-      const val = activeTargets[trait];
-      return val === 0 ? `Skip ${trait}` : `${val} ${trait}`;
+      const vals = activeTargets[trait];
+      if (!Array.isArray(vals) || vals.length === 0) return trait;
+      if (vals.length === 1 && vals[0] === 0) return `Skip ${trait}`;
+      return `${vals.join('/')} ${trait}`;
     };
     const seenTitleTraits = new Set();
     const embTitleParts = [];
@@ -944,8 +961,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       st.locked.length ? `Units: ${st.locked.join(', ')}` : '',
     ].filter(Boolean).join(' · ');
 
-    const hasPosTarget = Object.values(activeTargets).some((v) => v > 0);
-    const anyTargetMiss = hasPosTarget && sortedComps.every((c) => !c.targetsMet);
+    const anyTargetMiss = activeTargetKeys.length > 0 && sortedComps.every((c) => !c.targetsMet);
     const relaxedBannerHTML = anyTargetMiss
       ? `<div class="px-3 py-2 rounded-lg border border-amber-500/45 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
           <span><strong>Closest matches shown:</strong> Could not hit every selected breakpoint simultaneously at <strong>Lv ${effSolveLevel}</strong>. Try switching to <strong>Lv 9 Cap</strong> or relaxing one target breakpoint.</span>

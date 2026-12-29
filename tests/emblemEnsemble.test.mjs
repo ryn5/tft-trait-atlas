@@ -347,6 +347,100 @@ test('S19_TRAIT_BP_BONUS covers every Set 19 trait with Patch 19.2 spike curves 
   assert.ok(swiftRes.some((c) => c.tr.some((x) => x[0] === 'Swiftstriker' && x[1] >= 4)), 'Expected solver to pursue 4/5 Swiftstriker power spikes');
 });
 
+test('supports multi-select union target breakpoints (e.g. 2/6, 0/2/4, multi-trait, and Heartsteel 0/3/7)', () => {
+  const embs = ['Swiftstriker', 'Frontman', 'Classical'];
+  const getBp = (comp, trait) => {
+    const hit = comp.tr.find((x) => x[0] === trait);
+    return hit ? hit[1] : 0;
+  };
+
+  // Frontman [2, 6]: only 2 or 6 allowed (never 4 or 0), and BOTH 2 and 6 represented
+  const union26 = solver.solve(embs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Frontman: [2, 6] },
+  });
+  assert.ok(union26.length >= 2);
+  const fm26Bps = new Set();
+  for (const comp of union26) {
+    assertValidBoard(comp, embs, [], 8);
+    assert.equal(comp.targetsMet, true);
+    const bp = getBp(comp, 'Frontman');
+    assert.ok(bp === 2 || bp === 6, `Expected Frontman bp in {2, 6}, got ${bp}`);
+    fm26Bps.add(bp);
+  }
+  assert.ok(fm26Bps.has(2), 'Expected union to include a 2 Frontman option');
+  assert.ok(fm26Bps.has(6), 'Expected union to include a 6 Frontman option');
+
+  // Frontman [0, 2, 4]: only 0, 2, or 4 allowed (never 6), and all 3 represented
+  const union024 = solver.solve(embs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Frontman: [0, 2, 4] },
+  });
+  assert.ok(union024.length >= 3);
+  const fm024Bps = new Set();
+  for (const comp of union024) {
+    assertValidBoard(comp, embs, [], 8);
+    assert.equal(comp.targetsMet, true);
+    const bp = getBp(comp, 'Frontman');
+    assert.ok(bp === 0 || bp === 2 || bp === 4, `Expected Frontman bp in {0, 2, 4}, got ${bp}`);
+    fm024Bps.add(bp);
+    if (bp === 0) {
+      const fmPlan = comp.emblemPlan.find((e) => e.trait === 'Frontman');
+      assert.equal(fmPlan.active, false, '0 Frontman board should mark Frontman emblem inactive');
+    }
+  }
+  assert.ok(fm024Bps.has(0), 'Expected union to include a 0 Frontman option');
+  assert.ok(fm024Bps.has(2), 'Expected union to include a 2 Frontman option');
+  assert.ok(fm024Bps.has(4), 'Expected union to include a 4 Frontman option');
+
+  // Multi-trait union: Classical [2, 6] + Frontman [2, 4]
+  const multiUnion = solver.solve(embs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Classical: [2, 6], Frontman: [2, 4] },
+  });
+  assert.ok(multiUnion.length >= 2);
+  const clBps = new Set();
+  const fmBps = new Set();
+  for (const comp of multiUnion) {
+    assertValidBoard(comp, embs, [], 8);
+    assert.equal(comp.targetsMet, true);
+    const cl = getBp(comp, 'Classical');
+    const fm = getBp(comp, 'Frontman');
+    assert.ok(cl === 2 || cl === 6, `Expected Classical bp in {2, 6}, got ${cl}`);
+    assert.ok(fm === 2 || fm === 4, `Expected Frontman bp in {2, 4}, got ${fm}`);
+    clBps.add(cl);
+    fmBps.add(fm);
+  }
+  assert.ok(clBps.has(2) && clBps.has(6), `Expected both 2 and 6 Classical in union, got ${[...clBps]}`);
+  assert.ok(fmBps.has(2) && fmBps.has(4), `Expected both 2 and 4 Frontman in union, got ${[...fmBps]}`);
+
+  // Heartsteel [0, 3, 7]: 0 cleanly drops Heartsteel emblem despite 1-piece splash trait
+  const hsEmbs = ['Heartsteel', 'Frontman', 'Classical'];
+  const hsUnion = solver.solve(hsEmbs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Heartsteel: [0, 3, 7] },
+  });
+  assert.ok(hsUnion.length >= 2);
+  const hsBps = new Set();
+  for (const comp of hsUnion) {
+    assertValidBoard(comp, hsEmbs, [], 8);
+    assert.equal(comp.targetsMet, true);
+    const bp = getBp(comp, 'Heartsteel');
+    assert.ok(bp === 0 || bp === 3 || bp === 7, `Expected Heartsteel bp in {0, 3, 7}, got ${bp}`);
+    hsBps.add(bp);
+    if (bp === 0) {
+      const hsPlan = comp.emblemPlan.find((e) => e.trait === 'Heartsteel');
+      assert.equal(hsPlan.active, false, '0 Heartsteel board should drop Heartsteel emblem');
+    }
+  }
+  assert.ok(hsBps.has(0), 'Expected 0 Heartsteel branch in union');
+  assert.ok(hsBps.has(3), 'Expected 3 Heartsteel branch in union');
+});
+
 
 
 

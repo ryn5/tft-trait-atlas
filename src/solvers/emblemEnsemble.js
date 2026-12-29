@@ -193,28 +193,53 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     return { counts, activeIds, total: activeIds.reduce((s, tid) => s + counts[tid], 0) };
   }
 
-  function buildTargetArray(targetBps, fullEmbInfo) {
-    const arr = new Int8Array(T);
-    arr.fill(-1);
+  function buildTargetSpec(targetBps, fullEmbInfo) {
+    const mask = new Int32Array(T);
+    const minPos = new Int8Array(T);
+    const maxBp = new Int8Array(T);
+    maxBp.fill(-1);
+    const skipOnly = new Uint8Array(T);
+    const allowsZero = new Uint8Array(T);
+    const allowed = new Array(T).fill(null);
+    const constrainedIds = [];
     let hasAny = false;
     let hasPositive = false;
+    let hasMulti = false;
+
     if (targetBps && typeof targetBps === 'object') {
       for (const [tName, rawVal] of Object.entries(targetBps)) {
         const tid = traitToId.get(tName);
         if (tid === undefined || tid >= T) continue;
         if (fullEmbInfo.counts[tid] <= 0) continue;
-        const val = Number(rawVal);
-        if (val === 0) {
-          arr[tid] = 0;
-          hasAny = true;
-        } else if (Number.isFinite(val) && val > 0 && tBps[tid].includes(val)) {
-          arr[tid] = val;
-          hasAny = true;
-          hasPositive = true;
+
+        const rawList = Array.isArray(rawVal) ? rawVal : [rawVal];
+        const vals = [];
+        for (const item of rawList) {
+          if (item === null || item === undefined || item === '') continue;
+          const v = Number(item);
+          if (!Number.isFinite(v)) continue;
+          if ((v === 0 || (v > 0 && tBps[tid].includes(v))) && !vals.includes(v)) {
+            vals.push(v);
+          }
         }
+        if (vals.length === 0) continue;
+        vals.sort((a, b) => a - b);
+
+        let m = 0;
+        for (const v of vals) m |= (1 << v);
+        mask[tid] = m;
+        allowed[tid] = vals;
+        allowsZero[tid] = vals.includes(0) ? 1 : 0;
+        skipOnly[tid] = (vals.length === 1 && vals[0] === 0) ? 1 : 0;
+        maxBp[tid] = vals[vals.length - 1];
+        minPos[tid] = allowsZero[tid] ? 0 : vals[0];
+        constrainedIds.push(tid);
+        hasAny = true;
+        if (maxBp[tid] > 0) hasPositive = true;
+        if (vals.length >= 2) hasMulti = true;
       }
     }
-    return { arr, hasAny, hasPositive };
+    return { mask, minPos, maxBp, skipOnly, allowsZero, allowed, constrainedIds, hasAny, hasPositive, hasMulti };
   }
 
   /**
@@ -224,7 +249,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
    *  2 = pivot2   (Optimized for a 2-emblem subset)
    *  3 = smeech   (9+ active non-unique traits for Smeech unlock)
    */
-  function scoreFast(board, mask, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, isPartial, relaxed = false, targetArr = null) {
+  function scoreFast(board, mask, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, isPartial, relaxed = false, targetSpec = null) {
     const len = board.length;
     const embCounts = embInfo.counts;
     const embIds = embInfo.activeIds;
@@ -451,29 +476,52 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       }
     }
 
-    // Explicit user-selected emblem target breakpoints
-    if (targetArr) {
+    // Explicit user-selected emblem target breakpoints (supports multi-toggle union per trait)
+    if (targetSpec && targetSpec.hasAny) {
       const rem = level - len;
-      for (let e = 0; e < embIds.length; e++) {
-        const tid = embIds[e];
-        const want = targetArr[tid];
-        if (want <= 0) continue;
+      const cIds = targetSpec.constrainedIds;
+      for (let i = 0; i < cIds.length; i++) {
+        const tid = cIds[i];
+        const tMask = targetSpec.mask[tid];
+        if (tMask === 0) continue;
+        const allowedVals = targetSpec.allowed[tid];
+        const maxWant = targetSpec.maxBp[tid];
         const have = tc[tid];
         const bp = tBpHit[tid];
+        const isAllowed = (tMask & (1 << bp)) !== 0;
+
         if (isPartial) {
-          const need = want - have;
-          if (!relaxed && need > rem) return -1e9;
           const akaliFlex = hasAkali && (tid === T_KDA || tid === T_TD);
-          if (!relaxed && !akaliFlex && bp > want) return -1e9;
-          const progress = have < want ? have : want;
-          score += progress * 24.0;
-          if (bp === want) score += 26.0;
-          else if (bp > want) score -= (bp - want) * 28.0;
-          else if (have > want) score -= (have - want) * 3.0;
-        } else if (bp !== want) {
+          if (!relaxed && !akaliFlex && bp > maxWant) return -1e9;
+          let nextTarget = -1;
+          for (let k = 0; k < allowedVals.length; k++) {
+            if (allowedVals[k] >= bp && allowedVals[k] >= have) {
+              nextTarget = allowedVals[k];
+              break;
+            }
+          }
+          if (!isAllowed) {
+            if (!relaxed && !akaliFlex) {
+              if (nextTarget < 0 || (nextTarget - have) > rem) return -1e9;
+            }
+            if (nextTarget > 0) {
+              score += Math.min(have, nextTarget) * 20.0;
+            }
+          } else if (bp > 0) {
+            score += bp * 12.0 + 24.0;
+          } else if (nextTarget > 0) {
+            // Currently at allowed 0, still reward progress toward positive allowed options
+            score += Math.min(have, nextTarget) * 8.0;
+          }
+        } else if (!isAllowed) {
           if (!relaxed) return -1e9;
-          if (have < want) score -= (want - have) * 85.0 + 45.0;
-          else score -= (bp - want) * 28.0 + 18.0;
+          let minDist = 99;
+          for (let k = 0; k < allowedVals.length; k++) {
+            const v = allowedVals[k];
+            const dist = v === 0 ? tcNat[tid] : Math.abs(v - have);
+            if (dist < minDist) minDist = dist;
+          }
+          score -= minDist * 75.0 + 45.0;
         } else {
           score += 36.0;
         }
@@ -497,7 +545,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
             if (tIsFront[t] && !hasFrontTrait) score += 3.5;
           }
         }
-        if (styleCode === 1 && hasEmb && tMaxBp[t] >= 4 && cnt >= 2 && (!targetArr || targetArr[t] <= 0)) {
+        if (styleCode === 1 && hasEmb && tMaxBp[t] >= 4 && cnt >= 2 && (!targetSpec || targetSpec.mask[t] === 0)) {
           score += cnt * 5.5;
         }
       }
@@ -763,7 +811,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     return s;
   }
 
-  function assignEmblemHolders(board, fullEmblems, akaliTrait, pcName, naturalCounts, totalCounts, bpByTrait, smeechMode, targetArr = null) {
+  function assignEmblemHolders(board, fullEmblems, akaliTrait, pcName, naturalCounts, totalCounts, bpByTrait, smeechMode, targetSpec = null, scoreEmbInfo = null) {
     const heldByUnit = new Map();
     const heldTraitsByUnit = new Map();
     const plan = [];
@@ -772,8 +820,13 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     const indexed = fullEmblems.map((trait, idx) => {
       const tid = traitToId.get(trait);
       const bp = tid !== undefined && tid < T ? bpByTrait[tid] : 0;
-      const skipped = Boolean(targetArr && tid !== undefined && tid < T && targetArr[tid] === 0);
-      const wantsSplash1 = Boolean(targetArr && tid !== undefined && tid < T && targetArr[tid] === 1);
+      const skipped = Boolean(
+        tid !== undefined && tid < T && (
+          (targetSpec && targetSpec.skipOnly[tid])
+          || (scoreEmbInfo && scoreEmbInfo.counts[tid] === 0 && targetSpec && targetSpec.allowsZero[tid])
+        ),
+      );
+      const wantsSplash1 = Boolean(targetSpec && tid !== undefined && tid < T && (targetSpec.mask[tid] & (1 << 1)) !== 0);
       const isSplash1 = tid !== undefined && tid < T && bp === 1 && tIsSplash1[tid];
       const active = !skipped && bp > 0 && (!isSplash1 || smeechMode || wantsSplash1);
       return { trait, tid, bp, active, skipped, idx };
@@ -847,12 +900,12 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     return plan;
   }
 
-  function hydrateResult(board, lockedArr, lockedMask, fullEmbInfo, fullEmblems, level, max5c, tagStyle, activeEmbInfo = fullEmbInfo, targetArr = null, scoreEmbInfo = fullEmbInfo) {
+  function hydrateResult(board, lockedArr, lockedMask, fullEmbInfo, fullEmblems, level, max5c, tagStyle, activeEmbInfo = fullEmbInfo, targetSpec = null, scoreEmbInfo = fullEmbInfo) {
     let mask = 0n;
     for (let i = 0; i < board.length; i++) mask |= uMask[board[i]];
 
     // Compute canonical score using styleCode 0 and non-skipped emblems so every style is comparable on one scale
-    const canonicalScore = scoreFast(board, mask, lockedArr, lockedMask, scoreEmbInfo, level, max5c, false, 0, false, true, targetArr);
+    const canonicalScore = scoreFast(board, mask, lockedArr, lockedMask, scoreEmbInfo, level, max5c, false, 0, false, true, targetSpec);
 
     const active = [];
     const inactive = [];
@@ -967,7 +1020,8 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       totCopy,
       bpCopy,
       tagStyle === 'smeech',
-      targetArr,
+      targetSpec,
+      scoreEmbInfo,
     );
     const emblemsUsed = emblemPlan.filter((e) => e.active).length;
 
@@ -983,14 +1037,20 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     });
 
     const unmetTargets = [];
-    if (targetArr) {
-      for (let e = 0; e < fullEmbInfo.activeIds.length; e++) {
-        const tid = fullEmbInfo.activeIds[e];
-        const want = targetArr[tid];
-        if (want <= 0) continue;
+    if (targetSpec && targetSpec.hasAny) {
+      for (let i = 0; i < targetSpec.constrainedIds.length; i++) {
+        const tid = targetSpec.constrainedIds[i];
+        const tMask = targetSpec.mask[tid];
+        if (tMask === 0) continue;
         const got = bpCopy[tid];
-        if (got !== want) {
-          unmetTargets.push({ trait: coreTraitNames[tid], target: want, got });
+        if ((tMask & (1 << got)) === 0) {
+          const vals = targetSpec.allowed[tid];
+          unmetTargets.push({
+            trait: coreTraitNames[tid],
+            target: vals.join('/'),
+            targets: vals,
+            got,
+          });
         }
       }
     }
@@ -1002,6 +1062,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       mask,
       tr: active,
       deadTr: inactive,
+      bpByTid: bpCopy,
       nAct: nActFull,
       smeechTraits,
       smeechReady: smeechTraits >= 9,
@@ -1082,20 +1143,20 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     return out;
   }
 
-  function runSingleStyle(lockedArr, lockedMask, embInfo, { level, max5c, noExtraUl, styleCode, beamWidth = 16, relaxed = false, targetArr = null }) {
+  function runSingleStyle(lockedArr, lockedMask, embInfo, { level, max5c, noExtraUl, styleCode, beamWidth = 16, relaxed = false, targetSpec = null }) {
     const initBoard = [...lockedArr];
     const initMask = lockedMask;
 
     if (initBoard.length >= level) {
-      const sc = scoreFast(initBoard, initMask, lockedArr, lockedMask, embInfo, initBoard.length, max5c, noExtraUl, styleCode, false, true, targetArr);
+      const sc = scoreFast(initBoard, initMask, lockedArr, lockedMask, embInfo, initBoard.length, max5c, noExtraUl, styleCode, false, true, targetSpec);
       return [{ board: initBoard, mask: initMask, score: sc }];
     }
 
     let beam = [{ board: initBoard, mask: initMask, score: 0 }];
     const seededMasks = new Set([initMask]);
     const seedMaxCost = max5c > 0 ? 5 : 4;
-    const posTargetIds = targetArr
-      ? embInfo.activeIds.filter((tid) => targetArr[tid] > 0)
+    const posTargetIds = (targetSpec && targetSpec.hasPositive)
+      ? embInfo.activeIds.filter((tid) => targetSpec.maxBp[tid] > 0)
       : [];
     const hasPosTargets = posTargetIds.length > 0;
 
@@ -1110,7 +1171,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
         for (let j = 0; j < cts.length; j++) {
           const tid = cts[j];
           if (embInfo.counts[tid] > 0) hitEmb += embInfo.counts[tid];
-          if (targetArr && targetArr[tid] > 0) hitTarget++;
+          if (targetSpec && targetSpec.maxBp[tid] > 0) hitTarget++;
         }
         if (hitEmb === 0 && !(styleCode === 3 && uGlue3[u])) continue;
         const prio = hitTarget * 28 + hitEmb * 20 + uCost[u] * 5 + (uCarry[u] ? 6 : 0) + (uTrueTank[u] ? 6 : 0) + (uGlue3[u] ? 8 : 0);
@@ -1123,7 +1184,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
         if (!seededMasks.has(m)) {
           seededMasks.add(m);
           const sb = [a.u];
-          const sc = scoreFast(sb, m, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, true, relaxed, targetArr);
+          const sc = scoreFast(sb, m, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, true, relaxed, targetSpec);
           if (sc > -1e8) beam.push({ board: sb, mask: m, score: sc });
         }
       }
@@ -1141,8 +1202,8 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       const sortAvailForTrait = (tid, baseMask) => traitUnits[tid]
         .filter((u) => (baseMask & uMask[u]) === 0n && uCost[u] <= seedMaxCost && !(noExtraUl && uHasUl[u]))
         .sort((a, b) => {
-          const ovTA = targetArr ? uCoreTraits[a].reduce((s, x) => s + (x !== tid && targetArr[x] > 0 ? 1 : 0), 0) : 0;
-          const ovTB = targetArr ? uCoreTraits[b].reduce((s, x) => s + (x !== tid && targetArr[x] > 0 ? 1 : 0), 0) : 0;
+          const ovTA = targetSpec ? uCoreTraits[a].reduce((s, x) => s + (x !== tid && targetSpec.maxBp[x] > 0 ? 1 : 0), 0) : 0;
+          const ovTB = targetSpec ? uCoreTraits[b].reduce((s, x) => s + (x !== tid && targetSpec.maxBp[x] > 0 ? 1 : 0), 0) : 0;
           if (ovTB !== ovTA) return ovTB - ovTA;
           const ovA = uCoreTraits[a].reduce((s, x) => s + (embInfo.counts[x] > 0 ? 1 : 0), 0);
           const ovB = uCoreTraits[b].reduce((s, x) => s + (embInfo.counts[x] > 0 ? 1 : 0), 0);
@@ -1154,11 +1215,11 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       for (const tid of traitSet) {
         const bps = tBps[tid];
         const embCnt = embInfo.counts[tid];
-        const explicitTarget = targetArr ? targetArr[tid] : -1;
-        if (explicitTarget === 0) continue;
+        const hasSpec = Boolean(targetSpec && targetSpec.mask[tid] !== 0);
+        if (hasSpec && targetSpec.skipOnly[tid]) continue;
 
-        const targetBpList = explicitTarget > 0
-          ? [explicitTarget]
+        const targetBpList = hasSpec
+          ? targetSpec.allowed[tid].filter((b) => b > 0)
           : bps.filter((b) => {
               if (b <= 1) return false;
               if (embCnt > 0) return styleCode === 1 ? b >= 4 : (b >= 3 && b <= 7);
@@ -1174,7 +1235,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
         }
 
         for (const targetBp of targetBpList) {
-          if (explicitTarget <= 0 && styleCode !== 1 && targetBp > 5 && embCnt === 0) continue;
+          if (!hasSpec && styleCode !== 1 && targetBp > 5 && embCnt === 0) continue;
           const need = targetBp - curHave;
           if (need <= 0 || need > avail.length || initBoard.length + need > level) continue;
           // Ensure at least embCnt non-trait slots remain on final board to hold the emblem(s)
@@ -1193,7 +1254,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
               for (let p = 0; p < need; p++) sm |= uMask[picked[p]];
               if (seededMasks.has(sm)) return;
               const sb = initBoard.concat(picked);
-              const sc = scoreFast(sb, sm, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, !isFullSeed, relaxed, targetArr);
+              const sc = scoreFast(sb, sm, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, !isFullSeed, relaxed, targetSpec);
               if (sc > -1e8) comboList.push({ board: sb, mask: sm, score: sc });
               return;
             }
@@ -1216,8 +1277,9 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
             beam.push(comboList[k]);
             kept.push(comboList[k]);
           }
-          if (explicitTarget > 0 && kept.length) {
-            seedsByTargetTid.set(tid, kept);
+          if (hasSpec && kept.length) {
+            const prev = seedsByTargetTid.get(tid) || [];
+            seedsByTargetTid.set(tid, prev.concat(kept));
           }
         }
       }
@@ -1225,60 +1287,62 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       // Joint 2-trait combinatorial seeding when multiple explicit target breakpoints are requested
       if (posTargetIds.length >= 2) {
         const orderedTargets = [...posTargetIds].sort((a, b) => {
-          const needA = targetArr[a] - embInfo.counts[a];
-          const needB = targetArr[b] - embInfo.counts[b];
+          const needA = targetSpec.maxBp[a] - embInfo.counts[a];
+          const needB = targetSpec.maxBp[b] - embInfo.counts[b];
           return needB - needA;
         });
         const primaryTid = orderedTargets[0];
         const secondaryTid = orderedTargets[1];
-        const baseSeeds = seedsByTargetTid.get(primaryTid) || [];
+        const baseSeeds = (seedsByTargetTid.get(primaryTid) || []).sort((a, b) => b.score - a.score);
         const embCnt2 = embInfo.counts[secondaryTid];
-        const want2 = targetArr[secondaryTid];
-        for (const base of baseSeeds.slice(0, 6)) {
-          let have2 = embCnt2;
-          let base5c = 0;
-          for (let i = 0; i < base.board.length; i++) {
-            const u = base.board[i];
-            if (uCoreTraits[u].includes(secondaryTid)) have2++;
-            if (uCost[u] >= 5) base5c++;
-          }
-          const need2 = want2 - have2;
-          if (need2 <= 0 || base.board.length + need2 > level) continue;
-          const avail2 = sortAvailForTrait(secondaryTid, base.mask);
-          if (need2 > avail2.length) continue;
+        const wantList2 = targetSpec.allowed[secondaryTid].filter((b) => b > 0);
+        for (const want2 of wantList2) {
+          for (const base of baseSeeds.slice(0, 6)) {
+            let have2 = embCnt2;
+            let base5c = 0;
+            for (let i = 0; i < base.board.length; i++) {
+              const u = base.board[i];
+              if (uCoreTraits[u].includes(secondaryTid)) have2++;
+              if (uCost[u] >= 5) base5c++;
+            }
+            const need2 = want2 - have2;
+            if (need2 <= 0 || base.board.length + need2 > level) continue;
+            const avail2 = sortAvailForTrait(secondaryTid, base.mask);
+            if (need2 > avail2.length) continue;
 
-          const jointLen = base.board.length + need2;
-          const isFullJoint = (jointLen === level);
-          const jointList = [];
-          const picked2 = new Array(need2);
-          let visited2 = 0;
-          const rec2 = (start, depth, c5) => {
-            if (visited2 >= 60) return;
-            if (depth === need2) {
-              visited2++;
-              let sm = base.mask;
-              for (let p = 0; p < need2; p++) sm |= uMask[picked2[p]];
-              if (seededMasks.has(sm)) return;
-              const sb = base.board.concat(picked2);
-              const sc = scoreFast(sb, sm, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, !isFullJoint, relaxed, targetArr);
-              if (sc > -1e8) jointList.push({ board: sb, mask: sm, score: sc });
-              return;
-            }
-            const limit = avail2.length - (need2 - depth);
-            for (let idx = start; idx <= limit; idx++) {
-              const u = avail2[idx];
-              const nc5 = c5 + (uCost[u] >= 5 ? 1 : 0);
-              if (nc5 > max5c) continue;
-              picked2[depth] = u;
-              rec2(idx + 1, depth + 1, nc5);
+            const jointLen = base.board.length + need2;
+            const isFullJoint = (jointLen === level);
+            const jointList = [];
+            const picked2 = new Array(need2);
+            let visited2 = 0;
+            const rec2 = (start, depth, c5) => {
               if (visited2 >= 60) return;
+              if (depth === need2) {
+                visited2++;
+                let sm = base.mask;
+                for (let p = 0; p < need2; p++) sm |= uMask[picked2[p]];
+                if (seededMasks.has(sm)) return;
+                const sb = base.board.concat(picked2);
+                const sc = scoreFast(sb, sm, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, !isFullJoint, relaxed, targetSpec);
+                if (sc > -1e8) jointList.push({ board: sb, mask: sm, score: sc });
+                return;
+              }
+              const limit = avail2.length - (need2 - depth);
+              for (let idx = start; idx <= limit; idx++) {
+                const u = avail2[idx];
+                const nc5 = c5 + (uCost[u] >= 5 ? 1 : 0);
+                if (nc5 > max5c) continue;
+                picked2[depth] = u;
+                rec2(idx + 1, depth + 1, nc5);
+                if (visited2 >= 60) return;
+              }
+            };
+            rec2(0, 0, base5c);
+            jointList.sort((a, b) => b.score - a.score);
+            for (let k = 0; k < Math.min(3, jointList.length); k++) {
+              seededMasks.add(jointList[k].mask);
+              beam.push(jointList[k]);
             }
-          };
-          rec2(0, 0, base5c);
-          jointList.sort((a, b) => b.score - a.score);
-          for (let k = 0; k < Math.min(3, jointList.length); k++) {
-            seededMasks.add(jointList[k].mask);
-            beam.push(jointList[k]);
           }
         }
       }
@@ -1306,7 +1370,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
           const nMask = item.mask | uMask[u];
           if (nextMap.has(nMask)) continue;
           const nb = item.board.concat(u);
-          const sc = scoreFast(nb, nMask, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, !isLast, relaxed, targetArr);
+          const sc = scoreFast(nb, nMask, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, !isLast, relaxed, targetSpec);
           if (sc <= -1e8) continue;
           nextMap.set(nMask, { board: nb, mask: nMask, score: sc });
         }
@@ -1358,7 +1422,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
             if ((curMask & uMask[addU]) !== 0n) continue;
             curBoard[i] = addU;
             const nMask = baseMask | uMask[addU];
-            const sc = scoreFast(curBoard, nMask, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, false, relaxed, targetArr);
+            const sc = scoreFast(curBoard, nMask, lockedArr, lockedMask, embInfo, level, max5c, noExtraUl, styleCode, false, relaxed, targetSpec);
             if (sc > bestSc) {
               bestSc = sc;
               bestI = i;
@@ -1380,7 +1444,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     return Array.from(outMap.values()).sort((a, b) => b.score - a.score);
   }
 
-  function upgradeLv8ToLv9(comp8, lockedArr, lockedMask, fullEmbInfo, fullEmblems, noExtraUl, targetArr = null, scoreEmbInfo = fullEmbInfo) {
+  function upgradeLv8ToLv9(comp8, lockedArr, lockedMask, fullEmbInfo, fullEmblems, noExtraUl, targetSpec = null, scoreEmbInfo = fullEmbInfo) {
     const baseIds = comp8.ids;
     const baseMask = comp8.mask;
     const styleCode = comp8.tagStyle === 'vertical' ? 1 : comp8.tagStyle === 'smeech' ? 3 : 0;
@@ -1393,7 +1457,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
         if (noExtraUl && uHasUl[u]) continue;
         const nb = baseIds.concat(u);
         const nMask = baseMask | uMask[u];
-        const sc = scoreFast(nb, nMask, lockedArr, lockedMask, scoreEmbInfo, 9, 4, noExtraUl, styleCode, false, relaxed, targetArr);
+        const sc = scoreFast(nb, nMask, lockedArr, lockedMask, scoreEmbInfo, 9, 4, noExtraUl, styleCode, false, relaxed, targetSpec);
         if (sc > bestSc) {
           bestSc = sc;
           bestBoard = nb;
@@ -1404,7 +1468,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     };
     const hit = tryUpgrade(false) || tryUpgrade(true);
     if (!hit) return null;
-    const res = hydrateResult(hit.bestBoard, lockedArr, lockedMask, fullEmbInfo, fullEmblems, 9, 4, comp8.tagStyle, scoreEmbInfo, targetArr, scoreEmbInfo);
+    const res = hydrateResult(hit.bestBoard, lockedArr, lockedMask, fullEmbInfo, fullEmblems, 9, 4, comp8.tagStyle, scoreEmbInfo, targetSpec, scoreEmbInfo);
     res.addedAt9 = [hit.addedUnit];
     return res;
   }
@@ -1477,12 +1541,12 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
 
     if (cleanEmblems.length === 0 && lockedArr.length === 0) return [];
 
-    const targetState = buildTargetArray(targetBps, fullEmbInfo);
-    const targetArr = targetState.hasAny ? targetState.arr : null;
-    const scoreEmbList = targetArr
-      ? cleanEmblems.filter((t) => targetArr[traitToId.get(t)] !== 0)
+    const targetSpec = buildTargetSpec(targetBps, fullEmbInfo);
+    const activeSpec = targetSpec.hasAny ? targetSpec : null;
+    const scoreEmbList = activeSpec
+      ? cleanEmblems.filter((t) => !activeSpec.skipOnly[traitToId.get(t)])
       : cleanEmblems;
-    const scoreEmbInfo = targetArr ? buildEmblemCounts(scoreEmbList) : fullEmbInfo;
+    const scoreEmbInfo = activeSpec ? buildEmblemCounts(scoreEmbList) : fullEmbInfo;
 
     const effLevel = Math.max(level, lockedArr.length);
     let locked5c = 0;
@@ -1490,12 +1554,15 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     const max5c = Math.max(effLevel >= 9 ? 4 : 2, locked5c);
 
     if (lockedArr.length >= effLevel) {
-      const exact = hydrateResult(lockedArr, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, effLevel, max5c, 'trifecta', scoreEmbInfo, targetArr, scoreEmbInfo);
-      if (effLevel === 8) exact.lv9Cap = upgradeLv8ToLv9(exact, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, false, targetArr, scoreEmbInfo);
+      const exact = hydrateResult(lockedArr, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, effLevel, max5c, 'trifecta', scoreEmbInfo, activeSpec, scoreEmbInfo);
+      if (effLevel === 8) exact.lv9Cap = upgradeLv8ToLv9(exact, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, false, activeSpec, scoreEmbInfo);
+      delete exact.bpByTid;
       return [exact];
     }
 
-    const canPivot2 = scoreEmbInfo.activeIds.length >= 3 && scoreEmbInfo.activeIds.some((tid) => !targetArr || targetArr[tid] <= 0);
+    const canPivot2 = scoreEmbInfo.activeIds.length >= 3 && scoreEmbInfo.activeIds.some(
+      (tid) => !activeSpec || activeSpec.mask[tid] === 0 || activeSpec.allowsZero[tid],
+    );
     const allStyles = canPivot2
       ? ['trifecta', 'vertical', 'pivot2', 'smeech', 'clean']
       : ['trifecta', 'vertical', 'smeech', 'clean'];
@@ -1504,17 +1571,17 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       ? [styleFilter === 'all' ? 'trifecta' : styleFilter]
       : (styleFilter === 'all' ? allStyles : [styleFilter]);
 
-    const mainBeamWidth = targetState.hasPositive ? (quick ? 12 : 20) : (quick ? 10 : 16);
+    const mainBeamWidth = targetSpec.hasPositive ? (quick ? 12 : 20) : (quick ? 10 : 16);
     const candidates = [];
 
     for (const st of styles) {
       if (st === 'pivot2') {
         if (!canPivot2) continue;
-        // Evaluate dropping each non-targeted distinct emblem to find the cleanest 2-of-3 pivot
+        // Evaluate dropping each droppable distinct emblem to find the cleanest 2-of-3 pivot
         const pairResults = [];
         for (let dropIdx = 0; dropIdx < scoreEmbList.length; dropIdx++) {
           const dropTid = traitToId.get(scoreEmbList[dropIdx]);
-          if (targetArr && targetArr[dropTid] > 0) continue;
+          if (activeSpec && activeSpec.mask[dropTid] !== 0 && !activeSpec.allowsZero[dropTid]) continue;
           const subList = scoreEmbList.filter((_, idx) => idx !== dropIdx);
           const subInfo = buildEmblemCounts(subList);
           let raw = runSingleStyle(lockedArr, lockedMask, subInfo, {
@@ -1524,7 +1591,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
             styleCode: 2,
             beamWidth: quick ? 8 : 14,
             relaxed: false,
-            targetArr,
+            targetSpec: activeSpec,
           });
           if (raw.length === 0) {
             raw = runSingleStyle(lockedArr, lockedMask, subInfo, {
@@ -1534,7 +1601,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
               styleCode: 2,
               beamWidth: quick ? 8 : 14,
               relaxed: true,
-              targetArr,
+              targetSpec: activeSpec,
             });
           }
           if (raw.length > 0) {
@@ -1559,8 +1626,8 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
               max5c,
               'pivot2',
               pairResults[i].subInfo,
-              targetArr,
-              scoreEmbInfo,
+              activeSpec,
+              pairResults[i].subInfo,
             ),
           );
         }
@@ -1576,7 +1643,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
         styleCode,
         beamWidth: mainBeamWidth,
         relaxed: false,
-        targetArr,
+        targetSpec: activeSpec,
       });
       if (raw.length === 0) {
         raw = runSingleStyle(lockedArr, lockedMask, scoreEmbInfo, {
@@ -1586,23 +1653,88 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
           styleCode,
           beamWidth: mainBeamWidth,
           relaxed: true,
-          targetArr,
+          targetSpec: activeSpec,
         });
       }
       const take = Math.min(quick ? 1 : 3, raw.length);
       for (let i = 0; i < take; i++) {
-        candidates.push(hydrateResult(raw[i].board, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, effLevel, max5c, st, scoreEmbInfo, targetArr, scoreEmbInfo));
+        candidates.push(hydrateResult(raw[i].board, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, effLevel, max5c, st, scoreEmbInfo, activeSpec, scoreEmbInfo));
+      }
+    }
+
+    // Union branch pass: ensure every toggled breakpoint option (e.g. 2 AND 6, or 0 AND 2 AND 4) gets explored
+    const unionBranches = [];
+    if (!quick && activeSpec && activeSpec.hasMulti) {
+      const baseStyle = styleFilter === 'all' ? 'trifecta' : styleFilter;
+      const branchNoUl = baseStyle === 'clean';
+      const branchStyleCode = baseStyle === 'vertical' ? 1 : baseStyle === 'smeech' ? 3 : 0;
+
+      for (const tid of activeSpec.constrainedIds) {
+        const vals = activeSpec.allowed[tid];
+        if (!vals || vals.length < 2) continue;
+        const tName = coreTraitNames[tid];
+        for (const val of vals) {
+          unionBranches.push({ tid, val });
+          const alreadyHas = candidates.some(
+            (c) => c.targetsMet && c.bpByTid[tid] === val && (baseStyle === 'smeech' || c.tagStyle !== 'smeech'),
+          );
+          if (alreadyHas) continue;
+
+          const branchMap = { ...(targetBps || {}), [tName]: [val] };
+          const branchSpec = buildTargetSpec(branchMap, fullEmbInfo);
+          const branchEmbList = cleanEmblems.filter((t) => !branchSpec.skipOnly[traitToId.get(t)]);
+          const branchEmbInfo = buildEmblemCounts(branchEmbList);
+          const rawBranch = runSingleStyle(lockedArr, lockedMask, branchEmbInfo, {
+            level: effLevel,
+            max5c,
+            noExtraUl: branchNoUl,
+            styleCode: val >= 5 && baseStyle === 'trifecta' ? 1 : branchStyleCode,
+            beamWidth: 14,
+            relaxed: false,
+            targetSpec: branchSpec,
+          });
+          const branchTag = val === 0 ? 'pivot2' : (val >= 5 && baseStyle === 'trifecta' ? 'vertical' : baseStyle);
+          const bTake = Math.min(2, rawBranch.length);
+          for (let i = 0; i < bTake; i++) {
+            candidates.push(
+              hydrateResult(
+                rawBranch[i].board,
+                lockedArr,
+                lockedMask,
+                fullEmbInfo,
+                cleanEmblems,
+                effLevel,
+                max5c,
+                branchTag,
+                branchEmbInfo,
+                activeSpec,
+                branchEmbInfo,
+              ),
+            );
+          }
+        }
       }
     }
 
     // If any solved board meets all explicit target breakpoints, filter out relaxed misses
-    const pool = (targetState.hasPositive && candidates.some((c) => c.targetsMet))
+    const pool = (activeSpec && candidates.some((c) => c.targetsMet))
       ? candidates.filter((c) => c.targetsMet)
       : candidates;
 
-    // Deduplicate while ensuring every requested strategic angle gets representation
+    const byCanonical = [...pool].sort((a, b) => b.score - a.score);
     const chosen = [];
     const seen = new Set();
+
+    // First guarantee at least one top board for every toggled union option when feasible
+    for (const br of unionBranches) {
+      const hit = byCanonical.find((c) => c.bpByTid[br.tid] === br.val && !seen.has(c.mask));
+      if (!hit) continue;
+      if (chosen.some((x) => x.bpByTid[br.tid] === br.val)) continue;
+      seen.add(hit.mask);
+      chosen.push(hit);
+    }
+
+    // Ensure every requested strategic angle gets representation
     for (const st of styles) {
       const best = pool.find((c) => c.tagStyle === st && !seen.has(c.mask));
       if (!best) continue;
@@ -1611,10 +1743,10 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       chosen.push(best);
     }
 
+    const maxChosen = Math.max(6, Math.min(8, unionBranches.length + 2));
     if (!quick) {
-      const byCanonical = [...pool].sort((a, b) => b.score - a.score);
       for (const c of byCanonical) {
-        if (chosen.length >= 6) break;
+        if (chosen.length >= maxChosen) break;
         if (seen.has(c.mask)) continue;
         if (chosen.some((x) => jaccardBigIntMask(x.mask, c.mask, effLevel) >= 0.7)) continue;
         seen.add(c.mask);
@@ -1624,9 +1756,18 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
 
     if (effLevel === 8) {
       for (const c of chosen) {
-        c.lv9Cap = upgradeLv8ToLv9(c, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, c.tagStyle === 'clean', targetArr, scoreEmbInfo);
+        const cScoreEmbList = cleanEmblems.filter((t) => {
+          const tid = traitToId.get(t);
+          if (activeSpec && activeSpec.skipOnly[tid]) return false;
+          if (activeSpec && activeSpec.allowsZero[tid] && c.bpByTid[tid] === 0) return false;
+          return true;
+        });
+        const cScoreEmbInfo = buildEmblemCounts(cScoreEmbList);
+        c.lv9Cap = upgradeLv8ToLv9(c, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, c.tagStyle === 'clean', activeSpec, cScoreEmbInfo);
+        if (c.lv9Cap) delete c.lv9Cap.bpByTid;
       }
     }
+    for (const c of chosen) delete c.bpByTid;
     return chosen;
   }
 
