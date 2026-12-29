@@ -5,7 +5,7 @@ import {
 import { createTraitLadderSolver, getExactRungReward } from '../solvers/traitLadder.js';
 import { state } from '../state.js';
 import { renderChampIconHTML } from '../ui/champIcon.js';
-import { formatEmblemRecipe, renderEmblemPicker } from '../ui/emblemPicker.js';
+import { formatEmblemRecipe, renderEmblemIconHTML, renderEmblemPicker } from '../ui/emblemPicker.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
 import { inferAkaliTraitFromActive, renderCopyTeamCodeBtnHTML } from '../utils/teamCode.js';
@@ -739,6 +739,7 @@ export function createTraitLadderTab(container) {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-mono text-[11px] text-[var(--muted-foreground)] w-6">#${idx + 1}</span>
+            ${renderEmblemIconHTML(emb.trait, { setNum: 19, size: 'sm', tip: true })}
             <span class="text-xs font-semibold text-[var(--foreground)]">${escAttr(emb.trait)}</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${recipeBadgeClass(emb.source)}">${escAttr(recipeText)}</span>
             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${rungBadgeClass(ch.maxActive)}">${ch.maxActive} Traits</span>

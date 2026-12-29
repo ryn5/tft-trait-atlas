@@ -17,6 +17,7 @@ import { createSmeechTab } from './tabs/smeech.js';
 import { createTraitLadderTab } from './tabs/traitLadder.js';
 import { createTraitsTab } from './tabs/traits.js';
 import { initChampIcons } from './ui/champIcon.js';
+import { initEmblemIcons } from './ui/emblemPicker.js';
 import { hideTip, initTooltips } from './ui/tooltip.js';
 import { escAttr } from './utils/dom.js';
 import { initTeamCodeCopy } from './utils/teamCode.js';
@@ -46,6 +47,7 @@ async function boot() {
   }
 
   initChampIcons(icons);
+  initEmblemIcons(icons);
   initTeamCodeCopy();
 
   const setsByNum = Object.fromEntries(atlas.sets.map((s) => [s.num, s]));

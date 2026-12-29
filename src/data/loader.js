@@ -32,7 +32,7 @@ export async function loadAtlas() {
 }
 
 export async function loadIcons() {
-  if (!cache.icons) cache.icons = await fetchJSON('champ_icons.json');
+  if (!cache.icons) cache.icons = await fetchJSON('champ_icons.json?v=7');
   return cache.icons;
 }
 

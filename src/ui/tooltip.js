@@ -2,6 +2,7 @@ import { COST_COLORS, S19_EMBLEM_BY_TRAIT, SET18_EMBLEM_MAP } from '../config/co
 import { COLLAB_TAG_DESC, EE_TAG_DESC, FC_TAG_DESC, SET_ARCH_COPY, TRAIT_ARCH_COPY } from '../config/copy.js';
 import { getCachedData } from '../data/loader.js';
 import { escAttr } from '../utils/dom.js';
+import { renderEmblemIconHTML } from './emblemPicker.js';
 
 let tipEl = null;
 let activeTipBadge = null;
@@ -146,8 +147,9 @@ export function getBadgeTipHTML(kind, key, targetEl) {
       const tag = em18.source === 'armory'
         ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300">Non-Craftable</span>'
         : `<span class="text-[11px] text-[var(--muted-foreground)]">${escAttr(em18.source === 'spatula' ? 'Spatula' : 'Frying Pan')} + ${escAttr(em18.component)}</span>`;
+      const iconHTML = renderEmblemIconHTML(em18.trait, { setNum: 18, size: 'sm' });
       return `<div class="flex items-center justify-between gap-2">
-          <span class="font-semibold text-[var(--foreground)]">${escAttr(em18.trait)} Emblem</span>
+          <span class="inline-flex items-center gap-1.5 font-semibold text-[var(--foreground)]">${iconHTML}<span>${escAttr(em18.trait)} Emblem</span></span>
           ${tag}
         </div>
         ${bp ? `<div class="mt-1 text-[11px] font-mono text-[var(--muted-foreground)]">Breakpoints: ${bp}</div>` : ''}`;
@@ -159,8 +161,9 @@ export function getBadgeTipHTML(kind, key, targetEl) {
     const tag = em.elusive
       ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300">Non-Craftable</span>'
       : `<span class="text-[11px] text-[var(--muted-foreground)]">${escAttr(em.recipe)}</span>`;
+    const iconHTML = renderEmblemIconHTML(em.trait, { setNum: 19, size: 'sm' });
     return `<div class="flex items-center justify-between gap-2">
-        <span class="font-semibold text-[var(--foreground)]">${escAttr(em.trait)} Emblem</span>
+        <span class="inline-flex items-center gap-1.5 font-semibold text-[var(--foreground)]">${iconHTML}<span>${escAttr(em.trait)} Emblem</span></span>
         ${tag}
       </div>
       <div class="mt-1 text-[11px] text-[var(--foreground)] leading-snug">${escAttr(em.stats)}</div>

@@ -10,7 +10,7 @@ import {
 import { createEmblemEnsembleSolver } from '../solvers/emblemEnsemble.js';
 import { state } from '../state.js';
 import { renderChampIconHTML } from '../ui/champIcon.js';
-import { renderEmblemPicker } from '../ui/emblemPicker.js';
+import { renderEmblemIconHTML, renderEmblemPicker } from '../ui/emblemPicker.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
 import { splitSetTraits } from '../utils/math.js';
@@ -22,7 +22,7 @@ const EE_TEMPLATE = `
   <!-- Intro, Unified Emblem Picker & Unit Constraints -->
   <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="space-y-1">
+      <div class="space-y-1 flex-1 min-w-[260px]">
         <div class="flex flex-wrap items-center gap-2">
           <span id="eeTitleIcon" class="inline-flex items-center"></span>
           <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold text-gray-900" style="background:#d99b1e">Set 19: Prismatic Tour</span>
@@ -32,11 +32,10 @@ const EE_TEMPLATE = `
           <strong>Trait Tree Solver</strong> builds boards around <strong>up to 3 starting emblems</strong>. Pick your emblems below—and optionally lock any carries or tanks you want to play around—to solve <strong>Level 8</strong> &amp; <strong>Level 9</strong> boards with deep verticals, 2-of-3 pivots, and Smeech 9-trait lines.
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
         <button type="button" id="eeRandomBtn" class="px-2.5 py-1 rounded-md border border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-medium transition-colors" title="Simulate a random 3-emblem Trait Tree start">Roll 3 Random</button>
-        <button type="button" id="eeToSmeechBtn" class="hidden px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-amber-500 text-xs font-medium text-[var(--foreground)] transition-colors">Open in Smeech Solver →</button>
-        <span id="eeMatchBadge" class="text-xs font-mono px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)]">0/3 emblems</span>
-        <button type="button" id="eeClearBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:border-[var(--primary)] hidden">Clear All</button>
+        <button type="button" id="eeToSmeechBtn" disabled class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-xs font-medium transition-colors opacity-45 cursor-not-allowed text-[var(--muted-foreground)]" title="Select all 3 emblems to open in Smeech Solver">Open in Smeech Solver →</button>
+        <button type="button" id="eeClearBtn" disabled class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs transition-colors opacity-45 cursor-not-allowed text-[var(--muted-foreground)]">Clear All</button>
       </div>
     </div>
 
@@ -479,6 +478,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     });
 
     document.getElementById('eeToSmeechBtn').addEventListener('click', () => {
+      if (st.emblems.length < MAX_EMBLEMS) return;
       hideTip();
       const next = {};
       for (const t of st.emblems) next[t] = (next[t] || 0) + 1;
@@ -662,8 +662,22 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     const solveLevel = st.mode === 'lv9' ? 9 : 8;
     const effSolveLevel = Math.max(solveLevel, st.locked.length);
 
-    document.getElementById('eeClearBtn').classList.toggle('hidden', st.emblems.length === 0 && st.locked.length === 0 && st.style === 'all' && activeTargetKeys.length === 0);
-    document.getElementById('eeToSmeechBtn').classList.toggle('hidden', st.emblems.length === 0);
+    const clearBtn = document.getElementById('eeClearBtn');
+    const canClear = st.emblems.length > 0 || st.locked.length > 0 || st.style !== 'all' || activeTargetKeys.length > 0;
+    clearBtn.disabled = !canClear;
+    clearBtn.className = canClear
+      ? 'px-2.5 py-1 rounded-md border border-[var(--border)] text-xs text-[var(--foreground)] hover:border-[var(--primary)] transition-colors'
+      : 'px-2.5 py-1 rounded-md border border-[var(--border)] text-xs text-[var(--muted-foreground)] opacity-45 cursor-not-allowed transition-colors';
+
+    const smeechBtn = document.getElementById('eeToSmeechBtn');
+    const canOpenSmeech = st.emblems.length === MAX_EMBLEMS;
+    smeechBtn.disabled = !canOpenSmeech;
+    smeechBtn.title = canOpenSmeech
+      ? 'Open these 3 emblems in Smeech Unlock Solver'
+      : 'Select all 3 emblems to open in Smeech Solver';
+    smeechBtn.className = canOpenSmeech
+      ? 'px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-amber-500 text-xs font-medium text-[var(--foreground)] transition-colors'
+      : 'px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-xs font-medium text-[var(--muted-foreground)] opacity-45 cursor-not-allowed transition-colors';
 
     // Count picked copies per emblem trait
     const embCounts = {};
@@ -725,7 +739,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         const cntTag = embCnt > 1 ? `<span class="text-[10px] font-mono text-amber-700 dark:text-amber-300">×${embCnt}</span>` : '';
 
         return `<div class="inline-flex flex-wrap items-center gap-1 px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]/70">
-          <span class="font-semibold text-[var(--foreground)] mr-0.5 cursor-help" data-tip-kind="emblem" data-tip-key="${escAttr(trait)}">${escAttr(trait)}${cntTag}:</span>
+          <span class="inline-flex items-center gap-1 font-semibold text-[var(--foreground)] mr-0.5 cursor-help" data-tip-kind="emblem" data-tip-key="${escAttr(trait)}" data-tip-set="19">${renderEmblemIconHTML(trait, { setNum: 19, size: 'xs' })}<span>${escAttr(trait)}${cntTag}:</span></span>
           <button type="button" class="ee-bp-btn px-1.5 py-0.5 rounded border text-[11px] transition-colors ${anyCls}" data-trait="${escAttr(trait)}" data-bp="any" aria-pressed="${isAny}" title="Allow any breakpoint for ${escAttr(trait)} (clears toggles)">Any</button>
           <button type="button" class="ee-bp-btn px-2 py-0.5 rounded border text-[11px] font-mono transition-colors ${zeroCls}" data-trait="${escAttr(trait)}" data-bp="0" aria-pressed="${zeroAct}" title="${zeroAct ? `0 (drop/skip ${trait} Emblem) enabled (click to toggle off)` : `Toggle 0 (drop/skip ${trait} Emblem)`}">0</button>
           ${bpBtns}
@@ -817,7 +831,8 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       const cls = isAct
         ? 'bg-amber-500 text-gray-950 border-amber-500 font-semibold'
         : 'border-[var(--border)] bg-[var(--secondary)]/60 text-[var(--foreground)] hover:border-amber-500';
-      return `<button type="button" class="eepreset-btn px-2.5 py-0.5 rounded-full border text-[11px] transition-colors ${cls}" data-emblems="${escAttr(pr.emblems.join('|'))}">${escAttr(pr.label)}</button>`;
+      const miniIcons = pr.emblems.map((t) => renderEmblemIconHTML(t, { setNum: 19, size: 'xs' })).join('');
+      return `<button type="button" class="eepreset-btn inline-flex items-center gap-1 pl-1.5 pr-2.5 py-0.5 rounded-full border text-[11px] transition-colors ${cls}" data-emblems="${escAttr(pr.emblems.join('|'))}"><span class="inline-flex items-center gap-0.5">${miniIcons}</span><span>${escAttr(pr.label)}</span></button>`;
     }).join('');
     presetBar.querySelectorAll('.eepreset-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -833,7 +848,6 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
 
     // Solve & Render Results
     const resEl = document.getElementById('eeResults');
-    const badge = document.getElementById('eeMatchBadge');
 
     const sortComps = (a, b) => {
       if (st.sort === 'emblems') return (b.emblemsUsed - a.emblemsUsed) || (b.score - a.score);
@@ -850,9 +864,6 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         if (list.length) solvedPresets.push({ preset: pr, comp: list[0] });
       }
       solvedPresets.sort((a, b) => sortComps(a.comp, b.comp));
-
-      badge.textContent = `0/3 emblems · ${solvedPresets.length} showcase starts`;
-      badge.style.borderColor = 'var(--border)';
 
       const gridCls = st.mode === 'both' ? 'space-y-3' : 'grid grid-cols-1 xl:grid-cols-2 gap-3';
       resEl.innerHTML = `<div class="space-y-2.5">
@@ -899,11 +910,6 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       ? getGradeCached(st.emblems, isBaseSolve ? comps : null)
       : null;
     renderGradeBar(gradeInfo);
-
-    const embHeader = st.emblems.length ? `${st.emblems.length}/3 emblems` : `${st.locked.length} ${st.locked.length === 1 ? 'unit' : 'units'} selected`;
-    const gradePart = gradeInfo ? ` · Grade ${gradeInfo.grade} (${gradeInfo.score})` : '';
-    badge.textContent = `${embHeader}${gradePart} · ${sortedComps.length} ${sortedComps.length === 1 ? 'comp' : 'comps'}`;
-    badge.style.borderColor = '#d99b1e';
 
     if (sortedComps.length === 0) {
       resEl.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">
