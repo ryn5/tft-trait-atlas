@@ -1143,7 +1143,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     return out;
   }
 
-  function runSingleStyle(lockedArr, lockedMask, embInfo, { level, max5c, noExtraUl, styleCode, beamWidth = 16, relaxed = false, targetSpec = null }) {
+  function runSingleStyle(lockedArr, lockedMask, embInfo, { level, max5c, noExtraUl, styleCode, beamWidth = 16, refineLimit = 8, relaxed = false, targetSpec = null }) {
     const initBoard = [...lockedArr];
     const initMask = lockedMask;
 
@@ -1402,7 +1402,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     }
 
     const outMap = new Map();
-    const limit = Math.min(4, beam.length);
+    const limit = Math.min(refineLimit, beam.length);
     for (let ti = 0; ti < limit; ti++) {
       const curBoard = beam[ti].board.slice();
       let curMask = beam[ti].mask;
@@ -1590,6 +1590,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
             noExtraUl: false,
             styleCode: 2,
             beamWidth: quick ? 8 : 14,
+            refineLimit: quick ? 3 : 6,
             relaxed: false,
             targetSpec: activeSpec,
           });
@@ -1600,20 +1601,24 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
               noExtraUl: false,
               styleCode: 2,
               beamWidth: quick ? 8 : 14,
+              refineLimit: quick ? 3 : 6,
               relaxed: true,
               targetSpec: activeSpec,
             });
           }
           if (raw.length > 0) {
-            pairResults.push({
-              raw: raw[0],
-              subInfo,
-              subScore: raw[0].score,
-            });
+            const perDrop = quick ? 1 : Math.min(2, raw.length);
+            for (let k = 0; k < perDrop; k++) {
+              pairResults.push({
+                raw: raw[k],
+                subInfo,
+                subScore: raw[k].score,
+              });
+            }
           }
         }
         pairResults.sort((a, b) => b.subScore - a.subScore);
-        const take = Math.min(quick ? 1 : 2, pairResults.length);
+        const take = Math.min(quick ? 1 : 4, pairResults.length);
         for (let i = 0; i < take; i++) {
           candidates.push(
             hydrateResult(
@@ -1642,6 +1647,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
         noExtraUl: noUl,
         styleCode,
         beamWidth: mainBeamWidth,
+        refineLimit: quick ? 3 : 8,
         relaxed: false,
         targetSpec: activeSpec,
       });
@@ -1652,11 +1658,12 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
           noExtraUl: noUl,
           styleCode,
           beamWidth: mainBeamWidth,
+          refineLimit: quick ? 3 : 8,
           relaxed: true,
           targetSpec: activeSpec,
         });
       }
-      const take = Math.min(quick ? 1 : 3, raw.length);
+      const take = Math.min(quick ? 1 : 6, raw.length);
       for (let i = 0; i < take; i++) {
         candidates.push(hydrateResult(raw[i].board, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, effLevel, max5c, st, scoreEmbInfo, activeSpec, scoreEmbInfo));
       }
@@ -1694,7 +1701,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
             targetSpec: branchSpec,
           });
           const branchTag = val === 0 ? 'pivot2' : (val >= 5 && baseStyle === 'trifecta' ? 'vertical' : baseStyle);
-          const bTake = Math.min(2, rawBranch.length);
+          const bTake = Math.min(4, rawBranch.length);
           for (let i = 0; i < bTake; i++) {
             candidates.push(
               hydrateResult(
@@ -1743,12 +1750,21 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       chosen.push(best);
     }
 
-    const maxChosen = Math.max(6, Math.min(8, unionBranches.length + 2));
+    const maxChosen = Math.max(14, Math.min(16, unionBranches.length + 10));
     if (!quick) {
+      // Pass 1: distinct lines (at least 2 different units)
       for (const c of byCanonical) {
         if (chosen.length >= maxChosen) break;
         if (seen.has(c.mask)) continue;
         if (chosen.some((x) => jaccardBigIntMask(x.mask, c.mask, effLevel) >= 0.7)) continue;
+        seen.add(c.mask);
+        chosen.push(c);
+      }
+      // Pass 2: fill remaining slots with strong 1-unit flex variations
+      for (const c of byCanonical) {
+        if (chosen.length >= maxChosen) break;
+        if (seen.has(c.mask)) continue;
+        if (chosen.some((x) => jaccardBigIntMask(x.mask, c.mask, effLevel) >= 0.85)) continue;
         seen.add(c.mask);
         chosen.push(c);
       }

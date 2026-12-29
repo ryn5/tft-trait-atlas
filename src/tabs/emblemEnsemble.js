@@ -373,16 +373,6 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       ${classTr.length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-semibold text-[var(--foreground)] w-11 shrink-0">Classes</span>${classTr.map(renderTraitPill).join('')}</div>` : ''}
     </div>`;
 
-    const ulEntries = Object.entries(comp.ul || {});
-    const ulCls = 'bg-[var(--secondary)] text-[var(--muted-foreground)] border-[var(--border)]';
-    const unlockHTML = ulEntries.length === 0
-      ? `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border ${ulCls}">0 Unlocks</span>`
-      : ulEntries.map(([u, info]) => {
-          const uCost = (data.champs[u] || { c: 4 }).c;
-          const uDisplay = renderChampIconHTML(u, uCost, { setNum: 19, size: 'xs', isCore: coreSet.has(u), interactive: true, tip: true, tipExtra: `Unlock: ${info.cond}` });
-          return `<span class="inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${ulCls}">Unlock ${uDisplay}: ${escAttr(info.cond)}</span>`;
-        }).join(' ');
-
     const unmetBadge = (comp.targetsMet === false && comp.unmetTargets && comp.unmetTargets.length > 0)
       ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium border bg-amber-500/12 text-amber-800 dark:text-amber-200 border-amber-500/45" title="Could not hit all target breakpoints simultaneously at Lv ${comp.level}">Closest: ${escAttr(comp.unmetTargets.map((u) => `${u.trait} ${u.got}/${u.target}`).join(', '))}</span>`
       : '';
@@ -407,8 +397,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       </div>
       <div class="flex flex-wrap gap-2.5 pt-1">${champsHTML}</div>
       ${traitRowsHTML}
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)]/70">
-        <div class="flex flex-wrap items-center gap-1.5">${unlockHTML}</div>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-1.5 border-t border-[var(--border)]/70">
         <span class="text-[11px] text-[var(--muted-foreground)]">${addNote}${shapeNote} · ${comp.avgCost.toFixed(1)}c avg</span>
       </div>
     </div>`;

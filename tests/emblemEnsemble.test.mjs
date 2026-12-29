@@ -103,7 +103,7 @@ test('all EMBLEM_ENSEMBLE_PRESETS solve validly at Lv 8 with Lv 9 upgrades', () 
 test('solves full multi-angle boards for synergistic and awkward 3-emblem starts', () => {
   const synergistic = ['Pentakill', 'Slayer', 'Frontman'];
   const synRes = solver.solve(synergistic, [], { level: 8, styleFilter: 'all' });
-  assert.ok(synRes.length >= 3 && synRes.length <= 6);
+  assert.ok(synRes.length >= 6 && synRes.length <= 16, `Expected 6–16 comps, got ${synRes.length}`);
   for (const comp of synRes) {
     assertValidBoard(comp, synergistic, [], 8);
   }
