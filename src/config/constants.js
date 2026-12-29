@@ -219,6 +219,45 @@ export const EE_STYLE_META = {
   clean: { label: '0 Extra Unlocks', cls: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' },
 };
 
+export const EE_GRADE_META = {
+  'S+': {
+    label: 'God-Roll Start',
+    badgeCls: 'bg-amber-500 text-gray-950 border-amber-500 shadow-sm',
+    cardCls: 'border-amber-500/50 bg-amber-500/[0.07]',
+    barColor: '#d99b1e',
+  },
+  S: {
+    label: 'High-Roll Start',
+    badgeCls: 'bg-purple-600 text-white border-purple-500 shadow-sm',
+    cardCls: 'border-purple-500/45 bg-purple-500/[0.06]',
+    barColor: '#9333ea',
+  },
+  A: {
+    label: 'Strong Start',
+    badgeCls: 'bg-emerald-600 text-white border-emerald-500',
+    cardCls: 'border-emerald-500/40 bg-emerald-500/[0.05]',
+    barColor: '#10b981',
+  },
+  B: {
+    label: 'Playable Start',
+    badgeCls: 'bg-sky-600 text-white border-sky-500',
+    cardCls: 'border-sky-500/35 bg-sky-500/[0.05]',
+    barColor: '#0ea5e9',
+  },
+  C: {
+    label: 'Awkward Start',
+    badgeCls: 'bg-orange-500/20 text-orange-800 dark:text-orange-200 border-orange-500/45',
+    cardCls: 'border-orange-500/35 bg-orange-500/[0.05]',
+    barColor: '#f97316',
+  },
+  D: {
+    label: 'Brick Start',
+    badgeCls: 'bg-rose-500/20 text-rose-800 dark:text-rose-200 border-rose-500/45',
+    cardCls: 'border-rose-500/35 bg-rose-500/[0.05]',
+    barColor: '#f43f5e',
+  },
+};
+
 export const EMBLEM_ENSEMBLE_PRESETS = [
   { label: 'K/DA + Arcanist + Jazz', emblems: ['K/DA', 'Arcanist', 'Jazz'], tag: 'AP Vertical + Jazz' },
   { label: 'Pentakill + Slayer + Frontman', emblems: ['Pentakill', 'Slayer', 'Frontman'], tag: '7 Pentakill / Slayer' },

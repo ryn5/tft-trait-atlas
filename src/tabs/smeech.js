@@ -4,6 +4,7 @@ import { state } from '../state.js';
 import { renderChampIconHTML } from '../ui/champIcon.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
+import { inferAkaliTraitFromActive, renderCopyTeamCodeBtnHTML } from '../utils/teamCode.js';
 
 const SMEECH_TEMPLATE = `
   <!-- Intro, Level Selector & Full Roster Available Picker -->
@@ -411,6 +412,11 @@ export function createSmeechTab(container) {
       return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipTitle)}">${label}</span>`;
     }).join('');
 
+    const copyCodeBtnHTML = renderCopyTeamCodeBtnHTML([...comp.availUnits, ...comp.missingUnits], {
+      setNum: 19,
+      akaliTrait: inferAkaliTraitFromActive(comp.activeTraits),
+    });
+
     return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 hover:border-[var(--primary)]/50 transition-colors">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -418,8 +424,9 @@ export function createSmeechTab(container) {
           <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${missBadgeCls}" title="${escAttr(missTitle)}">${missLabel}</span>
           ${comp.flexSlots > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">${comp.availUnits.length + comp.missingUnits.length}/${st.level} slots needed</span>` : ''}
         </div>
-        <div class="text-[11px] font-mono text-[var(--muted-foreground)]">
-          ${comp.availUnits.length} owned · ${comp.missing} missing
+        <div class="flex items-center gap-2 text-[11px] font-mono text-[var(--muted-foreground)]">
+          <span>${comp.availUnits.length} owned · ${comp.missing} missing</span>
+          ${copyCodeBtnHTML}
         </div>
       </div>
 

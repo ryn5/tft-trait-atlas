@@ -1,5 +1,6 @@
 import {
   COST_COLORS,
+  EE_GRADE_META,
   EE_STYLE_META,
   EMBLEM_ENSEMBLE_PRESETS,
   S19_CLASSES,
@@ -13,6 +14,7 @@ import { renderChampIconHTML } from '../ui/champIcon.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
 import { splitSetTraits } from '../utils/math.js';
+import { inferAkaliTraitFromActive, renderCopyTeamCodeBtnHTML } from '../utils/teamCode.js';
 
 const MAX_EMBLEMS = 3;
 const ORIGIN_EMBLEMS = S19_EMBLEMS.filter((e) => e.kind === 'origin');
@@ -29,7 +31,7 @@ const EE_TEMPLATE = `
           <h2 class="text-sm sm:text-base font-semibold tracking-tight">Emblem Ensemble Comp Builder</h2>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] max-w-3xl">
-          <strong>Emblem Ensemble</strong> starts your game with <strong>3 random emblems</strong> from Smeech. Pick your starting emblems below—and optionally lock any carries or tanks you want to play around—to solve <strong>Level 8</strong> &amp; <strong>Level 9</strong> boards with recommended emblem holders, deep verticals, 2-of-3 pivots, and Smeech 9-trait lines.
+          <strong>Emblem Ensemble</strong> starts your game with <strong>3 random emblems</strong> from Smeech. Pick your starting emblems below—and optionally lock any carries or tanks you want to play around—to solve <strong>Level 8</strong> &amp; <strong>Level 9</strong> boards with deep verticals, 2-of-3 pivots, and Smeech 9-trait lines.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -44,6 +46,12 @@ const EE_TEMPLATE = `
       <div id="eeSlotsTray" class="flex flex-wrap items-center gap-2"></div>
       <button type="button" id="eeToSmeechBtn" class="hidden px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-amber-500 text-[11px] font-medium text-[var(--foreground)] transition-colors">Open in Smeech Solver →</button>
     </div>
+
+    <!-- 3-Emblem Start Grade Card -->
+    <div id="eeGradeBar" class="hidden pt-2 border-t border-[var(--border)]/70"></div>
+
+    <!-- Optional Target Breakpoints per Emblem Trait -->
+    <div id="eeTargetsBar" class="hidden pt-2 border-t border-[var(--border)]/70 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"></div>
 
     <!-- Live Synergy Insights (bridges & verticals unlocked) -->
     <div id="eeInsightsBar" class="hidden pt-2 border-t border-[var(--border)]/70 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs"></div>
@@ -118,7 +126,6 @@ const EE_TEMPLATE = `
     <div class="pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
       <span><strong class="text-[var(--foreground)]">Icon Guide:</strong> Border color = gold cost (1c–5c)</span>
       <span><span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-[9px] text-white align-middle mr-0.5" style="background:#c94bb3">★</span> Locked core</span>
-      <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded text-[8.5px] font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] align-middle mr-0.5">E</span> Holds emblem</span>
       <span><span class="inline-flex items-center justify-center px-1 h-3.5 rounded-full text-[8px] font-extrabold text-gray-900 align-middle mr-0.5" style="background:#d99b1e">+9</span> Lv 9 addition</span>
       <span class="ml-auto hidden sm:inline">Hover any icon or emblem for traits, stats &amp; unlocks</span>
     </div>
@@ -138,16 +145,50 @@ function buildCompTitle(comp) {
 
 export function createEmblemEnsembleTab(container, ctx = {}) {
   const st = state.emblemEnsemble;
+  if (!st.targetBps || typeof st.targetBps !== 'object') st.targetBps = {};
   const cache = new Map();
+  const gradeCache = new Map();
 
   let mounted = false;
   let data = null;
   let solver = null;
 
+  function pruneTargets() {
+    const activeSet = new Set(st.emblems);
+    for (const k of Object.keys(st.targetBps)) {
+      if (!activeSet.has(k)) delete st.targetBps[k];
+    }
+  }
+
+  function getActiveTargets() {
+    pruneTargets();
+    const out = {};
+    for (const [k, v] of Object.entries(st.targetBps)) {
+      if (Number.isFinite(Number(v)) && Number(v) >= 0) out[k] = Number(v);
+    }
+    return out;
+  }
+
+  function setTargetBp(trait, bpVal) {
+    if (bpVal === null || st.targetBps[trait] === bpVal) {
+      delete st.targetBps[trait];
+    } else {
+      st.targetBps[trait] = bpVal;
+    }
+    render();
+  }
+
   function getSolvedCached(emblems, locked, opts) {
+    const targetKey = opts.targetBps
+      ? Object.entries(opts.targetBps)
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([k, v]) => `${k}:${v}`)
+          .join(',')
+      : '';
     const key = [
       [...emblems].sort().join(','),
       [...locked].sort().join(','),
+      targetKey,
       opts.level,
       opts.styleFilter,
       opts.quick ? 1 : 0,
@@ -159,6 +200,66 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     return res;
   }
 
+  function getGradeCached(emblems, baseComps = null) {
+    if (!emblems || emblems.length < MAX_EMBLEMS) return null;
+    const key = [...emblems].sort().join(',');
+    if (gradeCache.has(key)) return gradeCache.get(key);
+    const compsForGrade = baseComps || getSolvedCached(emblems, [], { level: 8, styleFilter: 'all', quick: false });
+    const info = solver.gradeEmblems(emblems, compsForGrade);
+    if (gradeCache.size > 160) gradeCache.clear();
+    gradeCache.set(key, info);
+    return info;
+  }
+
+  function renderGradeBar(gradeInfo) {
+    const gradeEl = document.getElementById('eeGradeBar');
+    if (!gradeEl) return;
+    if (!gradeInfo) {
+      gradeEl.classList.add('hidden');
+      gradeEl.innerHTML = '';
+      return;
+    }
+    const meta = EE_GRADE_META[gradeInfo.grade] || EE_GRADE_META.B;
+    const proTags = (gradeInfo.pros || []).map((p) => (
+      `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">+ ${escAttr(p)}</span>`
+    )).join('');
+    const conTags = (gradeInfo.cons || []).map((c) => (
+      `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300">− ${escAttr(c)}</span>`
+    )).join('');
+    const metersHTML = (gradeInfo.breakdown || []).map((b) => {
+      const pct = Math.max(4, Math.min(100, Math.round((b.val / b.max) * 100)));
+      return `<div class="space-y-0.5">
+        <div class="flex items-center justify-between gap-1 text-[10px] whitespace-nowrap">
+          <span class="text-[var(--muted-foreground)] font-medium">${escAttr(b.label)}</span>
+          <span class="font-mono font-semibold text-[var(--foreground)]">${b.val}/${b.max}</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-[var(--border)]/70 overflow-hidden">
+          <div class="h-full rounded-full transition-all" style="width:${pct}%;background:${meta.barColor}"></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    gradeEl.classList.remove('hidden');
+    gradeEl.innerHTML = `<div class="rounded-lg border ${meta.cardCls} px-3 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3 min-w-0">
+        <div class="shrink-0 flex flex-col items-center justify-center w-12 h-12 rounded-lg border ${meta.badgeCls}" title="Overall 3-Emblem Start Grade (${gradeInfo.score}/100) based on Lv 8 board cap, natural bridges, vertical ceiling, and role fit">
+          <span class="text-lg font-extrabold leading-none tracking-tight">${escAttr(gradeInfo.grade)}</span>
+          <span class="text-[10px] font-mono opacity-90 mt-0.5">${gradeInfo.score}/100</span>
+        </div>
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-semibold text-[var(--foreground)]">3-Emblem Start Grade · ${escAttr(meta.label)}</span>
+            ${proTags}${conTags}
+          </div>
+          <p class="text-[11px] text-[var(--muted-foreground)] leading-snug">${escAttr(gradeInfo.verdict)}</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1.5 shrink-0 lg:w-[400px]">
+        ${metersHTML}
+      </div>
+    </div>`;
+  }
+
   function addEmblem(trait) {
     if (st.emblems.length >= MAX_EMBLEMS) return;
     st.emblems.push(trait);
@@ -168,6 +269,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
   function removeEmblemAt(idx) {
     if (idx < 0 || idx >= st.emblems.length) return;
     st.emblems.splice(idx, 1);
+    pruneTargets();
     render();
   }
 
@@ -175,6 +277,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     const idx = st.emblems.lastIndexOf(trait);
     if (idx >= 0 && !allowDuplicate) {
       st.emblems.splice(idx, 1);
+      pruneTargets();
       render();
       return;
     }
@@ -198,6 +301,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     st.emblems = pool.slice(0, MAX_EMBLEMS);
+    st.targetBps = {};
     render();
   }
 
@@ -214,22 +318,11 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
       : (comp.n5c > 0 ? 'bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/30' : 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)]');
 
-    // Map each champion to the emblems assigned to hold
-    const heldByChamp = new Map();
-    for (const ep of comp.emblemPlan || []) {
-      if (ep.active && ep.holder) {
-        if (!heldByChamp.has(ep.holder)) heldByChamp.set(ep.holder, []);
-        heldByChamp.get(ep.holder).push(ep.trait);
-      }
-    }
-
     const champsHTML = comp.board.map((u) => {
       const info = data.champs[u] || { c: 1 };
       const isCore = coreSet.has(u);
       const isAdd9 = addedSet ? addedSet.has(u) : false;
-      const held = heldByChamp.get(u) || [];
       const extraParts = [];
-      if (held.length) extraParts.push(`Holds: ${held.map((t) => `${t} Emblem`).join(', ')}`);
       if (isAdd9) extraParts.push('Added at Level 9 cap');
       extraParts.push(isCore ? 'Selected for comp (click to remove)' : 'Click to include in every comp');
       return `<button type="button" class="ee-board-unit p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}" aria-label="${isCore ? 'Remove' : 'Include'} ${escAttr(u)}">${renderChampIconHTML(u, info.c, {
@@ -239,7 +332,6 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         showCoreStar: isCore,
         isLv9Add: isAdd9 && !isCore,
         isCarry: u === pc,
-        badgeText: held.length > 1 ? `E×${held.length}` : (held.length === 1 ? 'E' : ''),
         interactive: true,
         tip: true,
         tipRole: 'fcboard',
@@ -247,36 +339,11 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       })}</button>`;
     }).join('');
 
-    // Emblem holder assignment bar
-    const planHTML = (comp.emblemPlan && comp.emblemPlan.length)
-      ? `<div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[var(--border)]/60">
-          <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300 mr-0.5">Holders</span>
-          ${comp.emblemPlan.map((ep) => {
-            if (!ep.active || !ep.holder) {
-              return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-dashed border-[var(--border)] bg-[var(--card)]/70 text-[11px] text-[var(--muted-foreground)]" data-tip-kind="emblem" data-tip-key="${escAttr(ep.trait)}" title="${escAttr(ep.reason)}">
-                <span class="line-through opacity-75">${escAttr(ep.trait)}</span>
-                <span class="text-[10px] opacity-80">Drop / Reforge</span>
-              </span>`;
-            }
-            const hIcon = renderChampIconHTML(ep.holder, ep.holderCost || 4, {
-              setNum: 19,
-              size: 'xs',
-              tip: true,
-              tipExtra: `Holds ${ep.trait} Emblem (${ep.reason})`,
-            });
-            return `<span class="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-0.5 rounded-md border border-amber-500/40 bg-amber-500/[0.08] text-[11px] text-[var(--foreground)]" title="${escAttr(ep.reason)}">
-              <span class="font-semibold text-amber-800 dark:text-amber-300 cursor-help" data-tip-kind="emblem" data-tip-key="${escAttr(ep.trait)}">${escAttr(ep.trait)}</span>
-              <span class="text-[var(--muted-foreground)]">→</span>
-              ${hIcon}
-              <span class="font-medium">${escAttr(ep.holder)}</span>
-            </span>`;
-          }).join('')}
-        </div>`
-      : '';
-
     const embSet = new Set(st.emblems);
+    const activeTargets = getActiveTargets();
     const renderTraitPill = ({ t, bp, cnt, minBp, isSing, isSplash1, isDead, embCnt }) => {
       const fromEmb = embCnt > 0 || embSet.has(t);
+      const targetHit = !isDead && bp > 0 && activeTargets[t] === bp;
       if (isDead) {
         const need = Math.max(1, (minBp || 2) - cnt);
         const cls = fromEmb
@@ -286,7 +353,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipText)}">${cnt}/${minBp} ${escAttr(t)}${embCnt > 0 ? ` (+${embCnt})` : ''}</span>`;
       }
       let cls = 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
-      if (embCnt > 0 && !isSplash1 && !isSing) {
+      if (embCnt > 0 && (!isSplash1 || targetHit) && !isSing) {
         cls = bp >= 5
           ? 'font-semibold bg-amber-500 text-gray-950 border-amber-500'
           : 'font-semibold bg-amber-500/15 border-amber-500/55 text-amber-800 dark:text-amber-200';
@@ -295,11 +362,13 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       } else if (bp >= 4 && !isSplash1) {
         cls = 'font-semibold bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
       }
+      if (targetHit) cls += ' ring-1 ring-amber-500/80';
       const embBadge = embCnt > 0 ? `<span class="ml-0.5 text-[10px] opacity-80">+${embCnt}</span>` : '';
-      const tipText = embCnt > 0
+      const targetMark = targetHit ? '<span class="ml-0.5 text-[10px]" aria-label="Target hit">✓</span>' : '';
+      const tipText = `${embCnt > 0
         ? `${cnt} total ${t} (${cnt - embCnt} units + ${embCnt} emblem${embCnt > 1 ? 's' : ''}) · Active at ${bp}`
-        : `${cnt} ${t} · Active at ${bp}`;
-      return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipText)}">${bp} ${escAttr(t)}${embBadge}</span>`;
+        : `${cnt} ${t} · Active at ${bp}`}${targetHit ? ' · Target breakpoint hit' : ''}`;
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipText)}">${bp} ${escAttr(t)}${embBadge}${targetMark}</span>`;
     };
 
     const traitItems = [
@@ -334,10 +403,19 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/35" title="Activates ${comp.smeechTraits} non-unique traits — unlocks Smeech!">Smeech Ready (${comp.smeechTraits})</span>`
       : '';
 
+    const unmetBadge = (comp.targetsMet === false && comp.unmetTargets && comp.unmetTargets.length > 0)
+      ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium border bg-amber-500/12 text-amber-800 dark:text-amber-200 border-amber-500/45" title="Could not hit all target breakpoints simultaneously at Lv ${comp.level}">Closest: ${escAttr(comp.unmetTargets.map((u) => `${u.trait} ${u.got}/${u.target}`).join(', '))}</span>`
+      : '';
+
     const shapeNote = `${comp.n4cC}C / ${comp.n4cT}T (${comp.level >= 9 ? '4c+' : '4c'})`;
     const addNote = (isLv9Upgrade && comp.addedAt9 && comp.addedAt9.length)
       ? `Adds <strong>${escAttr(comp.addedAt9.join(', '))}</strong> at Lv 9 · `
       : '';
+
+    const copyCodeBtnHTML = renderCopyTeamCodeBtnHTML(comp.board, {
+      setNum: 19,
+      akaliTrait: inferAkaliTraitFromActive(comp.tr),
+    });
 
     return `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -345,14 +423,15 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
           <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-help ${levelBadgeCls}" data-tip-kind="eeTag" data-tip-key="${levelBadge}">${levelBadge}</span>
           ${embUsedBadge}
           ${smeechBadge}
+          ${unmetBadge}
           ${carryHTML}
         </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--muted-foreground)]">
           <span title="Unified board quality score, active non-unique traits, and unactivated natural trait slots">Score ${comp.score.toFixed(1)} · ${comp.nAct} traits · ${comp.dead} dead</span>
+          ${copyCodeBtnHTML}
         </div>
       </div>
       <div class="flex flex-wrap gap-2.5 pt-1">${champsHTML}</div>
-      ${planHTML}
       ${traitRowsHTML}
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)]/70">
         <div class="flex flex-wrap items-center gap-1.5">${unlockHTML}</div>
@@ -414,6 +493,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     document.getElementById('eeClearBtn').addEventListener('click', () => {
       hideTip();
       st.emblems = [];
+      st.targetBps = {};
       st.locked = [];
       st.query = '';
       st.style = 'all';
@@ -581,6 +661,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       data = setData;
       solver = createEmblemEnsembleSolver(data);
       cache.clear();
+      gradeCache.clear();
     }
     if (!data || !solver) return;
     mount();
@@ -601,7 +682,12 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     });
     document.getElementById('eeStyleFilter').value = st.style;
     document.getElementById('eeSort').value = st.sort;
-    document.getElementById('eeClearBtn').classList.toggle('hidden', st.emblems.length === 0 && st.locked.length === 0 && st.style === 'all');
+    const activeTargets = getActiveTargets();
+    const activeTargetKeys = Object.keys(activeTargets);
+    const solveLevel = st.mode === 'lv9' ? 9 : 8;
+    const effSolveLevel = Math.max(solveLevel, st.locked.length);
+
+    document.getElementById('eeClearBtn').classList.toggle('hidden', st.emblems.length === 0 && st.locked.length === 0 && st.style === 'all' && activeTargetKeys.length === 0);
     document.getElementById('eeToSmeechBtn').classList.toggle('hidden', st.emblems.length === 0);
 
     // Count picked copies per emblem trait
@@ -642,6 +728,74 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         addEmblem(btn.dataset.trait);
       });
     });
+
+    // Render Target Breakpoints Bar (optional per-emblem target breakpoint selector)
+    const targetsEl = document.getElementById('eeTargetsBar');
+    if (st.emblems.length > 0) {
+      const uniqueEmbs = [];
+      for (const t of st.emblems) {
+        if (!uniqueEmbs.includes(t)) uniqueEmbs.push(t);
+      }
+      const groupHTML = uniqueEmbs.map((trait) => {
+        const embCnt = embCounts[trait] || 1;
+        const bps = (data.traits[trait] && data.traits[trait].bp) || [];
+        const maxReach = solver.getTraitMaxCount(trait, embCnt, effSolveLevel);
+        const hasSel = Object.prototype.hasOwnProperty.call(activeTargets, trait);
+        const curVal = hasSel ? activeTargets[trait] : null;
+
+        const anyCls = curVal === null
+          ? 'bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)] font-semibold'
+          : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-amber-500 hover:text-[var(--foreground)]';
+        const bpBtns = bps.map((bp) => {
+          const unreachable = bp > maxReach;
+          if (unreachable) {
+            return `<button type="button" disabled class="px-2 py-0.5 rounded border text-[11px] font-mono bg-[var(--background)]/50 text-[var(--muted-foreground)] border-[var(--border)] opacity-40 cursor-not-allowed" title="Requires ${bp} units (max ${maxReach} at Lv ${effSolveLevel})">${bp}</button>`;
+          }
+          const isAct = curVal === bp;
+          const cls = isAct
+            ? 'bg-amber-500 text-gray-950 border-amber-500 font-semibold shadow-sm'
+            : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-amber-500';
+          return `<button type="button" class="ee-bp-btn px-2 py-0.5 rounded border text-[11px] font-mono transition-colors ${cls}" data-trait="${escAttr(trait)}" data-bp="${bp}" aria-pressed="${isAct}" title="${isAct ? `Target locked to ${bp} ${trait} (click to clear)` : `Target ${bp} ${trait}`}">${bp}</button>`;
+        }).join('');
+        const skipAct = curVal === 0;
+        const skipCls = skipAct
+          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/55 font-semibold'
+          : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-rose-500/60 hover:text-rose-700 dark:hover:text-rose-300';
+        const cntTag = embCnt > 1 ? `<span class="text-[10px] font-mono text-amber-700 dark:text-amber-300">×${embCnt}</span>` : '';
+
+        return `<div class="inline-flex flex-wrap items-center gap-1 px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]/70">
+          <span class="font-semibold text-[var(--foreground)] mr-0.5 cursor-help" data-tip-kind="emblem" data-tip-key="${escAttr(trait)}">${escAttr(trait)}${cntTag}:</span>
+          <button type="button" class="ee-bp-btn px-1.5 py-0.5 rounded border text-[11px] transition-colors ${anyCls}" data-trait="${escAttr(trait)}" data-bp="any" aria-pressed="${curVal === null}" title="Let solver pick any breakpoint for ${escAttr(trait)}">Any</button>
+          ${bpBtns}
+          <button type="button" class="ee-bp-btn px-1.5 py-0.5 rounded border text-[11px] transition-colors ${skipCls}" data-trait="${escAttr(trait)}" data-bp="0" aria-pressed="${skipAct}" title="Drop / reforge ${escAttr(trait)} Emblem">Skip</button>
+        </div>`;
+      }).join('');
+
+      const resetBtn = activeTargetKeys.length > 0
+        ? '<button type="button" id="eeResetTargetsBtn" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline ml-auto">Reset Targets</button>'
+        : '';
+
+      targetsEl.classList.remove('hidden');
+      targetsEl.innerHTML = `<span class="text-[var(--muted-foreground)] font-medium shrink-0">Target Breakpoints <span class="opacity-75 font-normal">(optional)</span>:</span>${groupHTML}${resetBtn}`;
+      targetsEl.querySelectorAll('.ee-bp-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          hideTip();
+          const raw = btn.dataset.bp;
+          setTargetBp(btn.dataset.trait, raw === 'any' ? null : Number(raw));
+        });
+      });
+      const resetEl = document.getElementById('eeResetTargetsBtn');
+      if (resetEl) {
+        resetEl.addEventListener('click', () => {
+          hideTip();
+          st.targetBps = {};
+          render();
+        });
+      }
+    } else {
+      targetsEl.classList.add('hidden');
+      targetsEl.innerHTML = '';
+    }
 
     // Live Synergy Insights Bar
     const insightsEl = document.getElementById('eeInsightsBar');
@@ -745,6 +899,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         const pKey = [...embs].sort().join('|');
         const same = st.emblems.length === embs.length && curSortedKey === pKey;
         st.emblems = same ? [] : embs;
+        st.targetBps = {};
         render();
       });
     });
@@ -752,7 +907,6 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     // Solve & Render Results
     const resEl = document.getElementById('eeResults');
     const badge = document.getElementById('eeMatchBadge');
-    const solveLevel = st.mode === 'lv9' ? 9 : 8;
 
     const sortComps = (a, b) => {
       if (st.sort === 'emblems') return (b.emblemsUsed - a.emblemsUsed) || (b.score - a.score);
@@ -762,6 +916,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     };
 
     if (st.emblems.length === 0 && st.locked.length === 0) {
+      renderGradeBar(null);
       const solvedPresets = [];
       for (const pr of EMBLEM_ENSEMBLE_PRESETS) {
         const list = getSolvedCached(pr.emblems, [], { level: solveLevel, styleFilter: st.style === 'pivot2' ? 'all' : st.style, quick: true });
@@ -787,6 +942,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         btn.addEventListener('click', () => {
           hideTip();
           st.emblems = btn.dataset.emblems.split('|');
+          st.targetBps = {};
           render();
         });
       });
@@ -799,16 +955,32 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
       return;
     }
 
-    const comps = getSolvedCached(st.emblems, st.locked, { level: solveLevel, styleFilter: st.style, quick: false });
+    const comps = getSolvedCached(st.emblems, st.locked, {
+      level: solveLevel,
+      styleFilter: st.style,
+      quick: false,
+      targetBps: activeTargets,
+    });
     const sortedComps = [...comps].sort(sortComps);
 
+    const isBaseSolve = st.emblems.length === MAX_EMBLEMS
+      && st.locked.length === 0
+      && activeTargetKeys.length === 0
+      && solveLevel === 8
+      && st.style === 'all';
+    const gradeInfo = st.emblems.length === MAX_EMBLEMS
+      ? getGradeCached(st.emblems, isBaseSolve ? comps : null)
+      : null;
+    renderGradeBar(gradeInfo);
+
     const embHeader = st.emblems.length ? `${st.emblems.length}/3 emblems` : `${st.locked.length} ${st.locked.length === 1 ? 'unit' : 'units'} selected`;
-    badge.textContent = `${embHeader} · ${sortedComps.length} ${sortedComps.length === 1 ? 'comp' : 'comps'}`;
+    const gradePart = gradeInfo ? ` · Grade ${gradeInfo.grade} (${gradeInfo.score})` : '';
+    badge.textContent = `${embHeader}${gradePart} · ${sortedComps.length} ${sortedComps.length === 1 ? 'comp' : 'comps'}`;
     badge.style.borderColor = '#d99b1e';
 
     if (sortedComps.length === 0) {
       resEl.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">
-        No fitting board found under those strict filters (note: <strong>Best 2 of 3</strong> requires 3 distinct emblems). Try switching back to <strong>All Angles</strong>.
+        No fitting board found under those strict filters (note: <strong>Best 2 of 3</strong> requires 3 distinct emblems without all 3 locked to targets). Try switching back to <strong>All Angles</strong> or relaxing a target breakpoint.
       </div>`;
       return;
     }
@@ -816,10 +988,32 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     const modeSub = st.mode === 'lv9'
       ? 'Level 9 Cap (+5c legendaries)'
       : (st.mode === 'both' ? 'Level 8 Rolldown → Level 9 Cap Upgrade' : 'Level 8 (0–2× synergy 5c)');
+    const formatEmblemLabel = (trait) => {
+      if (!Object.prototype.hasOwnProperty.call(activeTargets, trait)) return trait;
+      const val = activeTargets[trait];
+      return val === 0 ? `Skip ${trait}` : `${val} ${trait}`;
+    };
+    const seenTitleTraits = new Set();
+    const embTitleParts = [];
+    for (const t of st.emblems) {
+      if (seenTitleTraits.has(t)) continue;
+      seenTitleTraits.add(t);
+      const cnt = embCounts[t] || 1;
+      embTitleParts.push(`${formatEmblemLabel(t)}${cnt > 1 ? ` (×${cnt})` : ''}`);
+    }
     const titleLabel = [
-      st.emblems.length ? st.emblems.join(' + ') : '',
+      embTitleParts.length ? embTitleParts.join(' + ') : '',
       st.locked.length ? `Units: ${st.locked.join(', ')}` : '',
     ].filter(Boolean).join(' · ');
+
+    const hasPosTarget = Object.values(activeTargets).some((v) => v > 0);
+    const anyTargetMiss = hasPosTarget && sortedComps.every((c) => !c.targetsMet);
+    const relaxedBannerHTML = anyTargetMiss
+      ? `<div class="px-3 py-2 rounded-lg border border-amber-500/45 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <span><strong>Closest matches shown:</strong> Could not hit every selected breakpoint simultaneously at <strong>Lv ${effSolveLevel}</strong>. Try switching to <strong>Lv 9 Cap</strong> or relaxing one target breakpoint.</span>
+        </div>`
+      : '';
+
     const gridCls = st.mode === 'both' ? 'space-y-3' : 'grid grid-cols-1 xl:grid-cols-2 gap-3';
 
     resEl.innerHTML = `<div class="space-y-2.5">
@@ -827,6 +1021,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         <h3 class="text-sm font-semibold text-[var(--foreground)]">Solved Boards for ${escAttr(titleLabel)}</h3>
         <span class="text-xs text-[var(--muted-foreground)]">${sortedComps.length} distinct lines · ${modeSub}</span>
       </div>
+      ${relaxedBannerHTML}
       <div class="${gridCls}">
         ${sortedComps.map((c) => renderCompCardHTML(c, st.locked, { mode: st.mode })).join('')}
       </div>

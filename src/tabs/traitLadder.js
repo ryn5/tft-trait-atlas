@@ -9,6 +9,7 @@ import { state } from '../state.js';
 import { renderChampIconHTML } from '../ui/champIcon.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
+import { inferAkaliTraitFromActive, renderCopyTeamCodeBtnHTML } from '../utils/teamCode.js';
 
 const TRAIT_LADDER_TEMPLATE = `
   <!-- Controls Card -->
@@ -679,6 +680,12 @@ export function createTraitLadderTab(container) {
         const rw = step.reward || getExactRungReward(step.rung);
         const rwText = rw && !rw.empty ? rw.reward : '';
 
+        const copyStepBtn = renderCopyTeamCodeBtnHTML(step.board.units, {
+          setNum: 19,
+          akaliTrait: inferAkaliTraitFromActive(step.board.activeTraits),
+          compact: true,
+        });
+
         return `${diffHTML}
         <div class="p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -687,8 +694,9 @@ export function createTraitLadderTab(container) {
               <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]">Lv ${step.level}</span>
               ${rwText ? `<span class="text-[11px] text-[var(--muted-foreground)]">${escAttr(rwText)}</span>` : ''}
             </div>
-            <div class="text-[11px] font-mono text-[var(--muted-foreground)]">
-              ${step.board.totalCost}g · ${step.board.unlockCount} ${step.board.unlockCount === 1 ? 'unlock' : 'unlocks'}
+            <div class="flex items-center gap-2 text-[11px] font-mono text-[var(--muted-foreground)]">
+              <span>${step.board.totalCost}g · ${step.board.unlockCount} ${step.board.unlockCount === 1 ? 'unlock' : 'unlocks'}</span>
+              ${copyStepBtn}
             </div>
           </div>
 
@@ -758,13 +766,23 @@ export function createTraitLadderTab(container) {
       ).join('');
 
       const board = ch.bestBoard;
+      const copyEmbBoardBtn = board
+        ? renderCopyTeamCodeBtnHTML(board.units, {
+            setNum: 19,
+            akaliTrait: inferAkaliTraitFromActive(board.activeTraits),
+            compact: true,
+          })
+        : '';
       const boardDetailsHTML = board
         ? `<div class="pt-2 border-t border-[var(--border)]/60 space-y-2 ${isExpanded ? '' : 'hidden'}" data-emb-body="${escAttr(emb.trait)}">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
                 ${renderUnitRowHTML(board.units, { size: 'sm', includeSet })}
               </div>
-              <span class="text-[11px] font-mono text-[var(--muted-foreground)]">${board.totalCost}g · ${board.unlockCount} ${board.unlockCount === 1 ? 'unlock' : 'unlocks'}</span>
+              <div class="flex items-center gap-2 text-[11px] font-mono text-[var(--muted-foreground)]">
+                <span>${board.totalCost}g · ${board.unlockCount} ${board.unlockCount === 1 ? 'unlock' : 'unlocks'}</span>
+                ${copyEmbBoardBtn}
+              </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)] mr-0.5">Active (${board.active}):</span>
@@ -850,7 +868,12 @@ export function createTraitLadderTab(container) {
     }
 
     const includeSet = new Set(st.included);
-    const cardsHTML = filtered.map((b, idx) => `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 hover:border-[var(--primary)]/50 transition-colors">
+    const cardsHTML = filtered.map((b, idx) => {
+      const copyBestBtn = renderCopyTeamCodeBtnHTML(b.units, {
+        setNum: 19,
+        akaliTrait: inferAkaliTraitFromActive(b.activeTraits),
+      });
+      return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 hover:border-[var(--primary)]/50 transition-colors">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="font-mono text-[11px] text-[var(--muted-foreground)] w-7">#${idx + 1}</span>
@@ -860,8 +883,9 @@ export function createTraitLadderTab(container) {
             ? '<span class="px-2 py-0.5 rounded-full text-[11px] border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">0 Unlocks</span>'
             : `<span class="px-2 py-0.5 rounded-full text-[11px] border border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300">${b.unlockCount} ${b.unlockCount === 1 ? 'Unlock' : 'Unlocks'}</span>`}
         </div>
-        <div class="text-[11px] font-mono text-[var(--muted-foreground)]">
-          ${b.deadPips} dead ${b.deadPips === 1 ? 'pip' : 'pips'}
+        <div class="flex items-center gap-2 text-[11px] font-mono text-[var(--muted-foreground)]">
+          <span>${b.deadPips} dead ${b.deadPips === 1 ? 'pip' : 'pips'}</span>
+          ${copyBestBtn}
         </div>
       </div>
 
@@ -874,7 +898,8 @@ export function createTraitLadderTab(container) {
         ${renderActiveTraitPillsHTML(b.activeTraits)}
       </div>
       ${renderUnlockFooterHTML(b.unlockUnits)}
-    </div>`).join('');
+    </div>`;
+    }).join('');
 
     outputEl.innerHTML = headerBar + cardsHTML;
     bindBestFilter(outputEl);

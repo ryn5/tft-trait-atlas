@@ -76,6 +76,7 @@ export const state = {
   },
   emblemEnsemble: {
     emblems: [], // up to 3 starting emblem trait names (supports duplicates)
+    targetBps: {}, // traitName -> target breakpoint number (0 = skip/drop, >0 = desired bp; omitted = Any)
     locked: [], // optional core champions locked onto every solved board
     mode: 'lv8', // 'lv8' | 'lv9' | 'both'
     style: 'all', // 'all' | 'trifecta' | 'vertical' | 'pivot2' | 'smeech' | 'clean'

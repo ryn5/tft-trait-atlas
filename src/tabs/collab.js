@@ -4,6 +4,7 @@ import { renderChampIconHTML } from '../ui/champIcon.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
 import { splitS19Traits } from '../utils/math.js';
+import { renderCopyTeamCodeBtnHTML } from '../utils/teamCode.js';
 
 const COLLAB_TEMPLATE = `
   <!-- Intro & Lobby Detector -->
@@ -199,6 +200,8 @@ export function createCollabTab(container) {
 
     const carryHTML = `<span class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">Carry: ${renderChampIconHTML(pc, pcInfo.c, { setNum: 19, size: 'xs', isCollab: coreSet.has(pc), interactive: true, tip: true, tipExtra: 'Primary Carry' })}</span>`;
 
+    const copyCodeBtnHTML = renderCopyTeamCodeBtnHTML(comp.b, { setNum: 19 });
+
     return `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -208,6 +211,7 @@ export function createCollabTab(container) {
         <div class="flex flex-wrap items-center gap-2">
           ${varSwitcher}
           <span class="text-[11px] font-mono text-[var(--muted-foreground)]" title="Board score & unactivated trait slots">Score ${comp.sc.toFixed(1)} · ${comp.dead} dead</span>
+          ${copyCodeBtnHTML}
         </div>
       </div>
       <div class="flex flex-wrap gap-2.5 pt-1">

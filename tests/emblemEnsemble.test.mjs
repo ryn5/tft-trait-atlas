@@ -177,3 +177,142 @@ test('supports selecting arbitrary 1c-3c units and 3+ five-cost units at Lv 8', 
   }
 });
 
+test('honors explicit target breakpoints across Swiftstriker + Frontman + Classical', () => {
+  const embs = ['Swiftstriker', 'Frontman', 'Classical'];
+  const getBp = (comp, trait) => {
+    const hit = comp.tr.find((x) => x[0] === trait);
+    return hit ? hit[1] : 0;
+  };
+
+  // Multi-trait exact targets: 3 Swiftstriker + 4 Frontman + 2 Classical
+  const mix = solver.solve(embs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Swiftstriker: 3, Frontman: 4, Classical: 2 },
+  });
+  assert.ok(mix.length > 0);
+  for (const comp of mix) {
+    assertValidBoard(comp, embs, [], 8);
+    assert.equal(comp.targetsMet, true);
+    assert.deepEqual(comp.unmetTargets, []);
+    assert.equal(getBp(comp, 'Swiftstriker'), 3);
+    assert.equal(getBp(comp, 'Frontman'), 4);
+    assert.equal(getBp(comp, 'Classical'), 2);
+  }
+
+  // Deep vertical target: 5 Swiftstriker + 2 Frontman + 2 Classical
+  const deepSwift = solver.solve(embs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Swiftstriker: 5, Frontman: 2, Classical: 2 },
+  });
+  assert.ok(deepSwift.length > 0);
+  for (const comp of deepSwift) {
+    assertValidBoard(comp, embs, [], 8);
+    assert.equal(comp.targetsMet, true);
+    assert.equal(getBp(comp, 'Swiftstriker'), 5);
+    assert.equal(getBp(comp, 'Frontman'), 2);
+    assert.equal(getBp(comp, 'Classical'), 2);
+  }
+
+  // Tight 4/4/4 target combination at Lv 8
+  const triple4 = solver.solve(embs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Swiftstriker: 4, Frontman: 4, Classical: 4 },
+  });
+  assert.ok(triple4.length > 0);
+  assert.equal(triple4[0].targetsMet, true);
+  assert.equal(getBp(triple4[0], 'Swiftstriker'), 4);
+  assert.equal(getBp(triple4[0], 'Frontman'), 4);
+  assert.equal(getBp(triple4[0], 'Classical'), 4);
+});
+
+test('supports Skip (0) target, splash-1 Heartsteel target, and graceful relaxed fallback', () => {
+  const embs = ['Swiftstriker', 'Frontman', 'Classical'];
+  const getBp = (comp, trait) => {
+    const hit = comp.tr.find((x) => x[0] === trait);
+    return hit ? hit[1] : 0;
+  };
+
+  // Skip Swiftstriker (0) while targeting 6 Frontman + 2 Classical
+  const skipped = solver.solve(embs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Swiftstriker: 0, Frontman: 6, Classical: 2 },
+  });
+  assert.ok(skipped.length > 0);
+  for (const comp of skipped) {
+    assertValidBoard(comp, embs, [], 8);
+    assert.equal(comp.targetsMet, true);
+    assert.equal(getBp(comp, 'Frontman'), 6);
+    assert.equal(getBp(comp, 'Classical'), 2);
+    const swiftPlan = comp.emblemPlan.find((e) => e.trait === 'Swiftstriker');
+    assert.equal(swiftPlan.active, false);
+    assert.equal(swiftPlan.holder, null);
+    assert.match(swiftPlan.reason, /Skipped/i);
+  }
+
+  // Splash-1 Heartsteel target activates emblem holder cleanly
+  const hsEmbs = ['Heartsteel', 'Frontman', 'Classical'];
+  const hsRes = solver.solve(hsEmbs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Heartsteel: 1, Frontman: 4 },
+  });
+  assert.ok(hsRes.length > 0);
+  assert.equal(hsRes[0].targetsMet, true);
+  assert.equal(getBp(hsRes[0], 'Heartsteel'), 1);
+  assert.equal(getBp(hsRes[0], 'Frontman'), 4);
+  const hsPlan = hsRes[0].emblemPlan.find((e) => e.trait === 'Heartsteel');
+  assert.equal(hsPlan.active, true);
+  assert.ok(hsPlan.holder);
+
+  // Impossible simultaneous vertical targets at Lv 8 fall back cleanly with unmetTargets
+  const impossible = solver.solve(embs, [], {
+    level: 8,
+    styleFilter: 'all',
+    targetBps: { Swiftstriker: 5, Frontman: 6, Classical: 6 },
+  });
+  assert.ok(impossible.length > 0);
+  assert.equal(impossible[0].targetsMet, false);
+  assert.ok(impossible[0].unmetTargets.length > 0);
+
+  // Reachability helper reports accurate caps
+  assert.equal(solver.getTraitMaxCount('Ionic Spark', 1, 8), 8);
+  assert.equal(solver.getTraitMaxCount('Swiftstriker', 1, 8), 8);
+  assert.equal(solver.getTraitMaxCount('Jazz', 1, 8), 4);
+});
+
+test('gradeEmblems grades 3-emblem starts consistently from S+ to D', () => {
+  assert.equal(solver.gradeEmblems([]), null);
+  assert.equal(solver.gradeEmblems(['Pentakill', 'Slayer']), null);
+
+  const validGrades = new Set(['S+', 'S', 'A', 'B', 'C', 'D']);
+
+  const godRoll = solver.gradeEmblems(['Heartsteel', 'Prodigy', 'Manager']);
+  assert.ok(godRoll);
+  assert.ok(validGrades.has(godRoll.grade));
+  assert.ok(godRoll.grade === 'S+' || godRoll.grade === 'S', `Expected S+/S for Heartsteel+Prodigy+Manager, got ${godRoll.grade} (${godRoll.score})`);
+  assert.equal(godRoll.breakdown.length, 4);
+  assert.ok(godRoll.verdict.length > 0);
+
+  const dupRoll = solver.gradeEmblems(['Heartsteel', 'Heartsteel', 'Prodigy']);
+  assert.ok(dupRoll);
+  assert.ok(dupRoll.score >= 70, `Expected high score for double Heartsteel + Prodigy, got ${dupRoll.score}`);
+  assert.ok(dupRoll.pros.some((p) => /Double Heartsteel/i.test(p)));
+
+  const brickOrigins = solver.gradeEmblems(['Ionic Spark', 'Heartsteel', 'Beach Pop']);
+  assert.ok(brickOrigins);
+  assert.ok(brickOrigins.grade === 'C' || brickOrigins.grade === 'D', `Expected C/D for 3 clashing origins, got ${brickOrigins.grade} (${brickOrigins.score})`);
+  assert.ok(brickOrigins.cons.some((c) => /3 competing origins/i.test(c)));
+
+  const brickClasses = solver.gradeEmblems(['Arcanist', 'Renegade', 'Hitmaker']);
+  assert.ok(brickClasses);
+  assert.ok(brickClasses.grade === 'C' || brickClasses.grade === 'D', `Expected C/D for 3 competing carry classes, got ${brickClasses.grade} (${brickClasses.score})`);
+
+  assert.ok(godRoll.score > brickOrigins.score + 35, 'God-roll should clearly outscore clashing origins');
+});
+
+
+

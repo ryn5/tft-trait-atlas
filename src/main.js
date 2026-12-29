@@ -19,6 +19,7 @@ import { createTraitsTab } from './tabs/traits.js';
 import { initChampIcons } from './ui/champIcon.js';
 import { hideTip, initTooltips } from './ui/tooltip.js';
 import { escAttr } from './utils/dom.js';
+import { initTeamCodeCopy } from './utils/teamCode.js';
 
 const TAB_NAMES = ['compare', 'gallery', 'archetypes', 'traits', 'collab', 'fourcost', 'smeech', 'traitladder', 'emblems', 'fourcost18'];
 
@@ -45,6 +46,7 @@ async function boot() {
   }
 
   initChampIcons(icons);
+  initTeamCodeCopy();
 
   const setsByNum = Object.fromEntries(atlas.sets.map((s) => [s.num, s]));
   const setsByLabel = Object.fromEntries(atlas.sets.map((s) => [s.label, s]));

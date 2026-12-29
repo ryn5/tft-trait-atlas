@@ -11,6 +11,7 @@ import { renderChampIconHTML } from '../ui/champIcon.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
 import { splitSetTraits } from '../utils/math.js';
+import { inferAkaliTraitFromActive, renderCopyTeamCodeBtnHTML } from '../utils/teamCode.js';
 
 const SET_META = {
   19: {
@@ -264,6 +265,11 @@ export function createFourCostTab(container, setNum) {
       ? `Adds <strong>${comp.addedAt9.join(', ')}</strong> at Lv 9 · `
       : '';
 
+    const copyCodeBtnHTML = renderCopyTeamCodeBtnHTML(comp.board, {
+      setNum: meta.setNum,
+      akaliTrait: meta.setNum === 19 ? inferAkaliTraitFromActive(comp.tr) : null,
+    });
+
     return `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -272,6 +278,7 @@ export function createFourCostTab(container, setNum) {
         </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--muted-foreground)]">
           <span title="Unified board quality score, active non-unique traits, and unactivated trait slots">Score ${comp.score.toFixed(1)} · ${comp.nAct} traits · ${comp.dead} dead</span>
+          ${copyCodeBtnHTML}
         </div>
       </div>
       <div class="flex flex-wrap gap-2.5 pt-1">${champsHTML}</div>
