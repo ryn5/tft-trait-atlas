@@ -21,6 +21,15 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
   const tIsFront = coreTraitNames.map((t) => (data.traits[t].fr ? 1 : 0));
   const tIsSplash1 = coreTraitNames.map((t) => (isSplashOneTrait(data.traits[t].bp) ? 1 : 0));
   const tMaxBp = coreTraitNames.map((t) => data.traits[t].bp[data.traits[t].bp.length - 1]);
+  // Incremental 1-per-breakpoint flex traits (e.g. [2,3,4], [2,3,4,5]) vs step-2 verticals ([2,4,6], [3,5,7])
+  const tIsStep1 = coreTraitNames.map((t) => {
+    const bps = data.traits[t].bp;
+    if (bps.length < 3 || bps[0] <= 1) return 0;
+    for (let k = 1; k < bps.length; k++) {
+      if (bps[k] - bps[k - 1] !== 1) return 0;
+    }
+    return 1;
+  });
   const TEAMWIDE_SET = new Set(cfg.teamwide || TEAMWIDE_DEFAULT);
   const tIsTeamwide = coreTraitNames.map((t) => (TEAMWIDE_SET.has(t) ? 1 : 0));
   const TRUE_TANKS = new Set(cfg.trueTanks || data.trueTanks || []);
@@ -301,8 +310,16 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       const st = checkUnlock(u, mask, level);
       if (!isL) {
         if (noExtraUl) return -1e9;
-        if (!isPartial && st === 0) return -1e9;
-        if (st === 1) ulScore -= (u === U_PYKE ? 6.0 : u === U_ALISTAR ? 3.5 : 2.5);
+        if (st === 0) {
+          if (!isPartial) {
+            if (!relaxed) return -1e9;
+            ulScore -= 90.0;
+          } else {
+            ulScore -= (level - len <= 1 ? 24.0 : 8.0);
+          }
+        } else if (st === 1) {
+          ulScore -= (u === U_PYKE ? 6.0 : u === U_ALISTAR ? 3.5 : 2.5);
+        }
       } else {
         ulScore += (st > 0 ? 7.0 : -4.0);
       }
@@ -373,7 +390,17 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
             if (highH >= 2) score += 4.2;
             if (isFr) score += 4.5;
             overflowSlots += (cnt - bp);
-            if (styleCode === 1) {
+            if (tIsStep1[t]) {
+              // 1-per-breakpoint traits ([2,3,4], [2,3,4,5]) scale smoothly per flex step rather than exploding at 4/5
+              const steps = bp - bps[0];
+              if (styleCode === 1) {
+                score += steps * 14.0 + (bp >= 5 ? 10.0 : 0);
+              } else if (styleCode === 3) {
+                score += steps * 2.0;
+              } else {
+                score += steps * 8.5;
+              }
+            } else if (styleCode === 1) {
               if (bp >= 3) score += 7.5;
               if (bp >= 4) score += (isFr ? 22.0 : 18.0);
               if (bp >= 5) score += 30.0;
@@ -390,6 +417,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
               if (bp >= 6) score += (isFr ? 22.0 : 18.0);
               if (bp >= 7) score += 28.0;
               score += tier * 6.5;
+              if (bps.length === 2 && bp === tMaxBp[t] && bp >= 4) score += 6.0;
             }
           } else if (isTeam) {
             score += traitW * 0.7;
@@ -413,12 +441,20 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
             activeEmbTraits++;
             usedEmbItems += embCounts[t];
             if (bp > bestEmbBp) bestEmbBp = bp;
-            if (tier + 1 > bestEmbTier) bestEmbTier = tier + 1;
+            const normTier = tIsStep1[t] ? Math.ceil((tier + 1) / 2) : (tier + 1);
+            if (normTier > bestEmbTier) bestEmbTier = normTier;
 
             const embBase = styleCode === 0 ? 22.0 : styleCode === 2 ? 24.0 : styleCode === 1 ? 16.0 : 15.0;
             score += embBase * embCounts[t];
             if (embLiftsBp) score += 8.0 * embCounts[t];
-            if (styleCode === 1) {
+            if (tIsStep1[t]) {
+              const steps = bp - bps[0];
+              if (styleCode === 1) {
+                score += steps * 6.0 + (bp >= 5 ? 12.0 : 0);
+              } else if (styleCode === 0 || styleCode === 2) {
+                score += steps * 3.5;
+              }
+            } else if (styleCode === 1) {
               // Huge reward for pushing an emblem trait to deep verticals (4/5/6/7)
               const isMaxReach = bp >= tMaxBp[t] || (tMaxBp[t] >= 7 && bp >= 7) || (tMaxBp[t] === 6 && bp >= 6);
               score += tier * 14.0 + (bp >= 5 ? 20.0 : 0) + (bp >= 7 ? 32.0 : 0) + (isMaxReach ? 16.0 : 0);
@@ -703,7 +739,8 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
         for (let j = 0; j < cts.length; j++) {
           const tid = cts[j];
           const bp = tBpHit[tid];
-          if (bp >= 4 && tc[tid] === bp) hasVert4 = true;
+          const vertMin = tIsStep1[tid] ? 5 : 4;
+          if (bp >= vertMin && tc[tid] === bp) hasVert4 = true;
           else if (bp === 0) ownDead++;
         }
         if (hasVert4 && ownDead > 0) forgivenDead += ownDead;
@@ -1562,7 +1599,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
           }
         }
         pairResults.sort((a, b) => b.subScore - a.subScore);
-        const take = quick ? 1 : Math.min(2, pairResults.length);
+        const take = Math.min(quick ? 1 : 2, pairResults.length);
         for (let i = 0; i < take; i++) {
           candidates.push(
             hydrateResult(
@@ -1605,7 +1642,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
           targetArr,
         });
       }
-      const take = quick ? 1 : Math.min(3, raw.length);
+      const take = Math.min(quick ? 1 : 3, raw.length);
       for (let i = 0; i < take; i++) {
         candidates.push(hydrateResult(raw[i].board, lockedArr, lockedMask, fullEmbInfo, cleanEmblems, effLevel, max5c, st, scoreEmbInfo, targetArr, scoreEmbInfo));
       }

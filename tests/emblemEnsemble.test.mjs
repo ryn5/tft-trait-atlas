@@ -314,5 +314,19 @@ test('gradeEmblems grades 3-emblem starts consistently from S+ to D', () => {
   assert.ok(godRoll.score > brickOrigins.score + 35, 'God-roll should clearly outscore clashing origins');
 });
 
+test('keeps 1-per-breakpoint flex traits balanced instead of forcing 5-piece on every board', () => {
+  const embs = ['Classical', 'Choreographer', 'Hitmaker'];
+  const res = solver.solve(embs, [], { level: 8, styleFilter: 'all' });
+  assert.ok(res.length >= 4);
+  const choreoBps = res.map((c) => {
+    const hit = c.tr.find((x) => x[0] === 'Choreographer');
+    return hit ? hit[1] : 0;
+  });
+  const count5 = choreoBps.filter((bp) => bp >= 5).length;
+  assert.ok(count5 <= 2, `Expected flexible Choreographer breakpoints, but ${count5}/${res.length} boards forced 5 Choreographer`);
+  assert.ok(choreoBps.some((bp) => bp === 2 || bp === 3), 'Expected at least one 2/3 Choreographer flex line');
+});
+
+
 
 
