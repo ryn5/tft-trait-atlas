@@ -8,6 +8,7 @@ import {
 import { createFourCostSolver } from '../solvers/fourCost.js';
 import { state } from '../state.js';
 import { renderChampIconHTML } from '../ui/champIcon.js';
+import { renderEmblemPicker } from '../ui/emblemPicker.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
 import { splitSetTraits } from '../utils/math.js';
@@ -19,7 +20,7 @@ const SET_META = {
     prefix: 'fc',
     setLabel: 'Set 19',
     setBadge: 'Set 19: Prismatic Tour',
-    subtitle: 'Select <strong>any four-cost champions</strong> you want to build around, and the live solver generates fitting <strong>Level 8</strong> rolldown and <strong>Level 9</strong> cap boards—balancing frontline, trait bridges, 3-trait glue, and Set 19 Unlock requirements.',
+    subtitle: 'Select <strong>any four-cost champions</strong> (and optional <strong>+1 emblems</strong>) you want to build around, and the live solver generates fitting <strong>Level 8</strong> rolldown and <strong>Level 9</strong> cap boards—balancing frontline, trait bridges, 3-trait glue, and Set 19 Unlock requirements.',
     allStylesLabel: 'All Styles (Flex / Vertical / Wide / Clean)',
     hoverHint: 'Hover any icon for name, traits &amp; unlock',
     hasUnlocks: true,
@@ -32,7 +33,7 @@ const SET_META = {
     prefix: 'fc18',
     setLabel: 'Set 18',
     setBadge: 'Set 18: Enchanted Wilds',
-    subtitle: 'Select <strong>any four-cost champions</strong> you want to build around, and the live solver generates fitting <strong>Level 8</strong> rolldown and <strong>Level 9</strong> cap boards—balancing frontline, trait bridges, and 3-trait glue.',
+    subtitle: 'Select <strong>any four-cost champions</strong> (and optional <strong>+1 emblems</strong>) you want to build around, and the live solver generates fitting <strong>Level 8</strong> rolldown and <strong>Level 9</strong> cap boards—balancing frontline, trait bridges, and 3-trait glue.',
     allStylesLabel: 'All Styles (Flex / Vertical / Wide)',
     hoverHint: 'Hover any icon for name &amp; traits',
     hasUnlocks: false,
@@ -51,7 +52,7 @@ const SET_META = {
 function buildTemplate(meta, ids) {
   const modeBtnCls = `${meta.prefix}mode-btn`;
   return `
-    <!-- Intro & 4-Cost Champion Picker -->
+    <!-- Intro, 4-Cost Champion Picker & Emblems -->
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="space-y-1">
@@ -77,6 +78,8 @@ function buildTemplate(meta, ids) {
         </div>
         <div id="${ids.picker}" class="space-y-2"></div>
       </div>
+
+      <div id="${ids.emblems}" class="pt-2.5 border-t border-[var(--border)]"></div>
     </div>
 
     <!-- Mode + Filter Controls & Quick-Pick Presets -->
@@ -140,6 +143,7 @@ export function createFourCostTab(container, setNum) {
     tray: `${p}SelectedTray`,
     clear: `${p}ClearBtn`,
     picker: `${p}ChampPicker`,
+    emblems: `${p}EmblemPicker`,
     presetBar: `${p}PresetBar`,
     results: `${p}Results`,
     badge: `${p}MatchBadge`,
@@ -150,6 +154,7 @@ export function createFourCostTab(container, setNum) {
   };
   const modeBtnSelector = `.${p}mode-btn`;
   const st = state.fourCost[setNum];
+  if (!st.emblems || typeof st.emblems !== 'object') st.emblems = {};
   const cache = new Map();
 
   let mounted = false;
@@ -157,7 +162,14 @@ export function createFourCostTab(container, setNum) {
   let solver = null;
 
   function getSolvedCached(lockedNames, opts) {
-    const key = `${[...lockedNames].sort().join(',')}|${opts.level}|${opts.styleFilter}|${opts.quick ? 1 : 0}`;
+    const embKey = opts.emblems
+      ? Object.entries(opts.emblems)
+          .filter(([, v]) => v > 0)
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([k, v]) => `${k}:${v}`)
+          .join(',')
+      : '';
+    const key = `${[...lockedNames].sort().join(',')}|${embKey}|${opts.level}|${opts.styleFilter}|${opts.quick ? 1 : 0}`;
     if (cache.has(key)) return cache.get(key);
     const res = solver.solve(lockedNames, opts);
     if (cache.size > 200) cache.clear();
@@ -206,20 +218,27 @@ export function createFourCostTab(container, setNum) {
       }
     }
 
-    const renderFcPill = ({ t, bp, cnt, minBp, isSing, isSplash1, isDead }) => {
+    const renderFcPill = ({ t, bp, cnt, minBp, isSing, isSplash1, isDead, embCnt }) => {
       const holders = selTraitHolders.get(t);
+      const hasEmb = embCnt > 0;
       if (isDead) {
         const need = Math.max(1, (minBp || 2) - cnt);
-        const cls = holders
-          ? 'border-dashed bg-[#c94bb3]/5 border-[#c94bb3]/45 text-[#9c2889]/80 dark:text-[#eba0de]/80'
-          : 'border-dashed bg-transparent border-[var(--border)] text-[var(--muted-foreground)] opacity-75';
-        const tipText = holders
-          ? `Unactivated (${cnt}/${minBp}, need ${need} more) · From selected: ${holders.join(', ')}`
-          : `Unactivated (${cnt}/${minBp}, need ${need} more)`;
-        return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(tipText)}">${cnt}/${minBp} ${t}</span>`;
+        const cls = hasEmb
+          ? 'border-dashed bg-amber-500/5 border-amber-500/45 text-amber-700/80 dark:text-amber-300/80'
+          : (holders
+            ? 'border-dashed bg-[#c94bb3]/5 border-[#c94bb3]/45 text-[#9c2889]/80 dark:text-[#eba0de]/80'
+            : 'border-dashed bg-transparent border-[var(--border)] text-[var(--muted-foreground)] opacity-75');
+        const parts = [`Unactivated (${cnt}/${minBp}, need ${need} more)`];
+        if (hasEmb) parts.push(`Includes +${embCnt} emblem`);
+        if (holders) parts.push(`From selected: ${holders.join(', ')}`);
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}" title="${escAttr(parts.join(' · '))}">${cnt}/${minBp} ${escAttr(t)}${hasEmb ? ` (+${embCnt})` : ''}</span>`;
       }
       let cls = 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
-      if (holders) {
+      if (hasEmb && !isSplash1 && !isSing) {
+        cls = bp >= 5
+          ? 'font-semibold bg-amber-500 text-gray-950 border-amber-500'
+          : 'font-semibold bg-amber-500/15 border-amber-500/55 text-amber-800 dark:text-amber-200';
+      } else if (holders) {
         cls = (bp >= 4 && !isSplash1 && !isSing)
           ? 'font-semibold bg-[#c94bb3] text-white border-[#c94bb3]'
           : 'font-semibold bg-[#c94bb3]/12 border-[#c94bb3]/60 text-[#9c2889] dark:text-[#eba0de]';
@@ -228,13 +247,17 @@ export function createFourCostTab(container, setNum) {
       } else if (bp >= 4 && !isSplash1) {
         cls = 'font-semibold bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
       }
-      const tipAttr = holders ? ` title="From selected: ${escAttr(holders.join(', '))}"` : '';
-      return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${t}</span>`;
+      const embBadge = hasEmb ? `<span class="ml-0.5 text-[10px] opacity-80">+${embCnt}</span>` : '';
+      const tipParts = [];
+      if (hasEmb) tipParts.push(`${cnt} total ${t} (${cnt - embCnt} units + ${embCnt} emblem${embCnt > 1 ? 's' : ''}) · Active at ${bp}`);
+      if (holders) tipParts.push(`From selected: ${holders.join(', ')}`);
+      const tipAttr = tipParts.length ? ` title="${escAttr(tipParts.join(' · '))}"` : '';
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] border ${cls}"${tipAttr}>${bp} ${escAttr(t)}${embBadge}</span>`;
     };
 
     const traitItems = [
-      ...comp.tr.map(([t, bp, cnt, isSing, , isSplash1]) => ({ t, bp, cnt, isSing, isSplash1, isDead: 0 })),
-      ...(comp.deadTr || []).map(([t, minBp, cnt]) => ({ t, bp: 0, cnt, minBp, isSing: 0, isSplash1: 0, isDead: 1 })),
+      ...comp.tr.map(([t, bp, cnt, isSing, , isSplash1, embCnt]) => ({ t, bp, cnt, isSing, isSplash1, embCnt: embCnt || 0, isDead: 0 })),
+      ...(comp.deadTr || []).map(([t, minBp, cnt, embCnt]) => ({ t, bp: 0, cnt, minBp, isSing: 0, isSplash1: 0, embCnt: embCnt || 0, isDead: 1 })),
     ];
     const { origins: originTr, classes: classTr } = splitSetTraits(traitItems, meta.classes, meta.frontClasses);
     const traitRowsHTML = `<div class="space-y-1 pt-1">
@@ -260,6 +283,10 @@ export function createFourCostTab(container, setNum) {
       ? `<span class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">Carry: ${renderChampIconHTML(pc, pcInfo.c, { setNum: meta.setNum, size: 'xs', isCore: coreSet.has(pc), interactive: true, tip: true, tipExtra: 'Primary Carry' })}</span>`
       : '';
 
+    const embUsedBadge = comp.emblemsTotal > 0
+      ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${comp.emblemsUsed === comp.emblemsTotal ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/35'}">${comp.emblemsUsed}/${comp.emblemsTotal} ${comp.emblemsTotal === 1 ? 'Emblem' : 'Emblems'}</span>`
+      : '';
+
     const shapeNote = `${comp.n4cC}C / ${comp.n4cT}T (${comp.level >= 9 ? '4c+' : '4c'})`;
     const addNote = (isLv9Upgrade && comp.addedAt9 && comp.addedAt9.length)
       ? `Adds <strong>${comp.addedAt9.join(', ')}</strong> at Lv 9 · `
@@ -274,6 +301,7 @@ export function createFourCostTab(container, setNum) {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border cursor-help ${levelBadgeCls}" data-tip-kind="fcTag" data-tip-key="${levelBadge}">${levelBadge}</span>
+          ${embUsedBadge}
           ${carryHTML}
         </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--muted-foreground)]">
@@ -353,6 +381,7 @@ export function createFourCostTab(container, setNum) {
     document.getElementById(ids.search).addEventListener('input', (e) => { st.query = e.target.value; render(); });
     document.getElementById(ids.clear).addEventListener('click', () => {
       st.selected = [];
+      st.emblems = {};
       st.query = '';
       st.style = 'all';
       document.getElementById(ids.search).value = '';
@@ -374,6 +403,8 @@ export function createFourCostTab(container, setNum) {
     const selSet = new Set(sel);
     const q = st.query.trim().toLowerCase();
     const singSet = new Set(data.singletons);
+    const heldEmblemEntries = Object.entries(st.emblems).filter(([, v]) => v > 0).sort((a, b) => a[0].localeCompare(b[0]));
+    const totalEmblems = heldEmblemEntries.reduce((s, [, v]) => s + v, 0);
 
     const selTraitCounts = {};
     for (const u of sel) {
@@ -421,7 +452,7 @@ export function createFourCostTab(container, setNum) {
       trayEl.innerHTML = '';
     }
 
-    document.getElementById(ids.clear).classList.toggle('hidden', sel.length === 0 && !q && st.style === 'all');
+    document.getElementById(ids.clear).classList.toggle('hidden', sel.length === 0 && totalEmblems === 0 && !q && st.style === 'all');
 
     const picker = document.getElementById(ids.picker);
     const rows = [
@@ -435,16 +466,20 @@ export function createFourCostTab(container, setNum) {
         const sharedWithSel = (!isSel && sel.length > 0)
           ? info.t.filter((t) => !singSet.has(t) && selTraitCounts[t] > 0)
           : [];
+        const matchesEmb = !isSel && totalEmblems > 0
+          ? info.t.filter((t) => (st.emblems[t] || 0) > 0)
+          : [];
         const matchesQuery = !q || u.toLowerCase().includes(q) || info.t.some((t) => t.toLowerCase().includes(q));
         let tipExtra = '';
         if (isSel) tipExtra = 'Selected (click to remove)';
         else if (sharedWithSel.length) tipExtra = `Direct trait partner: ${sharedWithSel.join(', ')}`;
+        else if (matchesEmb.length) tipExtra = `Matches held emblem: ${matchesEmb.join(', ')}`;
         return `<button type="button" class="fcpick-btn p-0 bg-transparent border-0 rounded-md focus:outline-none" data-champ="${escAttr(u)}">${renderChampIconHTML(u, 4, {
           setNum: meta.setNum,
           size: 'md',
           isCore: isSel,
           showCoreStar: isSel,
-          isSynergy: sharedWithSel.length > 0 && matchesQuery,
+          isSynergy: (sharedWithSel.length > 0 || matchesEmb.length > 0) && matchesQuery,
           selected: isSel,
           dimmed: !isSel && !matchesQuery,
           interactive: true,
@@ -469,6 +504,32 @@ export function createFourCostTab(container, setNum) {
       });
     });
 
+    renderEmblemPicker(document.getElementById(ids.emblems), {
+      setNum: meta.setNum,
+      counts: st.emblems,
+      label: 'Emblems (+1)',
+      hint: 'click to add/toggle',
+      onToggle: (trait, shiftKey) => {
+        if (st.emblems[trait] && !shiftKey) delete st.emblems[trait];
+        else st.emblems[trait] = Math.min(3, (st.emblems[trait] || 0) + 1);
+        render();
+      },
+      onIncrement: (trait) => {
+        st.emblems[trait] = Math.min(3, (st.emblems[trait] || 0) + 1);
+        render();
+      },
+      onDecrement: (trait) => {
+        const next = Math.max(0, (st.emblems[trait] || 0) - 1);
+        if (next === 0) delete st.emblems[trait];
+        else st.emblems[trait] = next;
+        render();
+      },
+      onClear: () => {
+        st.emblems = {};
+        render();
+      },
+    });
+
     const presetBar = document.getElementById(ids.presetBar);
     presetBar.innerHTML = data.presets.map((pr) => {
       const isAct = sel.length === pr.champs.length && pr.champs.every((u) => selSet.has(u));
@@ -491,6 +552,7 @@ export function createFourCostTab(container, setNum) {
     const resEl = document.getElementById(ids.results);
     const badge = document.getElementById(ids.badge);
     const solveLevel = st.mode === 'lv9' ? 9 : 8;
+    const embSummary = heldEmblemEntries.map(([t, c]) => `+${c} ${t}`).join(', ');
 
     const sortComps = (a, b) => {
       if (st.sort === 'dead') return (a.dead - b.dead) || (b.score - a.score);
@@ -510,13 +572,13 @@ export function createFourCostTab(container, setNum) {
 
       const solvedPresets = [];
       for (const pr of matchingPresets) {
-        const list = getSolvedCached(pr.champs, { level: solveLevel, styleFilter: st.style, quick: true });
+        const list = getSolvedCached(pr.champs, { level: solveLevel, styleFilter: st.style, quick: true, emblems: st.emblems });
         if (list.length) solvedPresets.push({ preset: pr, comp: list[0] });
       }
       solvedPresets.sort((a, b) => sortComps(a.comp, b.comp));
 
-      badge.textContent = `0 selected · ${solvedPresets.length} showcase duos`;
-      badge.style.borderColor = 'var(--border)';
+      badge.textContent = `0 selected${totalEmblems > 0 ? ` · ${totalEmblems} emb` : ''} · ${solvedPresets.length} showcase duos`;
+      badge.style.borderColor = totalEmblems > 0 ? 'var(--primary)' : 'var(--border)';
 
       if (solvedPresets.length === 0) {
         resEl.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">
@@ -528,7 +590,7 @@ export function createFourCostTab(container, setNum) {
       const gridCls = st.mode === 'both' ? 'space-y-3' : 'grid grid-cols-1 xl:grid-cols-2 gap-3';
       resEl.innerHTML = `<div class="space-y-2.5">
         <div class="flex flex-wrap items-baseline justify-between gap-2 px-1">
-          <h3 class="text-sm font-semibold text-[var(--foreground)]">Popular ${meta.setLabel} 4-Cost Cores — Click any four-costs above to build your own</h3>
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">Popular ${meta.setLabel} 4-Cost Cores${embSummary ? ` (${escAttr(embSummary)})` : ''} — Click any four-costs above to build your own</h3>
           <span class="text-xs text-[var(--muted-foreground)]">${solvedPresets.length} duo templates · ${st.mode === 'lv9' ? 'Level 9 Cap' : (st.mode === 'both' ? 'Lv 8 → Lv 9 Cap' : 'Level 8 Standard')}</span>
         </div>
         <div class="${gridCls}">
@@ -545,10 +607,10 @@ export function createFourCostTab(container, setNum) {
       return;
     }
 
-    const comps = getSolvedCached(sel, { level: solveLevel, styleFilter: st.style, quick: false });
+    const comps = getSolvedCached(sel, { level: solveLevel, styleFilter: st.style, quick: false, emblems: st.emblems });
     const sortedComps = [...comps].sort(sortComps);
 
-    badge.textContent = `${sel.length} selected · ${sortedComps.length} fitting ${sortedComps.length === 1 ? 'comp' : 'comps'}`;
+    badge.textContent = `${sel.length} selected${totalEmblems > 0 ? ` · ${totalEmblems} emb` : ''} · ${sortedComps.length} fitting ${sortedComps.length === 1 ? 'comp' : 'comps'}`;
     badge.style.borderColor = '#c94bb3';
 
     if (sortedComps.length === 0) {
@@ -565,7 +627,7 @@ export function createFourCostTab(container, setNum) {
 
     resEl.innerHTML = `<div class="space-y-2.5">
       <div class="flex flex-wrap items-baseline justify-between gap-2 px-1">
-        <h3 class="text-sm font-semibold text-[var(--foreground)]">Fitting Comps for ${escAttr(sel.join(' + '))}</h3>
+        <h3 class="text-sm font-semibold text-[var(--foreground)]">Fitting Comps for ${escAttr(sel.join(' + '))}${embSummary ? ` (${escAttr(embSummary)})` : ''}</h3>
         <span class="text-xs text-[var(--muted-foreground)]">${sortedComps.length} distinct boards · ${modeSub}</span>
       </div>
       <div class="${gridCls}">

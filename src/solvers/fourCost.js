@@ -1,4 +1,4 @@
-import { isSplashOneTrait, jaccardBigIntMask, resolveAkaliTraitId } from './traits.js';
+import { highestBreakpoint, isSplashOneTrait, jaccardBigIntMask, resolveAkaliTraitId } from './traits.js';
 
 export function createFourCostSolver(data, cfg = {}) {
   const isSet19 = cfg.setNum === 19 || cfg.setNum === undefined;
@@ -128,6 +128,7 @@ export function createFourCostSolver(data, cfg = {}) {
   }
 
   const tc = new Int8Array(ALL_TRAITS.length);
+  const tcNat = new Int8Array(ALL_TRAITS.length);
   const tcHigh = new Int8Array(T);
   const tc4c = new Int8Array(T);
   const tcMid = new Int8Array(T);
@@ -135,6 +136,31 @@ export function createFourCostSolver(data, cfg = {}) {
   const candSeen = new Uint8Array(N);
   // Balanced unit-quality curve (at Lv 8, 1-star 5-costs use 5.2 in scoreFast so 2-star 4c outranks 1-star 5c)
   const COST_BONUS = [0, -3.0, -0.5, 4.0, 7.0, 10.5, 10.5, 12.5];
+
+  function buildEmblemInfo(emblems) {
+    const counts = new Int8Array(T);
+    const activeIds = [];
+    let total = 0;
+    if (Array.isArray(emblems)) {
+      for (const tName of emblems) {
+        const tid = traitToId.get(tName);
+        if (tid === undefined || tid >= T || counts[tid] >= 3) continue;
+        if (counts[tid] === 0) activeIds.push(tid);
+        counts[tid]++;
+        total++;
+      }
+    } else if (emblems && typeof emblems === 'object') {
+      for (const [tName, rawCnt] of Object.entries(emblems)) {
+        const tid = traitToId.get(tName);
+        const cnt = Math.min(3, Math.max(0, Number(rawCnt) | 0));
+        if (tid === undefined || tid >= T || cnt <= 0) continue;
+        counts[tid] = cnt;
+        activeIds.push(tid);
+        total += cnt;
+      }
+    }
+    return { counts, activeIds, total };
+  }
 
   function checkUnlock(uid, mask, level) {
     if (!uHasUl[uid]) return 2;
@@ -169,13 +195,16 @@ export function createFourCostSolver(data, cfg = {}) {
     }
   }
 
-  function scoreFast(board, mask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, isPartial, relaxed = false) {
+  function scoreFast(board, mask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, isPartial, relaxed = false, embInfo = null) {
     const len = board.length;
+    const embCounts = embInfo && embInfo.total > 0 ? embInfo.counts : null;
+    const embIds = embCounts ? embInfo.activeIds : null;
     let n5c = 0, n4c = 0, nLow12 = 0;
     let nFront = 0, nCarry = 0;
     let n4cCarry = 0, n4cTank = 0, n3cTank = 0, n3cCarry = 0;
     let hasAkali = false;
     tc.fill(0);
+    tcNat.fill(0);
     tcHigh.fill(0);
     tc4c.fill(0);
     tcMid.fill(0);
@@ -203,6 +232,7 @@ export function createFourCostSolver(data, cfg = {}) {
       for (let j = 0; j < ats.length; j++) {
         const tid = ats[j];
         tc[tid]++;
+        tcNat[tid]++;
         if (tid < T) {
           if (c >= 4) tcHigh[tid]++;
           else if (c === 3) tcMid[tid]++;
@@ -212,10 +242,25 @@ export function createFourCostSolver(data, cfg = {}) {
     }
     if (n5c > max5c) return -1e9;
 
+    // Add equippable emblems (an emblem can only be held by a unit without that trait)
+    if (embIds) {
+      for (let e = 0; e < embIds.length; e++) {
+        const tid = embIds[e];
+        const maxHolders = isPartial ? Math.max(0, level - tcNat[tid]) : Math.max(0, len - tcNat[tid]);
+        const eff = embCounts[tid] < maxHolders ? embCounts[tid] : maxHolders;
+        tc[tid] += eff;
+        if (eff > 0 && (n4c > 0 || n5c > 0)) {
+          tcHigh[tid]++;
+          if (n4c > 0) tc4c[tid]++;
+        }
+      }
+    }
+
     let akaliTrait = T_KDA;
     if (hasAkali) {
       akaliTrait = resolveAkaliTraitId(T_KDA, T_TD, tc[T_KDA], tc[T_TD]);
       tc[akaliTrait]++;
+      tcNat[akaliTrait]++;
       tcHigh[akaliTrait]++;
       tc[T_FREE]++;
     }
@@ -246,6 +291,7 @@ export function createFourCostSolver(data, cfg = {}) {
 
     for (let t = 0; t < T; t++) {
       const cnt = tc[t];
+      const embCnt = embCounts ? embCounts[t] : 0;
       if (cnt === 0) { tBpHit[t] = 0; continue; }
       const bps = tBps[t];
       let bp = 0, tier = -1;
@@ -256,6 +302,7 @@ export function createFourCostSolver(data, cfg = {}) {
       if (bp > 0) {
         if (bp === 1 && tIsSplash1[t]) {
           if (tcHigh[t] > 0) score += 2.5;
+          if (embCnt > 0) score -= 2.0 * embCnt;
         } else {
           const highH = tcHigh[t];
           const midH = tcMid[t];
@@ -302,9 +349,16 @@ export function createFourCostSolver(data, cfg = {}) {
             score -= 2.5;
             deadSlots += 1;
           }
+
+          if (embCnt > 0) {
+            const natBp = highestBreakpoint(bps, tcNat[t], 0);
+            score += 18.0 * embCnt;
+            if (bp > natBp) score += 8.0 * embCnt;
+          }
         }
       } else {
-        deadSlots += cnt;
+        deadSlots += tcNat[t];
+        if (embCnt > 0) score -= 4.0 * embCnt;
       }
     }
     for (let i = 0; i < len; i++) {
@@ -516,29 +570,35 @@ export function createFourCostSolver(data, cfg = {}) {
     return score + ulScore - effDead * deadW - overflowSlots * overW;
   }
 
-  function hydrateResult(board, lockedArr, lockedMask, level, max5c, noExtraUl, tagStyle) {
+  function hydrateResult(board, lockedArr, lockedMask, level, max5c, noExtraUl, tagStyle, embInfo = null) {
     let mask = 0n;
     for (let i = 0; i < board.length; i++) mask |= uMask[board[i]];
 
-    const canonicalScore = scoreFast(board, mask, lockedArr, lockedMask, level, max5c, false, 0, false, true);
+    const canonicalScore = scoreFast(board, mask, lockedArr, lockedMask, level, max5c, false, 0, false, true, embInfo);
+    const embCounts = embInfo && embInfo.total > 0 ? embInfo.counts : null;
     const active = [];
     const inactive = [];
-    let deadSlots = 0, nActFull = 0, maxBp = 0;
+    let deadSlots = 0, nActFull = 0, maxBp = 0, emblemsUsed = 0;
     for (let t = 0; t < T; t++) {
       const cnt = tc[t];
       if (!cnt) continue;
       const bp = tBpHit[t];
+      const embCnt = embCounts ? Math.min(embCounts[t], Math.max(0, board.length - tcNat[t])) : 0;
       if (bp > 0) {
         const splash1 = (bp === 1 && tIsSplash1[t]) ? 1 : 0;
-        if (!splash1) { nActFull++; if (bp > maxBp) maxBp = bp; }
-        active.push([ALL_TRAITS[t], bp, cnt, 0, tIsFront[t], splash1]);
+        if (!splash1) {
+          nActFull++;
+          if (bp > maxBp) maxBp = bp;
+          if (embCnt > 0) emblemsUsed += embCnt;
+        }
+        active.push([ALL_TRAITS[t], bp, cnt, 0, tIsFront[t], splash1, embCnt]);
       } else {
-        deadSlots += cnt;
-        inactive.push([ALL_TRAITS[t], tBps[t][0], cnt]);
+        deadSlots += tcNat[t];
+        inactive.push([ALL_TRAITS[t], tBps[t][0], cnt, embCnt]);
       }
     }
     for (let s = T; s < ALL_TRAITS.length; s++) {
-      if (tc[s] > 0) active.push([ALL_TRAITS[s], 1, tc[s], 1, 0, 0]);
+      if (tc[s] > 0) active.push([ALL_TRAITS[s], 1, tc[s], 1, 0, 0, 0]);
     }
     active.sort((a, b) => {
       if (a[3] !== b[3]) return a[3] - b[3];
@@ -612,6 +672,8 @@ export function createFourCostSolver(data, cfg = {}) {
       nAct: nActFull,
       maxBp,
       dead: deadSlots,
+      emblemsUsed,
+      emblemsTotal: embInfo ? embInfo.total : 0,
       pc,
       nFront,
       nCarry,
@@ -628,7 +690,7 @@ export function createFourCostSolver(data, cfg = {}) {
     };
   }
 
-  function getCandidates(board, mask, level, max5c, noExtraUl) {
+  function getCandidates(board, mask, level, max5c, noExtraUl, embInfo = null) {
     candSeen.fill(0);
     let cur5c = 0;
     for (let i = 0; i < board.length; i++) {
@@ -667,6 +729,12 @@ export function createFourCostSolver(data, cfg = {}) {
         }
       }
     }
+    if (embInfo && embInfo.activeIds.length > 0) {
+      for (let e = 0; e < embInfo.activeIds.length; e++) {
+        const us = traitUnits[embInfo.activeIds[e]];
+        for (let k = 0; k < us.length; k++) tryAdd(us[k]);
+      }
+    }
     for (let i = 0; i < highValueSeedUnits.length; i++) {
       const hu = highValueSeedUnits[i];
       // At Level 8, only pull 5-costs via trait overlap above, never as unrelated splashes
@@ -680,7 +748,7 @@ export function createFourCostSolver(data, cfg = {}) {
     return out;
   }
 
-  function runSingleStyle(lockedArr, lockedMask, { level, max5c, noExtraUl, styleCode, beamWidth = 18, relaxed = false }) {
+  function runSingleStyle(lockedArr, lockedMask, { level, max5c, noExtraUl, styleCode, beamWidth = 18, relaxed = false, embInfo = null }) {
     let initBoard = [...lockedArr];
     let initMask = lockedMask;
     if (isSet19 && (lockedMask & uMask[U_WUKONG]) && !(lockedMask & uMask[U_XAYAH]) && initBoard.length < level) {
@@ -689,7 +757,7 @@ export function createFourCostSolver(data, cfg = {}) {
     }
 
     if (initBoard.length >= level) {
-      const sc = scoreFast(initBoard, initMask, lockedArr, lockedMask, initBoard.length, max5c, noExtraUl, styleCode, false, true);
+      const sc = scoreFast(initBoard, initMask, lockedArr, lockedMask, initBoard.length, max5c, noExtraUl, styleCode, false, true, embInfo);
       return [{ board: initBoard, mask: initMask, score: sc }];
     }
 
@@ -704,21 +772,25 @@ export function createFourCostSolver(data, cfg = {}) {
       for (let i = 0; i < initBoard.length; i++) {
         for (const tid of uCoreTraits[initBoard[i]]) traitSet.add(tid);
       }
+      if (embInfo && embInfo.activeIds.length > 0) {
+        for (const tid of embInfo.activeIds) traitSet.add(tid);
+      }
       for (let t = 0; t < T; t++) if (tIsFront[t] && tMaxBp[t] >= 4) traitSet.add(t);
 
       const perTraitCap = beamWidth <= 10 ? 3 : (styleCode === 1 ? 6 : 4);
       for (const tid of traitSet) {
         const bps = tBps[tid];
-        const targetBps = bps.filter(b => b >= 4 && b <= level);
+        const embBoost = embInfo ? embInfo.counts[tid] : 0;
+        const targetBps = bps.filter(b => b >= 4 && b <= level + embBoost);
         if (!targetBps.length) continue;
         const avail = traitUnits[tid]
           .filter(u => (initMask & uMask[u]) === 0n && uCost[u] <= seedMaxCost && !(noExtraUl && uHasUl[u]))
           .filter(u => !isSet19 || (u !== U_KOBUKO && u !== U_LULU && u !== U_TRIST && u !== U_TIBBERS && u !== U_WUKONG && u !== U_JANNA && u !== U_LEESIN && u !== U_APHELIOS))
           .sort((a, b) => uCost[b] - uCost[a]);
-        let curHave = 0;
+        let curHave = embBoost;
         for (let i = 0; i < initBoard.length; i++) if (uCoreTraits[initBoard[i]].includes(tid)) curHave++;
         for (const targetBp of targetBps) {
-          if (styleCode === 0 && targetBp > 4) continue;
+          if (styleCode === 0 && targetBp > 4 && embBoost === 0) continue;
           const need = targetBp - curHave;
           if (need <= 0 || need > avail.length || initBoard.length + need > level) continue;
           const seedLen = initBoard.length + need;
@@ -734,7 +806,7 @@ export function createFourCostSolver(data, cfg = {}) {
               for (let p = 0; p < need; p++) sm |= uMask[picked[p]];
               if (seededMasks.has(sm)) return;
               const sb = initBoard.concat(picked);
-              const sc = scoreFast(sb, sm, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, !isFullSeed, relaxed);
+              const sc = scoreFast(sb, sm, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, !isFullSeed, relaxed, embInfo);
               if (sc > -1e8) comboList.push({ board: sb, mask: sm, score: sc });
               return;
             }
@@ -774,13 +846,13 @@ export function createFourCostSolver(data, cfg = {}) {
       const isLast = (nextLen === level);
       for (let bi = 0; bi < beam.length; bi++) {
         const item = beam[bi];
-        const cands = getCandidates(item.board, item.mask, level, max5c, noExtraUl);
+        const cands = getCandidates(item.board, item.mask, level, max5c, noExtraUl, embInfo);
         for (let ci = 0; ci < cands.length; ci++) {
           const u = cands[ci];
           const nMask = item.mask | uMask[u];
           if (nextMap.has(nMask)) continue;
           const nb = item.board.concat(u);
-          const sc = scoreFast(nb, nMask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, !isLast, relaxed);
+          const sc = scoreFast(nb, nMask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, !isLast, relaxed, embInfo);
           if (sc <= -1e8) continue;
           nextMap.set(nMask, { board: nb, mask: nMask, score: sc });
         }
@@ -831,7 +903,7 @@ export function createFourCostSolver(data, cfg = {}) {
             if ((curMask & uMask[addU]) !== 0n) continue;
             curBoard[i] = addU;
             const nMask = baseMask | uMask[addU];
-            const sc = scoreFast(curBoard, nMask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, false, relaxed);
+            const sc = scoreFast(curBoard, nMask, lockedArr, lockedMask, level, max5c, noExtraUl, styleCode, false, relaxed, embInfo);
             if (sc > bestSc) { bestSc = sc; bestI = i; bestAdd = addU; improved = true; }
           }
           curBoard[i] = remU;
@@ -849,7 +921,7 @@ export function createFourCostSolver(data, cfg = {}) {
   }
 
 
-  function upgradeLv8ToLv9(comp8, lockedArr, lockedMask, noExtraUl) {
+  function upgradeLv8ToLv9(comp8, lockedArr, lockedMask, noExtraUl, embInfo = null) {
     const baseIds = comp8.ids;
     const baseMask = comp8.mask;
     const styleCode = comp8.tagStyle === 'vertical' ? 1 : comp8.tagStyle === 'wide' ? 2 : 0;
@@ -860,29 +932,30 @@ export function createFourCostSolver(data, cfg = {}) {
         if (noExtraUl && uHasUl[u]) continue;
         const nb = baseIds.concat(u);
         const nMask = baseMask | uMask[u];
-        const sc = scoreFast(nb, nMask, lockedArr, lockedMask, 9, 4, noExtraUl, styleCode, false, relaxed);
+        const sc = scoreFast(nb, nMask, lockedArr, lockedMask, 9, 4, noExtraUl, styleCode, false, relaxed, embInfo);
         if (sc > bestSc) { bestSc = sc; bestBoard = nb; addedUnit = poolNames[u]; }
       }
       return bestBoard ? { bestBoard, addedUnit } : null;
     };
     const hit = tryUpgrade(false) || tryUpgrade(true);
     if (!hit) return null;
-    const res = hydrateResult(hit.bestBoard, lockedArr, lockedMask, 9, 4, noExtraUl, comp8.tagStyle);
+    const res = hydrateResult(hit.bestBoard, lockedArr, lockedMask, 9, 4, noExtraUl, comp8.tagStyle, embInfo);
     res.addedAt9 = [hit.addedUnit];
     return res;
   }
 
-  function solve(lockedNames, { level = 8, styleFilter = 'all', quick = false } = {}) {
+  function solve(lockedNames, { level = 8, styleFilter = 'all', quick = false, emblems = null } = {}) {
     const lockedArr = lockedNames.map(n => nameToId.get(n)).filter(x => x !== undefined);
     let lockedMask = 0n;
     for (const u of lockedArr) lockedMask |= uMask[u];
 
+    const embInfo = buildEmblemInfo(emblems);
     const effLevel = Math.max(level, lockedArr.length);
     const max5c = effLevel >= 9 ? 4 : 2;
 
     if (lockedArr.length >= effLevel) {
-      const exact = hydrateResult(lockedArr, lockedArr, lockedMask, effLevel, max5c, false, 'flex');
-      if (effLevel === 8) exact.lv9Cap = upgradeLv8ToLv9(exact, lockedArr, lockedMask, false);
+      const exact = hydrateResult(lockedArr, lockedArr, lockedMask, effLevel, max5c, false, 'flex', embInfo);
+      if (effLevel === 8) exact.lv9Cap = upgradeLv8ToLv9(exact, lockedArr, lockedMask, false, embInfo);
       return [exact];
     }
 
@@ -903,6 +976,7 @@ export function createFourCostSolver(data, cfg = {}) {
         styleCode: styleCodeMap[st],
         beamWidth: quick ? 10 : 16,
         relaxed: false,
+        embInfo,
       });
       if (raw.length === 0) {
         raw = runSingleStyle(lockedArr, lockedMask, {
@@ -912,11 +986,12 @@ export function createFourCostSolver(data, cfg = {}) {
           styleCode: styleCodeMap[st],
           beamWidth: quick ? 10 : 16,
           relaxed: true,
+          embInfo,
         });
       }
       const take = quick ? 1 : Math.min(3, raw.length);
       for (let i = 0; i < take; i++) {
-        candidates.push(hydrateResult(raw[i].board, lockedArr, lockedMask, effLevel, max5c, noUl, st));
+        candidates.push(hydrateResult(raw[i].board, lockedArr, lockedMask, effLevel, max5c, noUl, st, embInfo));
       }
     }
 
@@ -943,7 +1018,7 @@ export function createFourCostSolver(data, cfg = {}) {
 
     if (effLevel === 8) {
       for (const c of chosen) {
-        c.lv9Cap = upgradeLv8ToLv9(c, lockedArr, lockedMask, c.tagStyle === 'clean');
+        c.lv9Cap = upgradeLv8ToLv9(c, lockedArr, lockedMask, c.tagStyle === 'clean', embInfo);
       }
     }
     return chosen;

@@ -1,12 +1,11 @@
 import {
   COST_COLORS,
-  SET19_EMBLEM_MAP,
-  SET19_EMBLEMS,
   TRAIT_LADDER_REWARDS,
 } from '../config/constants.js';
 import { createTraitLadderSolver, getExactRungReward } from '../solvers/traitLadder.js';
 import { state } from '../state.js';
 import { renderChampIconHTML } from '../ui/champIcon.js';
+import { formatEmblemRecipe, renderEmblemPicker } from '../ui/emblemPicker.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
 import { inferAkaliTraitFromActive, renderCopyTeamCodeBtnHTML } from '../utils/teamCode.js';
@@ -69,16 +68,7 @@ const TRAIT_LADDER_TEMPLATE = `
     </div>
 
     <!-- Held Emblems -->
-    <div class="pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">Emblems Held</strong> — click to add/toggle:</span>
-          <span id="tlHeldEmblemTray" class="inline-flex flex-wrap items-center gap-1.5"></span>
-        </div>
-        <button type="button" id="tlEmblemClear" class="hidden text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">Reset Emblems</button>
-      </div>
-      <div id="tlEmblemGrid" class="flex flex-wrap gap-1.5"></div>
-    </div>
+    <div id="tlEmblemPicker" class="pt-2.5 border-t border-[var(--border)]"></div>
 
     <!-- Include / Exclude Units -->
     <div class="pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
@@ -127,14 +117,6 @@ const TRAIT_LADDER_TEMPLATE = `
   <!-- Main Solver Output -->
   <div id="tlOutput" class="space-y-3"></div>
 `;
-
-function formatEmblemRecipe(emb, compact = false) {
-  if (!emb) return '';
-  if (emb.source === 'armory') return compact ? 'Armory' : 'Armory only';
-  const base = emb.source === 'spatula' ? (compact ? 'Spat' : 'Spatula') : (compact ? 'Pan' : 'Frying Pan');
-  const comp = compact ? emb.shortComponent : emb.component;
-  return `${base} + ${comp}`;
-}
 
 function recipeBadgeClass(source) {
   if (source === 'spatula') {
@@ -322,61 +304,22 @@ export function createTraitLadderTab(container) {
       ? 'px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-colors bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/40'
       : 'px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]';
 
-    // Held emblems tray
-    const heldEntries = Object.entries(st.emblems)
-      .filter(([, v]) => v > 0)
-      .sort((a, b) => a[0].localeCompare(b[0]));
-    const heldTray = document.getElementById('tlHeldEmblemTray');
-    const embClear = document.getElementById('tlEmblemClear');
-    embClear.classList.toggle('hidden', heldEntries.length === 0);
-
-    if (heldEntries.length === 0) {
-      heldTray.innerHTML = '<span class="text-[11px] italic text-[var(--muted-foreground)]">None selected</span>';
-    } else {
-      heldTray.innerHTML = heldEntries.map(([trait, cnt]) => {
-        const meta = SET19_EMBLEM_MAP[trait];
-        const recipe = formatEmblemRecipe(meta, true);
-        return `<span class="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full border border-[var(--primary)] bg-[var(--primary)]/12 text-[var(--foreground)] font-medium text-[11px]" title="${escAttr(formatEmblemRecipe(meta))}">
-          <span>${escAttr(trait)}${cnt > 1 ? ` ×${cnt}` : ''}</span>
-          <span class="text-[10px] text-[var(--muted-foreground)] hidden sm:inline">(${escAttr(recipe)})</span>
-          ${cnt < 3 ? `<button type="button" class="tl-emb-inc w-4 h-4 rounded-full hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] inline-flex items-center justify-center font-bold leading-none" data-trait="${escAttr(trait)}" title="Add another ${escAttr(trait)} Emblem">+</button>` : ''}
-          <button type="button" class="tl-emb-dec w-4 h-4 rounded-full hover:bg-rose-500 hover:text-white inline-flex items-center justify-center font-bold leading-none" data-trait="${escAttr(trait)}" title="Remove ${escAttr(trait)} Emblem">×</button>
-        </span>`;
-      }).join('');
-
-      heldTray.querySelectorAll('.tl-emb-inc').forEach((btn) => {
-        btn.addEventListener('click', () => addEmblem(btn.dataset.trait, 1));
-      });
-      heldTray.querySelectorAll('.tl-emb-dec').forEach((btn) => {
-        btn.addEventListener('click', () => addEmblem(btn.dataset.trait, -1));
-      });
-    }
-
-    // All 22 Set 19 emblems grid
-    const embGrid = document.getElementById('tlEmblemGrid');
-    embGrid.innerHTML = SET19_EMBLEMS.map((emb) => {
-      const cnt = st.emblems[emb.trait] || 0;
-      const active = cnt > 0;
-      const srcDot = emb.source === 'spatula'
-        ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" aria-hidden="true"></span>'
-        : (emb.source === 'pan'
-          ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" aria-hidden="true"></span>'
-          : '<span class="inline-block w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" aria-hidden="true"></span>');
-      const cls = active
-        ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
-        : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--primary)] hover:text-[var(--foreground)]';
-      return `<button type="button" class="tl-emb-btn inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] transition-colors ${cls}" data-trait="${escAttr(emb.trait)}" title="${escAttr(`${emb.trait} Emblem — ${formatEmblemRecipe(emb)}`)}">
-        ${active ? '' : srcDot}
-        <span>${escAttr(emb.trait)}${cnt > 1 ? ` ×${cnt}` : ''}</span>
-      </button>`;
-    }).join('');
-    embGrid.querySelectorAll('.tl-emb-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const trait = btn.dataset.trait;
-        if (st.emblems[trait]) delete st.emblems[trait];
-        else st.emblems[trait] = 1;
+    renderEmblemPicker(document.getElementById('tlEmblemPicker'), {
+      setNum: 19,
+      counts: st.emblems,
+      label: 'Emblems Held',
+      hint: 'click to add/toggle',
+      onToggle: (trait, shiftKey) => {
+        if (st.emblems[trait] && !shiftKey) delete st.emblems[trait];
+        else st.emblems[trait] = Math.min(3, (st.emblems[trait] || 0) + 1);
         render(data, true);
-      });
+      },
+      onIncrement: (trait) => addEmblem(trait, 1),
+      onDecrement: (trait) => addEmblem(trait, -1),
+      onClear: () => {
+        st.emblems = {};
+        render(data, true);
+      },
     });
 
     // Unit constraints summary + trays
@@ -991,10 +934,6 @@ export function createTraitLadderTab(container) {
     });
     document.getElementById('tlKdaToggle').addEventListener('click', () => {
       st.kdaTwo = !st.kdaTwo;
-      render(data, true);
-    });
-    document.getElementById('tlEmblemClear').addEventListener('click', () => {
-      st.emblems = {};
       render(data, true);
     });
     document.getElementById('tlClearUnitsBtn').addEventListener('click', () => {

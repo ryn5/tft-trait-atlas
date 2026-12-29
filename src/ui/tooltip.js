@@ -1,4 +1,4 @@
-import { COST_COLORS, S19_EMBLEM_BY_TRAIT } from '../config/constants.js';
+import { COST_COLORS, S19_EMBLEM_BY_TRAIT, SET18_EMBLEM_MAP } from '../config/constants.js';
 import { COLLAB_TAG_DESC, EE_TAG_DESC, FC_TAG_DESC, SET_ARCH_COPY, TRAIT_ARCH_COPY } from '../config/copy.js';
 import { getCachedData } from '../data/loader.js';
 import { escAttr } from '../utils/dom.js';
@@ -137,12 +137,27 @@ export function getBadgeTipHTML(kind, key, targetEl) {
       <div class="mt-1 text-[var(--muted-foreground)] leading-snug">${desc}</div>`;
   }
   if (kind === 'emblem') {
+    const tipSet = targetEl && targetEl.dataset ? Number(targetEl.dataset.tipSet) : 19;
+    if (tipSet === 18) {
+      const em18 = SET18_EMBLEM_MAP[key];
+      if (!em18) return '';
+      const { set18 } = getCachedData();
+      const bp = set18 && set18.traits[key] ? set18.traits[key].bp.join(' / ') : '';
+      const tag = em18.source === 'armory'
+        ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300">Non-Craftable</span>'
+        : `<span class="text-[11px] text-[var(--muted-foreground)]">${escAttr(em18.source === 'spatula' ? 'Spatula' : 'Frying Pan')} + ${escAttr(em18.component)}</span>`;
+      return `<div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-[var(--foreground)]">${escAttr(em18.trait)} Emblem</span>
+          ${tag}
+        </div>
+        ${bp ? `<div class="mt-1 text-[11px] font-mono text-[var(--muted-foreground)]">Breakpoints: ${bp}</div>` : ''}`;
+    }
     const em = S19_EMBLEM_BY_TRAIT[key];
     if (!em) return '';
     const { set19 } = getCachedData();
     const bp = set19 && set19.traits[key] ? set19.traits[key].bp.join(' / ') : '';
     const tag = em.elusive
-      ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">Non-Craftable</span>'
+      ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300">Non-Craftable</span>'
       : `<span class="text-[11px] text-[var(--muted-foreground)]">${escAttr(em.recipe)}</span>`;
     return `<div class="flex items-center justify-between gap-2">
         <span class="font-semibold text-[var(--foreground)]">${escAttr(em.trait)} Emblem</span>

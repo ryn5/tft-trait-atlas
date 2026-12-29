@@ -4,48 +4,44 @@ import {
   EE_STYLE_META,
   EMBLEM_ENSEMBLE_PRESETS,
   S19_CLASSES,
-  S19_EMBLEM_BY_TRAIT,
   S19_EMBLEMS,
   S19_FRONTLINE_CLASSES,
 } from '../config/constants.js';
 import { createEmblemEnsembleSolver } from '../solvers/emblemEnsemble.js';
 import { state } from '../state.js';
 import { renderChampIconHTML } from '../ui/champIcon.js';
+import { renderEmblemPicker } from '../ui/emblemPicker.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
 import { splitSetTraits } from '../utils/math.js';
 import { inferAkaliTraitFromActive, renderCopyTeamCodeBtnHTML } from '../utils/teamCode.js';
 
 const MAX_EMBLEMS = 3;
-const ORIGIN_EMBLEMS = S19_EMBLEMS.filter((e) => e.kind === 'origin');
-const CLASS_EMBLEMS = S19_EMBLEMS.filter((e) => e.kind === 'class');
 
 const EE_TEMPLATE = `
-  <!-- Intro, 3-Emblem Slots & 22-Emblem Picker -->
+  <!-- Intro, Unified Emblem Picker & Unit Constraints -->
   <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="space-y-1">
         <div class="flex flex-wrap items-center gap-2">
           <span id="eeTitleIcon" class="inline-flex items-center"></span>
           <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold text-gray-900" style="background:#d99b1e">Set 19: Prismatic Tour</span>
-          <h2 class="text-sm sm:text-base font-semibold tracking-tight">Emblem Ensemble Comp Builder</h2>
+          <h2 class="text-sm sm:text-base font-semibold tracking-tight">3 Emblem Encounter Comp Builder</h2>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] max-w-3xl">
-          <strong>Emblem Ensemble</strong> starts your game with <strong>3 random emblems</strong> from Smeech. Pick your starting emblems below—and optionally lock any carries or tanks you want to play around—to solve <strong>Level 8</strong> &amp; <strong>Level 9</strong> boards with deep verticals, 2-of-3 pivots, and Smeech 9-trait lines.
+          <strong>3 Emblem Encounter</strong> starts your game with <strong>3 random emblems</strong> from Smeech. Pick your starting emblems below—and optionally lock any carries or tanks you want to play around—to solve <strong>Level 8</strong> &amp; <strong>Level 9</strong> boards with deep verticals, 2-of-3 pivots, and Smeech 9-trait lines.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" id="eeRandomBtn" class="px-2.5 py-1 rounded-md border border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-medium transition-colors" title="Simulate a random 3-emblem Emblem Ensemble start">Roll 3 Random</button>
+        <button type="button" id="eeRandomBtn" class="px-2.5 py-1 rounded-md border border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 text-xs font-medium transition-colors" title="Simulate a random 3 Emblem Encounter start">Roll 3 Random</button>
+        <button type="button" id="eeToSmeechBtn" class="hidden px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-amber-500 text-xs font-medium text-[var(--foreground)] transition-colors">Open in Smeech Solver →</button>
         <span id="eeMatchBadge" class="text-xs font-mono px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)]">0/3 emblems</span>
         <button type="button" id="eeClearBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:border-[var(--primary)] hidden">Clear All</button>
       </div>
     </div>
 
-    <!-- 3 Starting Emblem Slots -->
-    <div class="pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div id="eeSlotsTray" class="flex flex-wrap items-center gap-2"></div>
-      <button type="button" id="eeToSmeechBtn" class="hidden px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] hover:border-amber-500 text-[11px] font-medium text-[var(--foreground)] transition-colors">Open in Smeech Solver →</button>
-    </div>
+    <!-- Unified 22-Emblem Picker (up to 3 starting emblems) -->
+    <div id="eeEmblemPicker" class="pt-2.5 border-t border-[var(--border)]"></div>
 
     <!-- 3-Emblem Start Grade Card -->
     <div id="eeGradeBar" class="hidden pt-2 border-t border-[var(--border)]/70"></div>
@@ -55,14 +51,6 @@ const EE_TEMPLATE = `
 
     <!-- Live Synergy Insights (bridges & verticals unlocked) -->
     <div id="eeInsightsBar" class="hidden pt-2 border-t border-[var(--border)]/70 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs"></div>
-
-    <!-- 22-Emblem Picker -->
-    <div class="pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-[var(--muted-foreground)] font-medium">Starting Emblems — Click up to 3 traits (<span class="text-amber-600 dark:text-amber-400 font-semibold">★</span> = non-craftable elusive emblem; hover any emblem for stats):</span>
-      </div>
-      <div id="eeEmblemPicker" class="space-y-1.5"></div>
-    </div>
 
     <!-- Units to Include Picker (full 1c-5c roster, open by default) -->
     <div class="pt-2.5 border-t border-[var(--border)] space-y-2 text-xs">
@@ -673,7 +661,7 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
         setNum: 19,
         size: 'sm',
         tip: true,
-        tipExtra: 'Emblem Ensemble Encounter: Smeech starts your game with 3 random emblems',
+        tipExtra: '3 Emblem Encounter: Smeech starts your game with 3 random emblems',
       });
     }
 
@@ -694,39 +682,23 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     const embCounts = {};
     for (const t of st.emblems) embCounts[t] = (embCounts[t] || 0) + 1;
 
-    // Render 3 Starting Emblem Slots
-    const slotsEl = document.getElementById('eeSlotsTray');
-    const slotHTML = [];
-    for (let i = 0; i < MAX_EMBLEMS; i++) {
-      const trait = st.emblems[i];
-      if (trait) {
-        const meta = S19_EMBLEM_BY_TRAIT[trait] || { elusive: false };
-        const canDup = st.emblems.length < MAX_EMBLEMS;
-        slotHTML.push(`<span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full border border-amber-500/60 bg-amber-500/15 text-[var(--foreground)] font-medium">
-          <span class="text-[10px] font-mono text-amber-700 dark:text-amber-300">#${i + 1}</span>
-          <span class="cursor-help font-semibold" data-tip-kind="emblem" data-tip-key="${escAttr(trait)}">${escAttr(trait)}${meta.elusive ? ' ★' : ''}</span>
-          ${canDup ? `<button type="button" class="ee-dup-slot w-4 h-4 inline-flex items-center justify-center rounded-full bg-amber-500/20 hover:bg-amber-500/40 text-[11px] font-bold leading-none text-amber-800 dark:text-amber-200" data-trait="${escAttr(trait)}" title="Add a 2nd ${escAttr(trait)} Emblem">+</button>` : ''}
-          <button type="button" class="ee-rm-slot w-4 h-4 inline-flex items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-bold leading-none" data-idx="${i}" aria-label="Remove ${escAttr(trait)} Emblem">×</button>
-        </span>`);
-      } else {
-        slotHTML.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-dashed border-[var(--border)] text-[var(--muted-foreground)] bg-[var(--background)]/50">
-          <span class="text-[10px] font-mono opacity-70">#${i + 1}</span>
-          <span>Pick emblem</span>
-        </span>`);
-      }
-    }
-    slotsEl.innerHTML = `<span class="text-[var(--muted-foreground)] font-medium">Your 3 Emblems:</span>${slotHTML.join('')}`;
-    slotsEl.querySelectorAll('.ee-rm-slot').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        hideTip();
-        removeEmblemAt(Number(btn.dataset.idx));
-      });
-    });
-    slotsEl.querySelectorAll('.ee-dup-slot').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        hideTip();
-        addEmblem(btn.dataset.trait);
-      });
+    // Render unified Trait Ladder-style 22-emblem picker (capped at 3 total starting emblems)
+    renderEmblemPicker(document.getElementById('eeEmblemPicker'), {
+      setNum: 19,
+      counts: embCounts,
+      label: 'Starting Emblems',
+      hint: 'click up to 3 emblems',
+      emptyText: 'None selected',
+      maxPerTrait: MAX_EMBLEMS,
+      maxTotal: MAX_EMBLEMS,
+      onToggle: (trait, shiftKey) => toggleEmblem(trait, shiftKey),
+      onIncrement: (trait) => addEmblem(trait),
+      onDecrement: (trait) => removeEmblemAt(st.emblems.lastIndexOf(trait)),
+      onClear: () => {
+        st.emblems = [];
+        st.targetBps = {};
+        render();
+      },
     });
 
     // Render Target Breakpoints Bar (optional per-emblem target breakpoint selector)
@@ -844,40 +816,6 @@ export function createEmblemEnsembleTab(container, ctx = {}) {
     } else {
       insightsEl.classList.add('hidden');
     }
-
-    // Render 22-Emblem Picker (Origins & Classes)
-    const pickerEl = document.getElementById('eeEmblemPicker');
-    const atCap = st.emblems.length >= MAX_EMBLEMS;
-    const renderRow = (label, list) => {
-      const pills = list.map((em) => {
-        const cnt = embCounts[em.trait] || 0;
-        const active = cnt > 0;
-        let cls;
-        if (active) {
-          cls = 'bg-amber-500 text-gray-950 border-amber-500 font-semibold shadow-sm';
-        } else if (atCap) {
-          cls = 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] opacity-55 hover:opacity-80';
-        } else {
-          cls = 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-amber-500';
-        }
-        const star = em.elusive
-          ? `<span class="${active ? 'text-gray-950' : 'text-amber-600 dark:text-amber-400'} ml-0.5 text-[10px]">★</span>`
-          : '';
-        const cntTag = cnt > 1 ? `<span class="ml-1 px-1 rounded bg-black/15 text-[10px] font-mono">×${cnt}</span>` : '';
-        return `<button type="button" class="ee-emb-btn px-2.5 py-1 rounded-full border text-[11px] transition-colors ${cls}" data-trait="${escAttr(em.trait)}" data-tip-kind="emblem" data-tip-key="${escAttr(em.trait)}">${escAttr(em.trait)}${star}${cntTag}</button>`;
-      }).join('');
-      return `<div class="flex flex-wrap items-center gap-2">
-        <span class="w-16 text-[11px] font-semibold text-[var(--muted-foreground)] shrink-0">${label}</span>
-        <div class="flex flex-wrap gap-1.5 flex-1">${pills}</div>
-      </div>`;
-    };
-    pickerEl.innerHTML = renderRow('Origins', ORIGIN_EMBLEMS) + renderRow('Classes', CLASS_EMBLEMS);
-    pickerEl.querySelectorAll('.ee-emb-btn').forEach((btn) => {
-      btn.addEventListener('click', (evt) => {
-        hideTip();
-        toggleEmblem(btn.dataset.trait, evt.shiftKey);
-      });
-    });
 
     renderUnitPicker();
 

@@ -160,6 +160,32 @@ export const SET19_EMBLEMS = [
 
 export const SET19_EMBLEM_MAP = Object.fromEntries(SET19_EMBLEMS.map((e) => [e.trait, e]));
 
+// Set 18 (Enchanted Wilds) Emblems: 8 Spatula (Origin), 8 Frying Pan (Class), 4 Armory-only
+export const SET18_EMBLEMS = [
+  { trait: 'Blackthorn', source: 'spatula', component: "Giant's Belt", shortComponent: 'Belt' },
+  { trait: 'Blossom', source: 'spatula', component: 'Needlessly Large Rod', shortComponent: 'Rod' },
+  { trait: 'Brawler', source: 'pan', component: "Giant's Belt", shortComponent: 'Belt' },
+  { trait: 'Coven', source: 'armory', component: null, shortComponent: null },
+  { trait: 'Defender', source: 'armory', component: null, shortComponent: null },
+  { trait: 'Elderwood', source: 'spatula', component: 'Chain Vest', shortComponent: 'Vest' },
+  { trait: 'Executioner', source: 'pan', component: 'Sparring Gloves', shortComponent: 'Gloves' },
+  { trait: 'Fae', source: 'spatula', component: 'B.F. Sword', shortComponent: 'Sword' },
+  { trait: 'Flora Fatalis', source: 'armory', component: null, shortComponent: null },
+  { trait: 'Hunter', source: 'pan', component: 'B.F. Sword', shortComponent: 'Sword' },
+  { trait: 'Inferno', source: 'spatula', component: 'Recurve Bow', shortComponent: 'Bow' },
+  { trait: 'Invoker', source: 'pan', component: 'Tear of the Goddess', shortComponent: 'Tear' },
+  { trait: 'Juggernaut', source: 'armory', component: null, shortComponent: null },
+  { trait: 'Lunar', source: 'spatula', component: 'Tear of the Goddess', shortComponent: 'Tear' },
+  { trait: 'Primal', source: 'spatula', component: 'Sparring Gloves', shortComponent: 'Gloves' },
+  { trait: 'Rapidfire', source: 'pan', component: 'Recurve Bow', shortComponent: 'Bow' },
+  { trait: 'Ravager', source: 'pan', component: 'Negatron Cloak', shortComponent: 'Cloak' },
+  { trait: 'Spellweaver', source: 'pan', component: 'Needlessly Large Rod', shortComponent: 'Rod' },
+  { trait: 'Sprykin', source: 'spatula', component: 'Negatron Cloak', shortComponent: 'Cloak' },
+  { trait: 'Vanguard', source: 'pan', component: 'Chain Vest', shortComponent: 'Vest' },
+];
+
+export const SET18_EMBLEM_MAP = Object.fromEntries(SET18_EMBLEMS.map((e) => [e.trait, e]));
+
 export const TRAIT_LADDER_KEY_RUNGS = [9, 13, 14];
 
 // Set 19 Trait Ladder Prismatic Augment cashout steps

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 
+import { SET18_EMBLEMS } from '../src/config/constants.js';
 import { createFourCostSolver } from '../src/solvers/fourCost.js';
 import { jaccardBigIntMask } from '../src/solvers/traits.js';
 
@@ -102,3 +103,55 @@ test('Set 18 solver builds valid Lv 8 and Lv 9 boards without unlocks', () => {
   assert.ok(lv9.length >= 1 && lv9.length <= 5);
   assertValidFourCostBoards(lv9, set18Data, core, 9);
 });
+
+test('Set 18 emblem table has 8 Spatula, 8 Frying Pan, and 4 Armory emblems matching Set 18 traits', () => {
+  assert.equal(SET18_EMBLEMS.length, 20);
+  const spat = SET18_EMBLEMS.filter((e) => e.source === 'spatula');
+  const pan = SET18_EMBLEMS.filter((e) => e.source === 'pan');
+  const armory = SET18_EMBLEMS.filter((e) => e.source === 'armory');
+  assert.equal(spat.length, 8);
+  assert.equal(pan.length, 8);
+  assert.equal(armory.length, 4);
+  assert.equal(new Set(spat.map((e) => e.component)).size, 8);
+  assert.equal(new Set(pan.map((e) => e.component)).size, 8);
+  for (const e of SET18_EMBLEMS) {
+    assert.ok(set18Data.traits[e.trait], `Set 18 emblem ${e.trait} missing from dataset`);
+  }
+});
+
+test('Set 19 and Set 18 4-cost solvers integrate +1 emblems into trait counts and Lv 9 caps', () => {
+  const s19 = fc19.solve(['Ahri', 'Leona'], {
+    level: 8,
+    styleFilter: 'all',
+    quick: false,
+    emblems: { Arcanist: 1 },
+  });
+  assert.ok(s19.length >= 1);
+  assertValidFourCostBoards(s19, set19Data, ['Ahri', 'Leona'], 8);
+  for (const comp of s19) {
+    assert.equal(comp.emblemsTotal, 1);
+    const arc = comp.tr.find((x) => x[0] === 'Arcanist');
+    const arcDead = comp.deadTr.find((x) => x[0] === 'Arcanist');
+    assert.ok(arc || arcDead, 'Arcanist emblem must appear in active or inactive traits');
+    if (arc) assert.equal(arc[6], 1, 'Arcanist active tuple should carry embCnt=1');
+    if (comp.lv9Cap) {
+      assert.equal(comp.lv9Cap.emblemsTotal, 1);
+    }
+  }
+  assert.ok(s19.some((c) => c.emblemsUsed === 1), 'At least one Set 19 board should activate Arcanist emblem');
+
+  const s18 = fc18.solve(['Ahri', 'Sett'], {
+    level: 8,
+    styleFilter: 'all',
+    quick: false,
+    emblems: { Invoker: 1 },
+  });
+  assert.ok(s18.length >= 1);
+  assertValidFourCostBoards(s18, set18Data, ['Ahri', 'Sett'], 8);
+  for (const comp of s18) {
+    assert.equal(comp.emblemsTotal, 1);
+    if (comp.lv9Cap) assert.equal(comp.lv9Cap.emblemsTotal, 1);
+  }
+  assert.ok(s18.some((c) => c.emblemsUsed === 1), 'At least one Set 18 board should activate Invoker emblem');
+});
+

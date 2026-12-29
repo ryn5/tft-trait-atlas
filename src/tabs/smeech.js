@@ -2,6 +2,7 @@ import { COST_COLORS, SMEECH_PRESETS } from '../config/constants.js';
 import { createSmeechSolver } from '../solvers/smeech.js';
 import { state } from '../state.js';
 import { renderChampIconHTML } from '../ui/champIcon.js';
+import { renderEmblemPicker } from '../ui/emblemPicker.js';
 import { hideTip } from '../ui/tooltip.js';
 import { escAttr } from '../utils/dom.js';
 import { inferAkaliTraitFromActive, renderCopyTeamCodeBtnHTML } from '../utils/teamCode.js';
@@ -46,16 +47,7 @@ const SMEECH_TEMPLATE = `
   </div>
 
   <!-- Emblems -->
-  <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2 text-xs">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <span class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-        <span><strong class="text-[var(--foreground)]">Emblems</strong> — click any non-unique trait to toggle <strong class="text-[var(--foreground)]">+1</strong>:</span>
-        <span id="smeechEmblemCount" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--primary)] text-[var(--primary-foreground)]">0</span>
-      </span>
-      <button type="button" id="smeechEmblemClear" class="hidden text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">Reset Emblems</button>
-    </div>
-    <div id="smeechEmblemGrid" class="flex flex-wrap gap-1.5"></div>
-  </div>
+  <div id="smeechEmblemPicker" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"></div>
 
   <!-- Summary, Missing-Count Filter & "Units to Look For" Strip -->
   <div id="smeechSummaryCard" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
@@ -154,12 +146,6 @@ export function createSmeechTab(container) {
     container.querySelectorAll('.smlevel-btn').forEach((b) => {
       b.dataset.active = (Number(b.dataset.smlevel) === st.level) ? 'true' : 'false';
     });
-
-    const embTotal = Object.values(st.emblems).reduce((s, v) => s + (v || 0), 0);
-    const embBadge = document.getElementById('smeechEmblemCount');
-    embBadge.textContent = String(embTotal);
-    embBadge.classList.toggle('hidden', embTotal === 0);
-    document.getElementById('smeechEmblemClear').classList.toggle('hidden', embTotal === 0);
 
     const trayEl = document.getElementById('smeechSelectedTray');
     if (st.avail.length > 0) {
@@ -287,22 +273,34 @@ export function createSmeechTab(container) {
       });
     });
 
-    const embGrid = document.getElementById('smeechEmblemGrid');
-    embGrid.innerHTML = solver.traitNames.map((t) => {
-      const active = !!st.emblems[t];
-      const cls = active
-        ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
-        : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--primary)] hover:text-[var(--foreground)]';
-      return `<button type="button" class="sm-emb-btn px-2 py-0.5 rounded-full border text-[11px] transition-colors ${cls}" data-trait="${escAttr(t)}">${escAttr(t)}</button>`;
-    }).join('');
-    embGrid.querySelectorAll('.sm-emb-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const t = btn.dataset.trait;
-        if (st.emblems[t]) delete st.emblems[t];
-        else st.emblems[t] = 1;
+    renderEmblemPicker(document.getElementById('smeechEmblemPicker'), {
+      setNum: 19,
+      counts: st.emblems,
+      label: 'Emblems Held',
+      hint: 'click to add/toggle',
+      onToggle: (trait, shiftKey) => {
+        if (st.emblems[trait] && !shiftKey) delete st.emblems[trait];
+        else st.emblems[trait] = Math.min(3, (st.emblems[trait] || 0) + 1);
         st.missingTier = 'all';
         render(data, true);
-      });
+      },
+      onIncrement: (trait) => {
+        st.emblems[trait] = Math.min(3, (st.emblems[trait] || 0) + 1);
+        st.missingTier = 'all';
+        render(data, true);
+      },
+      onDecrement: (trait) => {
+        const next = Math.max(0, (st.emblems[trait] || 0) - 1);
+        if (next === 0) delete st.emblems[trait];
+        else st.emblems[trait] = next;
+        st.missingTier = 'all';
+        render(data, true);
+      },
+      onClear: () => {
+        st.emblems = {};
+        st.missingTier = 'all';
+        render(data, true);
+      },
     });
 
     const presetBar = document.getElementById('smeechPresetBar');
@@ -596,11 +594,6 @@ export function createSmeechTab(container) {
         resetResultView();
         render(data, true);
       });
-    });
-    document.getElementById('smeechEmblemClear').addEventListener('click', () => {
-      st.emblems = {};
-      st.missingTier = 'all';
-      render(data, true);
     });
     document.getElementById('smeechResultFilter').addEventListener('input', (e) => {
       st.resultFilter = e.target.value;

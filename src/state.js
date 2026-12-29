@@ -1,6 +1,7 @@
 function createFourCostState() {
   return {
     selected: [], // selected 4-cost champion names
+    emblems: {}, // traitName -> count (1..3)
     mode: 'lv8', // 'lv8' | 'lv9' | 'both'
     style: 'all', // 'all' | 'flex' | 'vertical' | 'wide' | 'clean'
     sort: 'score', // 'score' | 'dead' | 'traits'

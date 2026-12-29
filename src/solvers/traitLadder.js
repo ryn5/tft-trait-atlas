@@ -626,7 +626,7 @@ export function createTraitLadderSolver(data) {
     function dfs(idx, depth, curAct, curCost, curUnlocks) {
       nodes++;
       if (nodes > nodeLimit) return;
-      if ((nodes & 2047) === 0 && performance.now() > msDeadline) {
+      if ((nodes & 2047) === 0 && kept.length > 0 && performance.now() > msDeadline) {
         nodes = nodeLimit + 1;
         return;
       }
