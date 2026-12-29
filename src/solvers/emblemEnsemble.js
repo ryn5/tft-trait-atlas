@@ -1,4 +1,4 @@
-import { S19_EMBLEM_BY_TRAIT } from '../config/constants.js';
+import { S19_EMBLEM_BY_TRAIT, S19_TRAIT_BP_BONUS } from '../config/constants.js';
 import { highestBreakpoint, isSplashOneTrait, jaccardBigIntMask, resolveAkaliTraitId } from './traits.js';
 
 const EXCLUDED_DEFAULT = ['Sona', 'Baron Nashor', 'Seraphine', 'Rakan', 'Smeech'];
@@ -21,14 +21,13 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
   const tIsFront = coreTraitNames.map((t) => (data.traits[t].fr ? 1 : 0));
   const tIsSplash1 = coreTraitNames.map((t) => (isSplashOneTrait(data.traits[t].bp) ? 1 : 0));
   const tMaxBp = coreTraitNames.map((t) => data.traits[t].bp[data.traits[t].bp.length - 1]);
-  // Incremental 1-per-breakpoint flex traits (e.g. [2,3,4], [2,3,4,5]) vs step-2 verticals ([2,4,6], [3,5,7])
-  const tIsStep1 = coreTraitNames.map((t) => {
-    const bps = data.traits[t].bp;
-    if (bps.length < 3 || bps[0] <= 1) return 0;
-    for (let k = 1; k < bps.length; k++) {
-      if (bps[k] - bps[k - 1] !== 1) return 0;
-    }
-    return 1;
+  // Data-driven breakpoint bonus weights derived from Patch 19.2 actual trait stat jumps
+  const bpBonusMap = cfg.traitBpBonus || S19_TRAIT_BP_BONUS;
+  const tBpVal = coreTraitNames.map((t, idx) => {
+    const bps = tBps[idx];
+    const custom = bpBonusMap[t];
+    if (Array.isArray(custom) && custom.length === bps.length) return custom;
+    return bps.map((bp, k) => (bp <= 1 ? 0 : k * 14));
   });
   const TEAMWIDE_SET = new Set(cfg.teamwide || TEAMWIDE_DEFAULT);
   const tIsTeamwide = coreTraitNames.map((t) => (TEAMWIDE_SET.has(t) ? 1 : 0));
@@ -145,6 +144,7 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
   const tc4c = new Int8Array(T);
   const tcMid = new Int8Array(T);
   const tBpHit = new Int8Array(T);
+  const tBpValHit = new Float32Array(T);
   const candSeen = new Uint8Array(N);
   const COST_BONUS = [0, -3.0, -0.5, 4.0, 7.2, 10.5, 10.5, 12.5];
 
@@ -307,22 +307,12 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       const u = board[i];
       if (!uHasUl[u]) continue;
       const isL = (lockedMask & uMask[u]) !== 0n;
+      if (!isL && noExtraUl) return -1e9;
+      // Champions can be unlocked earlier in the game and fielded without keeping prerequisites on the final board.
+      // Apply only a light tie-breaker preferring boards that naturally fulfill the unlock in-place.
       const st = checkUnlock(u, mask, level);
-      if (!isL) {
-        if (noExtraUl) return -1e9;
-        if (st === 0) {
-          if (!isPartial) {
-            if (!relaxed) return -1e9;
-            ulScore -= 90.0;
-          } else {
-            ulScore -= (level - len <= 1 ? 24.0 : 8.0);
-          }
-        } else if (st === 1) {
-          ulScore -= (u === U_PYKE ? 6.0 : u === U_ALISTAR ? 3.5 : 2.5);
-        }
-      } else {
-        ulScore += (st > 0 ? 7.0 : -4.0);
-      }
+      if (st === 2) ulScore += 1.5;
+      else if (st === 0 && !isL) ulScore -= 1.5;
     }
 
     let deadSlots = 0;
@@ -341,13 +331,14 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     let activeEmbTraits = 0;
     let usedEmbItems = 0;
     let bestEmbBp = 0;
-    let bestEmbTier = 0;
+    let bestEmbVal = 0;
 
     for (let t = 0; t < T; t++) {
       const cnt = tc[t];
       const hasEmb = embCounts[t] > 0;
       if (cnt === 0) {
         tBpHit[t] = 0;
+        tBpValHit[t] = 0;
         continue;
       }
       const bps = tBps[t];
@@ -360,6 +351,8 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
         }
       }
       tBpHit[t] = bp;
+      const bpVal = tier >= 0 ? tBpVal[t][tier] : 0;
+      tBpValHit[t] = bpVal;
 
       // Smeech non-unique trait counting (Heartsteel 1 & R&B 1 count; unique singletons do not)
       if (cnt >= bps[0]) smeechActive++;
@@ -390,76 +383,44 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
             if (highH >= 2) score += 4.2;
             if (isFr) score += 4.5;
             overflowSlots += (cnt - bp);
-            if (tIsStep1[t]) {
-              // 1-per-breakpoint traits ([2,3,4], [2,3,4,5]) scale smoothly per flex step rather than exploding at 4/5
-              const steps = bp - bps[0];
-              if (styleCode === 1) {
-                score += steps * 14.0 + (bp >= 5 ? 10.0 : 0);
-              } else if (styleCode === 3) {
-                score += steps * 2.0;
-              } else {
-                score += steps * 8.5;
-              }
-            } else if (styleCode === 1) {
-              if (bp >= 3) score += 7.5;
-              if (bp >= 4) score += (isFr ? 22.0 : 18.0);
-              if (bp >= 5) score += 30.0;
-              if (bp >= 6) score += (isFr ? 38.0 : 30.0);
-              if (bp >= 7) score += 44.0;
-              score += tier * 12.0;
+            if (styleCode === 1) {
+              score += bpVal * 1.45;
             } else if (styleCode === 3) {
-              if (bp >= 3) score += 2.5;
-              score += tier * 2.0;
+              score += bpVal * 0.15;
             } else {
-              if (bp >= 3) score += 5.5;
-              if (bp >= 4) score += (isFr ? 12.5 : 10.5);
-              if (bp >= 5) score += 18.0;
-              if (bp >= 6) score += (isFr ? 22.0 : 18.0);
-              if (bp >= 7) score += 28.0;
-              score += tier * 6.5;
-              if (bps.length === 2 && bp === tMaxBp[t] && bp >= 4) score += 6.0;
+              score += bpVal;
             }
           } else if (isTeam) {
-            score += traitW * 0.7;
-            if (bp >= 3) score += 4.0;
+            score += traitW * 0.7 + bpVal * 0.5;
             overflowSlots += (cnt - bp);
           } else if (isFr && midH >= 1) {
-            score += traitW * 0.6;
+            score += traitW * 0.6 + bpVal * 0.35;
             overflowSlots += (cnt - bp);
           } else if (midH >= 2 || styleCode === 3) {
-            score += traitW * (styleCode === 3 ? 0.85 : 0.3);
+            score += traitW * (styleCode === 3 ? 0.85 : 0.3) + (styleCode === 3 ? 0 : bpVal * 0.25);
             overflowSlots += (cnt - bp);
           } else {
             score -= 2.0;
             deadSlots += 1;
           }
 
-          // Emblem activation & breakpoint lift reward!
+          // Emblem activation & breakpoint lift reward (scaled by real Patch 19.2 breakpoint value)
           if (hasEmb) {
             const natBp = highestBreakpoint(bps, tcNat[t], 0);
             const embLiftsBp = bp > natBp || (tcNat[t] > 0 && cnt >= bp);
             activeEmbTraits++;
             usedEmbItems += embCounts[t];
             if (bp > bestEmbBp) bestEmbBp = bp;
-            const normTier = tIsStep1[t] ? Math.ceil((tier + 1) / 2) : (tier + 1);
-            if (normTier > bestEmbTier) bestEmbTier = normTier;
+            if (bpVal > bestEmbVal) bestEmbVal = bpVal;
 
             const embBase = styleCode === 0 ? 22.0 : styleCode === 2 ? 24.0 : styleCode === 1 ? 16.0 : 15.0;
             score += embBase * embCounts[t];
             if (embLiftsBp) score += 8.0 * embCounts[t];
-            if (tIsStep1[t]) {
-              const steps = bp - bps[0];
-              if (styleCode === 1) {
-                score += steps * 6.0 + (bp >= 5 ? 12.0 : 0);
-              } else if (styleCode === 0 || styleCode === 2) {
-                score += steps * 3.5;
-              }
-            } else if (styleCode === 1) {
-              // Huge reward for pushing an emblem trait to deep verticals (4/5/6/7)
-              const isMaxReach = bp >= tMaxBp[t] || (tMaxBp[t] >= 7 && bp >= 7) || (tMaxBp[t] === 6 && bp >= 6);
-              score += tier * 14.0 + (bp >= 5 ? 20.0 : 0) + (bp >= 7 ? 32.0 : 0) + (isMaxReach ? 16.0 : 0);
+            if (styleCode === 1) {
+              const isMaxSpike = bp >= tMaxBp[t] && bpVal >= 28;
+              score += bpVal * 0.55 + (isMaxSpike ? 14.0 : 0);
             } else if (styleCode === 0 || styleCode === 2) {
-              score += tier * 6.0 + (bp >= 5 ? 10.0 : 0) + (bp >= 7 ? 16.0 : 0);
+              score += bpVal * 0.25;
             }
           }
         }
@@ -475,8 +436,8 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
         score += embIds.length >= 3 ? 34.0 : 18.0;
       } else if (styleCode === 2 && activeEmbTraits === embIds.length) {
         score += 24.0;
-      } else if (styleCode === 1 && bestEmbTier >= 2) {
-        score += bestEmbTier * 10.0;
+      } else if (styleCode === 1 && bestEmbVal >= 26) {
+        score += Math.min(36.0, bestEmbVal * 0.35);
       }
     }
 
@@ -727,23 +688,22 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
     if (nHighTotal > maxIdealHigh) score -= (nHighTotal - maxIdealHigh) * (level >= 9 ? 6.0 : 9.5);
     if (level === 9 && n5c === 0 && max5c > 0) score -= 5.0;
 
-    // Forgive dead off-traits on units essential for 4+ verticals
+    // Forgive dead off-traits on units essential for major breakpoint spikes
     let forgivenDead = 0;
     if (!isPartial) {
       for (let i = 0; i < len; i++) {
         const u = board[i];
         if (uIsAkali[u]) continue;
         const cts = uCoreTraits[u];
-        let hasVert4 = false;
+        let hasSpikeVert = false;
         let ownDead = 0;
         for (let j = 0; j < cts.length; j++) {
           const tid = cts[j];
           const bp = tBpHit[tid];
-          const vertMin = tIsStep1[tid] ? 5 : 4;
-          if (bp >= vertMin && tc[tid] === bp) hasVert4 = true;
+          if (tBpValHit[tid] >= 26 && tc[tid] === bp) hasSpikeVert = true;
           else if (bp === 0) ownDead++;
         }
-        if (hasVert4 && ownDead > 0) forgivenDead += ownDead;
+        if (hasSpikeVert && ownDead > 0) forgivenDead += ownDead;
       }
     }
     const effDead = Math.max(0, deadSlots - (styleCode === 1 ? forgivenDead : forgivenDead * 0.6));
@@ -1085,11 +1045,6 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       if (uCost[u] > maxCost) return;
       if (level === 8 && uCost[u] >= 5 && uCoreTraits[u].length === 0 && !uIsAkali[u]) return;
       if (noExtraUl && uHasUl[u]) return;
-      if (u === U_KOBUKO && !(mask & uMask[U_ZIGGS])) return;
-      if ((u === U_LULU || u === U_TRIST) && !((mask & uMask[U_ZIGGS]) && (mask & uMask[U_KOBUKO]))) return;
-      if (u === U_TIBBERS && !(mask & uMask[U_ANNIE])) return;
-      if ((u === U_WUKONG || u === U_JANNA || u === U_LEESIN) && !(mask & uMask[U_XAYAH])) return;
-      if (u === U_APHELIOS && !((mask & uMask[U_ALUNE]) || (mask & uMask[U_YONE]))) return;
       out.push(u);
     };
 
@@ -1124,18 +1079,12 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       for (let i = 0; i < glue3Units.length; i++) tryAdd(glue3Units[i]);
     }
 
-    if (mask & uMask[U_WUKONG]) tryAdd(U_XAYAH);
-    if (mask & uMask[U_TIBBERS]) tryAdd(U_ANNIE);
     return out;
   }
 
   function runSingleStyle(lockedArr, lockedMask, embInfo, { level, max5c, noExtraUl, styleCode, beamWidth = 16, relaxed = false, targetArr = null }) {
     const initBoard = [...lockedArr];
-    let initMask = lockedMask;
-    if ((lockedMask & uMask[U_WUKONG]) && !(lockedMask & uMask[U_XAYAH]) && initBoard.length < level) {
-      initBoard.push(U_XAYAH);
-      initMask |= uMask[U_XAYAH];
-    }
+    const initMask = lockedMask;
 
     if (initBoard.length >= level) {
       const sc = scoreFast(initBoard, initMask, lockedArr, lockedMask, embInfo, initBoard.length, max5c, noExtraUl, styleCode, false, true, targetArr);
@@ -1155,7 +1104,6 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
       const anchorScores = [];
       for (let u = 0; u < N; u++) {
         if (uCost[u] > seedMaxCost || (noExtraUl && uHasUl[u])) continue;
-        if (u === U_KOBUKO || u === U_LULU || u === U_TRIST || u === U_TIBBERS || u === U_WUKONG || u === U_JANNA || u === U_LEESIN || u === U_APHELIOS) continue;
         let hitEmb = 0;
         let hitTarget = 0;
         const cts = uCoreTraits[u];
@@ -1192,7 +1140,6 @@ export function createEmblemEnsembleSolver(data, cfg = {}) {
 
       const sortAvailForTrait = (tid, baseMask) => traitUnits[tid]
         .filter((u) => (baseMask & uMask[u]) === 0n && uCost[u] <= seedMaxCost && !(noExtraUl && uHasUl[u]))
-        .filter((u) => u !== U_KOBUKO && u !== U_LULU && u !== U_TRIST && u !== U_TIBBERS && u !== U_WUKONG && u !== U_JANNA && u !== U_LEESIN && u !== U_APHELIOS)
         .sort((a, b) => {
           const ovTA = targetArr ? uCoreTraits[a].reduce((s, x) => s + (x !== tid && targetArr[x] > 0 ? 1 : 0), 0) : 0;
           const ovTB = targetArr ? uCoreTraits[b].reduce((s, x) => s + (x !== tid && targetArr[x] > 0 ? 1 : 0), 0) : 0;

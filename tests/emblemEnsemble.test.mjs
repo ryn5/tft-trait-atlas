@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 
-import { EMBLEM_ENSEMBLE_PRESETS, S19_EMBLEMS } from '../src/config/constants.js';
+import { EMBLEM_ENSEMBLE_PRESETS, S19_EMBLEMS, S19_TRAIT_BP_BONUS } from '../src/config/constants.js';
 import { createEmblemEnsembleSolver } from '../src/solvers/emblemEnsemble.js';
 
 const set19Data = JSON.parse(
@@ -128,7 +128,7 @@ test('assigns duplicate emblems to distinct non-trait holders', () => {
   }
 });
 
-test('respects locked core units, Wukong auto-pairing, clean style, and Smeech 9-trait angle', () => {
+test('respects locked core units, allows pre-unlocked units without board prereqs, clean style, and Smeech 9-trait angle', () => {
   const embs = ['Ionic Spark', 'Bodyguard', 'Jazz'];
   const locked = ['Ahri'];
   const res = solver.solve(embs, locked, { level: 8, styleFilter: 'all' });
@@ -148,11 +148,11 @@ test('respects locked core units, Wukong auto-pairing, clean style, and Smeech 9
   assert.ok(smeech[0].smeechReady, 'Smeech style should reach 9+ active non-unique traits');
   assert.ok(smeech[0].smeechTraits >= 9);
 
-  const wukong = solver.solve(['Pentakill', 'Bodyguard', 'Jazz'], ['Wukong'], { level: 8, styleFilter: 'trifecta' });
-  assert.ok(wukong.length > 0);
-  for (const comp of wukong) {
-    assert.ok(comp.board.includes('Xayah'), 'Locking Wukong should auto-pair Xayah');
-  }
+  // Locking Wukong or Tibbers should solve cleanly without forcing Xayah/Annie onto the final board
+  const tibbers = solver.solve(['Bodyguard', 'Frontman', 'Jazz'], ['Tibbers'], { level: 8, styleFilter: 'trifecta' });
+  assert.ok(tibbers.length > 0);
+  assertValidBoard(tibbers[0], ['Bodyguard', 'Frontman', 'Jazz'], ['Tibbers'], 8);
+  assert.ok(tibbers[0].ul.Tibbers, 'Unlock metadata should still remind player of Tibbers unlock');
 });
 
 test('analyzeEmblems finds natural bridges and reachable vertical breakpoints', () => {
@@ -326,6 +326,27 @@ test('keeps 1-per-breakpoint flex traits balanced instead of forcing 5-piece on 
   assert.ok(count5 <= 2, `Expected flexible Choreographer breakpoints, but ${count5}/${res.length} boards forced 5 Choreographer`);
   assert.ok(choreoBps.some((bp) => bp === 2 || bp === 3), 'Expected at least one 2/3 Choreographer flex line');
 });
+
+test('S19_TRAIT_BP_BONUS covers every Set 19 trait with Patch 19.2 spike curves (e.g. Swiftstriker 4/5 vs linear Choreographer)', () => {
+  for (const [trait, info] of Object.entries(set19Data.traits)) {
+    const arr = S19_TRAIT_BP_BONUS[trait];
+    assert.ok(Array.isArray(arr), `Missing S19_TRAIT_BP_BONUS entry for ${trait}`);
+    assert.equal(arr.length, info.bp.length, `Length mismatch in S19_TRAIT_BP_BONUS for ${trait}`);
+    for (let k = 1; k < arr.length; k++) {
+      assert.ok(arr[k] >= arr[k - 1], `Non-monotonic bonus for ${trait}`);
+    }
+  }
+  const swiftJump4 = S19_TRAIT_BP_BONUS.Swiftstriker[2] - S19_TRAIT_BP_BONUS.Swiftstriker[1];
+  const swiftJump5 = S19_TRAIT_BP_BONUS.Swiftstriker[3] - S19_TRAIT_BP_BONUS.Swiftstriker[2];
+  const choreoJump4 = S19_TRAIT_BP_BONUS.Choreographer[2] - S19_TRAIT_BP_BONUS.Choreographer[1];
+  const choreoJump5 = S19_TRAIT_BP_BONUS.Choreographer[3] - S19_TRAIT_BP_BONUS.Choreographer[2];
+  assert.ok(swiftJump4 > choreoJump4 * 1.5, 'Swiftstriker 4 jump should substantially exceed Choreographer 4');
+  assert.ok(swiftJump5 > choreoJump5 * 1.5, 'Swiftstriker 5 jump should substantially exceed Choreographer 5');
+
+  const swiftRes = solver.solve(['Hyperpop', 'Rock', 'Swiftstriker'], [], { level: 8, styleFilter: 'all' });
+  assert.ok(swiftRes.some((c) => c.tr.some((x) => x[0] === 'Swiftstriker' && x[1] >= 4)), 'Expected solver to pursue 4/5 Swiftstriker power spikes');
+});
+
 
 
 

@@ -269,3 +269,43 @@ export const EMBLEM_ENSEMBLE_PRESETS = [
   { label: 'Illbeats + Slayer + Bodyguard', emblems: ['Illbeats', 'Slayer', 'Bodyguard'], tag: 'Illbeats Melee' },
 ];
 
+// Patch 19.2 data-driven breakpoint scaling bonuses (aligned with each trait's bp array in set19_4cost_data.json).
+// Captures real in-game power jumps rather than generic tier indices (e.g. Choreographer's smooth linear steps
+// vs. Swiftstriker's massive 4/5 spikes, Renegade/Hyperpop 5-piece spikes, and Hitmaker's 4-piece jump).
+export const S19_TRAIT_BP_BONUS = {
+  // 1-per-breakpoint [2,3,4,5] — curves reflect actual Patch 19.2 stat jumps
+  Choreographer: [0, 7, 17, 29],     // 150/6% -> 225/9% -> 375/13% -> 550/18% Shield/DA (smooth linear)
+  Swiftstriker: [0, 7, 28, 52],      // 5% -> 8% -> 15% -> 22% AS/stack (huge +7%/stack jumps at 4 & 5)
+  Prodigy: [0, 7, 24, 38],           // 2 -> 3 -> 5 -> 6 Mana/s + 10% team heal (spike at 4, capstone at 5)
+  Renegade: [0, 7, 15, 36],          // 15/12 -> 20/16 -> 25/20 -> 35/22 + 10% DR (linear 2-4, spike at 5)
+  Hyperpop: [0, 8, 18, 42],          // 100/10% -> 150/15% -> 200/20% -> 350/33% HP/AS (huge combat jump at 5)
+  // 1-per-breakpoint [2,3,4]
+  Jazz: [0, 16, 25],                 // 1% -> 1.5% teamwide (+50% jump at 3) -> +50% Jazz-only at 4
+  Manager: [0, 18, 34],              // 6% AD/AP -> +8 Mana/5s (huge jump at 3) -> +1 Gold/5s at 4
+  Illbeats: [0, 12, 34],             // 10 dB -> 16 dB -> 18 dB x1.5 = 27 eff dB (huge +69% jump at 4)
+  Trickshot: [0, 10, 30],            // 1x22% -> 1x30% -> 2x30% ricochets (2nd bounce jump at 4)
+  'Gu Feng': [0, 12, 34],            // AD/AP/AR/MR -> +2% HP/lvl -> Scroll capstone at 4
+  // 2-tier [2,4] & [3,5]
+  Hitmaker: [0, 34],                 // 1 Big Shot +20% AD -> 2 Big Shots +45% AD (massive 4-piece jump)
+  Encore: [0, 26],                   // 25% -> 50% extra projectile effectiveness
+  'True Damage': [6, 48],            // 18% -> 30% bonus true dmg + Bling/XP
+  // Step-2 [2,4,6]
+  Classical: [0, 28, 76],            // 8%/-10% -> 20%/8% heal -> 38%/15% bench print
+  Arcanist: [0, 26, 72],             // 12/25% -> 18/50% -> 35/80% AP
+  Bodyguard: [0, 32, 82],            // 22 -> 55 -> 105 AR/MR (+team 15)
+  Frontman: [0, 30, 80],             // 15-25% -> 22-40% -> 35-60% HP
+  Juggernaut: [0, 30, 82],           // 18-25% -> 28-35% -> 35-48% DR
+  Slayer: [0, 26, 72],               // 20%/8% -> 35%/10% -> 55%/12% AS/OV
+  // Origin verticals [3,5,7] / [1,3,5,7] / [3,4,5,7] / [3,5,7,10]
+  Pentakill: [6, 46, 108],           // 15%/2 -> 35%/3 -> 40%/4 + Iron Maiden
+  Heartsteel: [0, 10, 44, 110],      // aura -> 1 Bias -> 2 Bias -> +140% all Heartsteel bonuses
+  'Ionic Spark': [6, 46, 106, 160],  // 100/7%AS -> 225/25%ADAP -> 400/gold+consumable -> Prismatic
+  'Beach Pop': [6, 46, 106],         // 1 inst 25%/5 -> 2 inst 45%/9 -> 20% heal + 30 mana breeze
+  'K/DA': [6, 40, 104],              // -8% mana -> +12% shield -> +45% AS
+  Rock: [6, 20, 48, 108],            // Idol -> +10% heal -> massive AoE blast (5) -> 18% repeat bolts (7)
+  // Small utility traits
+  EDM: [4],
+  'R&B': [0, 22],                    // 6% team ability DR -> 70% Mel/Rell soul-link
+};
+
+
